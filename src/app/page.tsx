@@ -112,9 +112,10 @@ export default function Home() {
   const STORAGE_KEY = "wedding-planner-state-v1";
 
   useEffect(() => {
-    queueMicrotask(() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+    try {
+      // Jalankan pembacaan storage langsung setelah komponen ter-mount.
+      // Tidak bergantung pada queueMicrotask agar lebih kompatibel dengan browser mobile.
+      const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.coupleName) setCoupleName(parsed.coupleName);
@@ -157,18 +158,17 @@ export default function Home() {
           if (Array.isArray(parsed.vendors)) setVendors(parsed.vendors);
           if (Array.isArray(parsed.guests)) setGuests(parsed.guests);
         }
-      } catch {
-        // Ignore invalid localStorage payload
-      } finally {
-        setHydrated(true);
-      }
-    });
+    } catch {
+      // Storage bisa tidak tersedia pada mode private / browser dengan kebijakan ketat.
+    } finally {
+      setHydrated(true);
+    }
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(
+      window.localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
           coupleName,
@@ -274,7 +274,7 @@ export default function Home() {
 
   const handleResetDemo = () => {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      window.localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -410,16 +410,16 @@ export default function Home() {
         : PAGE_TITLES[activeMenu];
 
   return (
-    <main className="min-h-screen bg-[#FAF9F6] text-[#0F3D2E] md:flex">
+    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#FAF9F6] text-[#0F3D2E] md:flex">
       <Sidebar
         activeMenu={activeMenu}
         onSelectMenu={setActiveMenu}
         onResetDemo={handleResetDemo}
       />
 
-      <section className="min-w-0 flex-1 p-5 md:p-9">
+      <section className="w-full min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-6 lg:px-8 xl:px-9">
         {/* Interactive Preview Notice */}
-        <div className="mb-6 flex items-center justify-between gap-2.5 rounded-2xl border border-dashed border-[#6B8F71] bg-[#E8EFE6]/75 px-4 py-3 text-xs text-[#355240] sm:text-sm">
+        <div className="mb-6 flex flex-col gap-2.5 rounded-2xl border border-dashed border-[#6B8F71] bg-[#E8EFE6]/75 px-4 py-3 text-xs text-[#355240] sm:flex-row sm:items-center sm:justify-between sm:text-sm">
           <div className="flex items-center gap-2.5">
             <SparklesIcon className="h-4 w-4 shrink-0 text-[#D4AF37]" />
             <p>
@@ -438,17 +438,17 @@ export default function Home() {
         </div>
 
         {/* Dashboard Header */}
-        <header className="mb-7 flex items-center justify-between gap-4">
+        <header className="mb-6 flex flex-col items-start justify-between gap-4 sm:mb-7 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0F3D2E] md:text-3xl">
+            <h1 className="max-w-full break-words text-xl font-bold tracking-tight text-[#0F3D2E] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
               {headerInfo.title}
             </h1>
-            <p className="mt-1.5 text-sm text-[#556B5C]">
+            <p className="mt-1.5 max-w-full break-words text-sm text-[#556B5C] [overflow-wrap:anywhere]">
               {headerInfo.subtitle}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold text-[#0F3D2E]">
                 Wedding Workspace
@@ -465,13 +465,13 @@ export default function Home() {
         {/* Active Submenu Content */}
         {activeMenu === "beranda" && (
           <>
-            <div className="mb-7 grid gap-6 lg:grid-cols-12">
+            <div className="mb-7 grid min-w-0 grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-12">
               {/* Left Column */}
-              <div className="flex flex-col gap-6 lg:col-span-7">
+              <div className="flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-7">
                 <CountdownCard totalDays={daysRemaining} />
 
                 {/* Progres Keseluruhan (Circular Ring) & Progres Kolaborasi */}
-                <div className="flex flex-1 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+                <div className="flex min-w-0 flex-1 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6">
                   <div className="flex items-center justify-between gap-3 border-b border-[#E8EFE6] pb-4">
                     <h2 className="text-base font-bold text-[#0F3D2E]">
                       Progres Keseluruhan
@@ -590,14 +590,14 @@ export default function Home() {
               </div>
 
               {/* Right Column */}
-              <div className="flex flex-col gap-6 lg:col-span-5">
+              <div className="flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-5">
                 <CalendarWidget
                   schedules={schedules}
                   onOpenFullSchedule={() => setActiveMenu("jadwal")}
                 />
 
                 {/* Ringkasan Anggaran */}
-                <div className="flex flex-1 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+                <div className="flex min-w-0 flex-1 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6">
                   <div>
                     <div className="mb-5 flex items-center justify-between border-b border-[#E8EFE6] pb-4">
                       <h2 className="text-base font-bold text-[#0F3D2E]">
@@ -613,7 +613,7 @@ export default function Home() {
                     </div>
 
                     <div className="flex flex-wrap gap-3">
-                      <div className="min-w-[130px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
+                      <div className="min-w-[150px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
                         <p className="text-[11px] text-[#556B5C]">
                           Target Anggaran
                         </p>
@@ -622,7 +622,7 @@ export default function Home() {
                         </p>
                       </div>
 
-                      <div className="min-w-[130px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
+                      <div className="min-w-[150px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
                         <p className="text-[11px] text-[#556B5C]">
                           Dana Terkumpul
                         </p>
@@ -631,7 +631,7 @@ export default function Home() {
                         </p>
                       </div>
 
-                      <div className="min-w-[130px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
+                      <div className="min-w-[150px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
                         <p className="text-[11px] text-[#556B5C]">
                           Kekurangan Dana
                         </p>
@@ -1019,7 +1019,7 @@ export default function Home() {
         )}
 
         {/* Footer */}
-        <footer className="mt-9 pb-5 text-center text-xs text-[#6B8F71]">
+        <footer className="mt-9 px-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-xs text-[#6B8F71]">
           Made with love for your forever story ♡
         </footer>
       </section>
