@@ -634,7 +634,7 @@ export function AktivitasView({
       )}
 
       {/* Progress Aktivitas */}
-      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs text-[#6B8F71]">Progress Aktivitas</p>
@@ -664,91 +664,33 @@ export function AktivitasView({
 
       {/* Daftar Aktivitas */}
       <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-        <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3">
-          {!showCategorySearch ? (
-            <>
-              <div>
-                <h2 className="text-lg font-semibold text-[#0F3D2E]">
-                  Daftar Aktivitas
-                </h2>
-                <p className="text-xs text-[#6B8F71]">
-                  {categories.length} kolom kategori • {totalCount} aktivitas
-                  terdaftar
-                </p>
-              </div>
+        <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto">
+  {!showCategorySearch ? (
+    <>
+      {/* JUDUL */}
+      <div className="shrink-0">
+        <h2 className="whitespace-nowrap text-xs font-semibold text-[#0F3D2E] sm:text-base">
+          Daftar Aktivitas
+        </h2>
+        <p className="whitespace-nowrap text-[9px] text-[#6B8F71] sm:text-[10px]">
+          {categories.length} kategori • {totalCount} aktivitas
+        </p>
+      </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {viewMode === "categories" && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setShowCategorySearch(true)}
-                      aria-label="Cari kategori"
-                      title="Cari kategori"
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-[#6B8F71] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="h-5 w-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddCategory((p) => !p)}
-                      className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#184F3C]"
-                    >
-                      + Tambah Kolom
-                    </button>
-                  </>
-                )}
-
-                {/* Mode Toggle: Per Kategori vs Semua Aktivitas (pinned right so it never jumps) */}
-                <div className="flex rounded-xl bg-[#E8EFE6] p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setViewMode("categories");
-                      setShowCategorySearch(false);
-                    }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      viewMode === "categories"
-                        ? "bg-[#0F3D2E] text-white"
-                        : "text-[#556B5C] hover:text-[#0F3D2E]"
-                    }`}
-                  >
-                    Per Kategori
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setViewMode("all");
-                      setShowCategorySearch(false);
-                      setShowAddCategory(false);
-                    }}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      viewMode === "all"
-                        ? "bg-[#0F3D2E] text-white"
-                        : "text-[#556B5C] hover:text-[#0F3D2E]"
-                    }`}
-                  >
-                    Semua Aktivitas
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex w-full items-center gap-2.5 rounded-2xl border border-[#0F3D2E]/30 bg-[#FAF9F6] px-3.5 py-2.5">
+      {/* TOMBOL KANAN */}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {viewMode === "categories" && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowCategorySearch(true)}
+              aria-label="Cari kategori"
+              title="Cari kategori"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6B8F71] hover:bg-[#E8EFE6] sm:h-9 sm:w-9"
+            >
               <svg
                 viewBox="0 0 24 24"
-                className="h-4 w-4 shrink-0 text-[#6B8F71]"
+                className="h-4 w-4 sm:h-5 sm:w-5"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -758,29 +700,91 @@ export function AktivitasView({
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              <input
-                type="text"
-                autoFocus
-                value={categorySearch}
-                onChange={(e) => setCategorySearch(e.target.value)}
-                placeholder="Cari kategori..."
-                className="w-full bg-transparent text-sm text-[#0F3D2E] outline-none placeholder:text-[#6B8F71]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setCategorySearch("");
-                  setShowCategorySearch(false);
-                }}
-                aria-label="Tutup pencarian"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs text-[#6B8F71] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-        </div>
+            </button>
 
+            <button
+              type="button"
+              onClick={() => setShowAddCategory((p) => !p)}
+              className="shrink-0 whitespace-nowrap rounded-lg bg-[#0F3D2E] px-2 py-1.5 text-[9px] font-semibold text-white sm:rounded-xl sm:px-4 sm:py-2 sm:text-xs"
+            >
+              + Tambah Kolom
+            </button>
+          </>
+        )}
+
+        {/* TAB */}
+        <div className="flex shrink-0 rounded-lg bg-[#E8EFE6] p-0.5 sm:rounded-xl sm:p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode("categories");
+              setShowCategorySearch(false);
+            }}
+            className={`whitespace-nowrap rounded-md px-2 py-1.5 text-[9px] font-semibold transition sm:rounded-lg sm:px-3 sm:text-xs ${
+              viewMode === "categories"
+                ? "bg-[#0F3D2E] text-white"
+                : "text-[#556B5C] hover:text-[#0F3D2E]"
+            }`}
+          >
+            Per Kategori
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode("all");
+              setShowCategorySearch(false);
+              setShowAddCategory(false);
+            }}
+            className={`whitespace-nowrap rounded-md px-2 py-1.5 text-[9px] font-semibold transition sm:rounded-lg sm:px-3 sm:text-xs ${
+              viewMode === "all"
+                ? "bg-[#0F3D2E] text-white"
+                : "text-[#556B5C] hover:text-[#0F3D2E]"
+            }`}
+          >
+            Semua Aktivitas
+          </button>
+        </div>
+      </div>
+    </>
+  ) : (
+    <div className="flex w-full min-w-0 items-center gap-2.5 rounded-2xl border border-[#0F3D2E]/30 bg-[#FAF9F6] px-3.5 py-2.5">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4 shrink-0 text-[#6B8F71]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+
+      <input
+        type="text"
+        autoFocus
+        value={categorySearch}
+        onChange={(e) => setCategorySearch(e.target.value)}
+        placeholder="Cari kategori..."
+        className="w-full min-w-0 bg-transparent text-sm text-[#0F3D2E] outline-none placeholder:text-[#6B8F71]"
+      />
+
+      <button
+        type="button"
+        onClick={() => {
+          setCategorySearch("");
+          setShowCategorySearch(false);
+        }}
+        aria-label="Tutup pencarian"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs text-[#6B8F71] hover:bg-[#E8EFE6]"
+      >
+        ✕
+      </button>
+    </div>
+  )}
+</div>
         {viewMode === "categories" && showAddCategory && (
           <form
             onSubmit={handleAddCategorySubmit}
@@ -868,7 +872,7 @@ export function AktivitasView({
                       setSelectedCategory(cat);
                     }
                   }}
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60"
+                  className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:flex-nowrap sm:gap-3 sm:p-4"
                 >
                   <div className="min-w-0">
                     <h3
@@ -887,7 +891,7 @@ export function AktivitasView({
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         isAllCompleted
@@ -1059,52 +1063,76 @@ export function JadwalView({
         />
       )}
 
-      {/* Dynamic Stats + Progress Bar */}
-      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
-            <p className="text-xs text-[#6B8F71]">Progres Keseluruhan</p>
-            <p className="mt-1 text-2xl font-bold text-[#0F3D2E]">
-              {progress}%
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[#6B8F71]">Total Aktivitas</p>
-            <p className="mt-1 text-xl font-bold text-[#0F3D2E]">
-              {totalCount}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[#6B8F71]">Aktivitas Terjadwal</p>
-            <p className="mt-1 text-xl font-bold text-emerald-700">
-              {scheduledTasks.length}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[#6B8F71]">Belum Terjadwal</p>
-            <p className="mt-1 text-xl font-bold text-[#556B5C]">
-              {unscheduledTasks.length}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-[#6B8F71]">Selesai / Belum</p>
-            <p className="mt-1 text-xl font-bold text-[#0F3D2E]">
-              {completedCount} / {incompleteCount}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#E8EFE6]">
-          <div
-            className="h-full rounded-full bg-[#0F3D2E] transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
+{/* Dynamic Stats + Progress Bar */}
+<div className="w-full min-w-0 overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white px-3 py-5 shadow-xs sm:px-5 md:p-6">
 
+  <div className="grid w-full min-w-0 grid-cols-5 gap-1.5 sm:gap-3 md:gap-5">
+
+    {/* Progress Keseluruhan */}
+    <div className="min-w-0">
+      <p className="break-words text-[9px] leading-tight text-[#6B8F71] sm:text-[11px] md:text-xs">
+        Progres Keseluruhan
+      </p>
+      <p className="mt-2 text-base font-bold leading-none text-[#0F3D2E] sm:text-xl md:text-3xl">
+        {progress}%
+      </p>
+    </div>
+
+    {/* Total Aktivitas */}
+    <div className="min-w-0">
+      <p className="break-words text-[9px] leading-tight text-[#6B8F71] sm:text-[11px] md:text-xs">
+        Total Aktivitas
+      </p>
+      <p className="mt-2 text-base font-bold leading-none text-[#0F3D2E] sm:text-xl md:text-3xl">
+        {totalCount}
+      </p>
+    </div>
+
+    {/* Aktivitas Terjadwal */}
+    <div className="min-w-0">
+      <p className="break-words text-[9px] leading-tight text-[#6B8F71] sm:text-[11px] md:text-xs">
+        Aktivitas Terjadwal
+      </p>
+      <p className="mt-2 text-base font-bold leading-none text-emerald-700 sm:text-xl md:text-3xl">
+        {scheduledTasks.length}
+      </p>
+    </div>
+
+    {/* Belum Terjadwal */}
+    <div className="min-w-0">
+      <p className="break-words text-[9px] leading-tight text-[#6B8F71] sm:text-[11px] md:text-xs">
+        Belum Terjadwal
+      </p>
+      <p className="mt-2 text-base font-bold leading-none text-[#556B5C] sm:text-xl md:text-3xl">
+        {unscheduledTasks.length}
+      </p>
+    </div>
+
+    {/* Selesai / Belum */}
+    <div className="min-w-0">
+      <p className="break-words text-[9px] leading-tight text-[#6B8F71] sm:text-[11px] md:text-xs">
+        Selesai / Belum
+      </p>
+      <p className="mt-2 whitespace-nowrap text-sm font-bold leading-none text-[#0F3D2E] sm:text-xl md:text-3xl">
+        {completedCount} / {incompleteCount}
+      </p>
+    </div>
+
+  </div>
+
+  {/* Progress Bar */}
+  <div className="mt-6 h-2.5 w-full overflow-hidden rounded-full bg-[#E8EFE6]">
+    <div
+      className="h-full rounded-full bg-[#0F3D2E] transition-all duration-300"
+      style={{ width: `${progress}%` }}
+    />
+  </div>
+
+</div>
       {/* Timeline (Left) & Tugas Belum Terjadwal + Calendar (Right) */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* A. Timeline */}
-        <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs lg:col-span-7">
+        <div className="min-w-0 w-full overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-semibold text-[#0F3D2E]">Timeline</h2>
@@ -1118,7 +1146,7 @@ export function JadwalView({
             </div>
           </div>
 
-          <div className="space-y-6 border-l-2 border-[#E8EFE6] pl-5">
+          <div className="min-w-0 space-y-6 border-l-2 border-[#E8EFE6] pl-3 sm:pl-5">
             {Object.entries(grouped).map(([ym, items]) => {
               const [yr, mo] = ym.split("-");
               return (
@@ -1251,7 +1279,7 @@ export function JadwalView({
         </div>
 
         {/* B. Tugas Belum Terjadwal + Calendar */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 w-full space-y-6 lg:col-span-5">
           <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[#0F3D2E]">

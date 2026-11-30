@@ -46,11 +46,11 @@ export default function StatsCards({
   };
 
   return (
-    <div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="rounded-2xl border border-[#DCE6DA] bg-white p-5 shadow-xs"
+          className="min-w-0 rounded-2xl border border-[#DCE6DA] bg-white p-3 shadow-xs"
         >
           <div className="flex items-center justify-between">
             <p className="text-xs text-[#556B5C]">{stat.label}</p>

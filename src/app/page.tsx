@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -23,24 +24,34 @@ import {
   initialVendors,
   isTaskScheduled,
 } from "./data/planner";
+
 import Sidebar, { MenuKey } from "./components/Sidebar";
 import StatsCards from "./components/StatsCards";
 import CountdownCard from "./components/CountdownCard";
 import CalendarWidget from "./components/CalendarWidget";
+
 import {
   HeartIcon,
-  SparklesIcon,
   UserIcon,
   UsersIcon,
 } from "./components/IosIcons";
+
+import {
+  CalendarDays,
+  Clock,
+  MapPin,
+} from "lucide-react";
+
 import {
   AktivitasView,
   JadwalView,
 } from "./components/views/AktivitasJadwalViews";
+
 import {
   AnggaranView,
   SeserahanView,
 } from "./components/views/AnggaranSeserahanViews";
+
 import {
   PengaturanView,
   TamuView,
@@ -82,97 +93,188 @@ const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
   },
 };
 
+// Menghitung countdown berdasarkan tanggal pernikahan
+function getDaysRemaining(weddingDate: string) {
+  if (!weddingDate) return 0;
+
+  const wedding = new Date(`${weddingDate}T00:00:00`);
+
+  if (Number.isNaN(wedding.getTime())) return 0;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  wedding.setHours(0, 0, 0, 0);
+
+  return Math.max(
+    0,
+    Math.ceil(
+      (wedding.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+    )
+  );
+}
+
 export default function Home() {
   const [activeMenu, setActiveMenu] = useState<MenuKey>("beranda");
+
   const [coupleName, setCoupleName] = useState("Adam & Hawa");
-  const [daysRemaining, setDaysRemaining] = useState(72);
+  const [isWeddingInfoOpen, setIsWeddingInfoOpen] = useState(false);
+
   const [targetBudget, setTargetBudget] = useState(100000000);
   const [collectedFund, setCollectedFund] = useState(60000000);
+
+  // Informasi Pernikahan
+  const [weddingDate, setWeddingDate] = useState("");
+  const [akadTime, setAkadTime] = useState("");
+  const [receptionTime, setReceptionTime] = useState("");
+  const [venueName, setVenueName] = useState("");
+  const [venueAddress, setVenueAddress] = useState("");
+
+  // Countdown otomatis berdasarkan tanggal pernikahan
+  const daysRemaining = getDaysRemaining(weddingDate);
 
   const [taskCategories, setTaskCategories] = useState<string[]>([
     ...TASK_CATEGORIES,
   ]);
+
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
   const [budgets, setBudgets] = useState<BudgetItem[]>(initialBudgets);
+
   const [payments, setPayments] =
     useState<PaymentTransaction[]>(initialPayments);
+
   const [seserahanCategories, setSeserahanCategories] = useState<string[]>([
     ...SESERAHAN_CATEGORIES,
   ]);
+
   const [seserahan, setSeserahan] =
     useState<SeserahanItem[]>(initialSeserahan);
+
   const [vendorCategories, setVendorCategories] = useState<string[]>([
     ...VENDOR_CATEGORIES,
   ]);
+
   const [vendors, setVendors] = useState<VendorItem[]>(initialVendors);
   const [guests, setGuests] = useState<GuestItem[]>(initialGuests);
+
   const [hydrated, setHydrated] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const STORAGE_KEY = "wedding-planner-state-v1";
 
+  // Memuat data dari localStorage
   useEffect(() => {
     try {
-      // Jalankan pembacaan storage langsung setelah komponen ter-mount.
-      // Tidak bergantung pada queueMicrotask agar lebih kompatibel dengan browser mobile.
       const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed.coupleName) setCoupleName(parsed.coupleName);
-          if (typeof parsed.daysRemaining === "number")
-            setDaysRemaining(parsed.daysRemaining);
-          if (typeof parsed.targetBudget === "number")
-            setTargetBudget(parsed.targetBudget);
-          if (typeof parsed.collectedFund === "number")
-            setCollectedFund(parsed.collectedFund);
-          if (Array.isArray(parsed.taskCategories))
-            setTaskCategories(parsed.taskCategories);
-          if (Array.isArray(parsed.tasks)) {
-            const now = new Date().toISOString();
-            setTasks(
-              parsed.tasks.map((t: TaskItem) => ({
-                ...t,
-                status: t.status ?? (t.done ? "Selesai" : "Belum Dimulai"),
-                done: t.status ? t.status === "Selesai" : Boolean(t.done),
-                createdAt: t.createdAt ?? now,
-                updatedAt: t.updatedAt ?? now,
-              }))
-            );
-          }
-          if (Array.isArray(parsed.budgets)) setBudgets(parsed.budgets);
-          if (Array.isArray(parsed.payments)) {
-            setPayments(
-              parsed.payments.map((p: PaymentTransaction) => ({
-                ...p,
-                sourceType:
-                  p.sourceType ?? (p.seserahanItemId ? "seserahan" : "other"),
-                updatedAt: p.updatedAt ?? p.createdAt ?? new Date().toISOString(),
-              }))
-            );
-          }
-          if (Array.isArray(parsed.seserahanCategories))
-            setSeserahanCategories(parsed.seserahanCategories);
-          if (Array.isArray(parsed.seserahan)) setSeserahan(parsed.seserahan);
-          if (Array.isArray(parsed.vendorCategories))
-            setVendorCategories(parsed.vendorCategories);
-          if (Array.isArray(parsed.vendors)) setVendors(parsed.vendors);
-          if (Array.isArray(parsed.guests)) setGuests(parsed.guests);
+
+      if (raw) {
+        const parsed = JSON.parse(raw);
+
+        if (parsed.coupleName) {
+          setCoupleName(parsed.coupleName);
         }
+
+        if (typeof parsed.weddingDate === "string") {
+          setWeddingDate(parsed.weddingDate);
+        }
+
+        if (typeof parsed.akadTime === "string") {
+          setAkadTime(parsed.akadTime);
+        }
+
+        if (typeof parsed.receptionTime === "string") {
+          setReceptionTime(parsed.receptionTime);
+        }
+
+        if (typeof parsed.venueName === "string") {
+          setVenueName(parsed.venueName);
+        }
+
+        if (typeof parsed.venueAddress === "string") {
+          setVenueAddress(parsed.venueAddress);
+        }
+
+        if (typeof parsed.targetBudget === "number") {
+          setTargetBudget(parsed.targetBudget);
+        }
+
+        if (typeof parsed.collectedFund === "number") {
+          setCollectedFund(parsed.collectedFund);
+        }
+
+        if (Array.isArray(parsed.taskCategories)) {
+          setTaskCategories(parsed.taskCategories);
+        }
+
+        if (Array.isArray(parsed.tasks)) {
+          const now = new Date().toISOString();
+
+          setTasks(
+            parsed.tasks.map((t: TaskItem) => ({
+              ...t,
+              status: t.status ?? (t.done ? "Selesai" : "Belum Dimulai"),
+              done: t.status ? t.status === "Selesai" : Boolean(t.done),
+              createdAt: t.createdAt ?? now,
+              updatedAt: t.updatedAt ?? now,
+            }))
+          );
+        }
+
+        if (Array.isArray(parsed.budgets)) {
+          setBudgets(parsed.budgets);
+        }
+
+        if (Array.isArray(parsed.payments)) {
+          setPayments(
+            parsed.payments.map((p: PaymentTransaction) => ({
+              ...p,
+              sourceType:
+                p.sourceType ?? (p.seserahanItemId ? "seserahan" : "other"),
+              updatedAt: p.updatedAt ?? p.createdAt ?? new Date().toISOString(),
+            }))
+          );
+        }
+
+        if (Array.isArray(parsed.seserahanCategories)) {
+          setSeserahanCategories(parsed.seserahanCategories);
+        }
+
+        if (Array.isArray(parsed.seserahan)) {
+          setSeserahan(parsed.seserahan);
+        }
+
+        if (Array.isArray(parsed.vendorCategories)) {
+          setVendorCategories(parsed.vendorCategories);
+        }
+
+        if (Array.isArray(parsed.vendors)) {
+          setVendors(parsed.vendors);
+        }
+
+        if (Array.isArray(parsed.guests)) {
+          setGuests(parsed.guests);
+        }
+      }
     } catch {
-      // Storage bisa tidak tersedia pada mode private / browser dengan kebijakan ketat.
+      // Storage bisa tidak tersedia pada mode private / browser tertentu.
     } finally {
       setHydrated(true);
     }
   }, []);
 
+  // Menyimpan data ke localStorage
   useEffect(() => {
     if (!hydrated) return;
+
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
           coupleName,
-          daysRemaining,
+          weddingDate,
+          akadTime,
+          receptionTime,
+          venueName,
+          venueAddress,
           targetBudget,
           collectedFund,
           taskCategories,
@@ -192,7 +294,11 @@ export default function Home() {
   }, [
     hydrated,
     coupleName,
-    daysRemaining,
+    weddingDate,
+    akadTime,
+    receptionTime,
+    venueName,
+    venueAddress,
     targetBudget,
     collectedFund,
     taskCategories,
@@ -206,14 +312,16 @@ export default function Home() {
     guests,
   ]);
 
-  // Derived schedules from Single Source of Truth (tasks) for CalendarWidget
+  // Derived schedules from tasks untuk CalendarWidget
   const schedules: ScheduleItem[] = useMemo(
     () =>
       tasks.filter(isTaskScheduled).map((t) => ({
         id: t.id,
         date: t.scheduledDate!,
         title: t.title,
-        time: t.endTime ? `${t.startTime}–${t.endTime} WIB` : `${t.startTime} WIB`,
+        time: t.endTime
+          ? `${t.startTime}–${t.endTime} WIB`
+          : `${t.startTime} WIB`,
         location: t.location ?? "",
         assignee: t.assignee,
         done: t.status === "Selesai",
@@ -221,9 +329,13 @@ export default function Home() {
     [tasks]
   );
 
-  const completedTasks = tasks.filter((task) => task.status === "Selesai").length;
+  const completedTasks = tasks.filter(
+    (task) => task.status === "Selesai"
+  ).length;
+
   const totalTasks = tasks.length;
   const remainingTasks = totalTasks - completedTasks;
+
   const progress =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
@@ -231,19 +343,16 @@ export default function Home() {
     const groupTasks = tasks.filter((t) => t.assignee === assignee);
     const doneCount = groupTasks.filter((t) => t.done).length;
     const totalCount = groupTasks.length;
-    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+    const pct =
+      totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
     return { doneCount, totalCount, pct };
   };
 
   const adamStats = getCollaborationStats("Adam");
   const hawaStats = getCollaborationStats("Hawa");
   const bersamaStats = getCollaborationStats("Bersama");
-
-  const shortageFund = Math.max(0, targetBudget - collectedFund);
-  const fundPct =
-    targetBudget > 0
-      ? Math.min(100, Math.round((collectedFund / targetBudget) * 100))
-      : 0;
 
   const totalGuests = guests.reduce((sum, g) => sum + g.pax, 0);
 
@@ -255,6 +364,7 @@ export default function Home() {
   // SVG Circular Progress calculation
   const circleRadius = 64;
   const circleCircumference = 2 * Math.PI * circleRadius;
+
   const strokeDashoffset =
     circleCircumference - (progress / 100) * circleCircumference;
 
@@ -263,6 +373,7 @@ export default function Home() {
     budgetItemId: string | undefined
   ) => {
     const now = new Date().toISOString();
+
     setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId
@@ -278,26 +389,41 @@ export default function Home() {
     } catch {
       // Ignore storage errors
     }
+
     setCoupleName("Adam & Hawa");
-    setDaysRemaining(72);
+    setWeddingDate("");
+    setAkadTime("");
+    setReceptionTime("");
+    setVenueName("");
+    setVenueAddress("");
+
     setTargetBudget(100000000);
     setCollectedFund(60000000);
+
     setTaskCategories([...TASK_CATEGORIES]);
     setTasks(initialTasks);
     setBudgets(initialBudgets);
     setPayments(initialPayments);
+
     setSeserahanCategories([...SESERAHAN_CATEGORIES]);
     setSeserahan(initialSeserahan);
+
     setVendorCategories([...VENDOR_CATEGORIES]);
     setVendors(initialVendors);
     setGuests(initialGuests);
+
     setActiveMenu("beranda");
     setNotice("Sesi direset ke data awal.");
+
     setTimeout(() => setNotice(null), 2500);
   };
 
-  const handleChangeTaskStatus = (id: string, status: ActivityStatus) => {
+  const handleChangeTaskStatus = (
+    id: string,
+    status: ActivityStatus
+  ) => {
     const now = new Date().toISOString();
+
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id
@@ -325,6 +451,7 @@ export default function Home() {
     }
   ) => {
     const now = new Date().toISOString();
+
     setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId
@@ -345,6 +472,7 @@ export default function Home() {
 
   const handleClearTaskSchedule = (taskId: string) => {
     const now = new Date().toISOString();
+
     setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId
@@ -367,6 +495,7 @@ export default function Home() {
     if (!targetVendor) return;
 
     const nextInBudget = !targetVendor.inBudget;
+
     setVendors((prev) =>
       prev.map((v) =>
         v.id === vendorId ? { ...v, inBudget: nextInBudget } : v
@@ -389,7 +518,9 @@ export default function Home() {
     } else {
       setBudgets((prev) =>
         prev.filter(
-          (b) => b.id !== `bud-ven-${vendorId}` && b.vendor !== targetVendor.name
+          (b) =>
+            b.id !== `bud-ven-${vendorId}` &&
+            b.vendor !== targetVendor.name
         )
       );
     }
@@ -418,249 +549,276 @@ export default function Home() {
       />
 
       <section className="w-full min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-6 lg:px-8 xl:px-9">
-        {/* Interactive Preview Notice */}
-        <div className="mb-6 flex flex-col gap-2.5 rounded-2xl border border-dashed border-[#6B8F71] bg-[#E8EFE6]/75 px-4 py-3 text-xs text-[#355240] sm:flex-row sm:items-center sm:justify-between sm:text-sm">
-          <div className="flex items-center gap-2.5">
-            <SparklesIcon className="h-4 w-4 shrink-0 text-[#D4AF37]" />
-            <p>
-              <span className="font-semibold text-[#0F3D2E]">
-                Coba Langsung Fiturnya:
-              </span>{" "}
-              Klik checklist tugas di bawah atau jelajahi menu untuk merasakan
-              pengalaman pakai Wedding Planner!
-            </p>
-          </div>
-          {notice && (
-            <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0F3D2E]">
-              {notice}
-            </span>
-          )}
-        </div>
-
         {/* Dashboard Header */}
-        <header className="mb-6 flex flex-col items-start justify-between gap-4 sm:mb-7 sm:flex-row sm:items-center">
-          <div>
+        <header className="mb-6 flex flex-row items-center justify-between gap-3 sm:mb-7">
+          <div className="min-w-0 flex-1">
             <h1 className="max-w-full break-words text-xl font-bold tracking-tight text-[#0F3D2E] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
               {headerInfo.title}
             </h1>
+
             <p className="mt-1.5 max-w-full break-words text-sm text-[#556B5C] [overflow-wrap:anywhere]">
               {headerInfo.subtitle}
             </p>
           </div>
 
-          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-[#0F3D2E]">
-                Wedding Workspace
-              </p>
-              <p className="text-xs text-[#6B8F71]">Personal Workspace</p>
-            </div>
-
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E8EFE6] text-[#184F3C]">
+          {activeMenu === "beranda" && (
+            <button
+              type="button"
+              onClick={() => setIsWeddingInfoOpen((prev) => !prev)}
+              aria-expanded={isWeddingInfoOpen}
+              aria-label="Info Pernikahan"
+              title="Info Pernikahan"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DCE6DA] bg-[#F1F5EF] text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+            >
               <HeartIcon className="h-5 w-5" />
-            </div>
-          </div>
+            </button>
+          )}
         </header>
+
+        {/* Informasi Pernikahan - Hide / Show */}
+        {activeMenu === "beranda" && isWeddingInfoOpen && (
+          <section className="mb-5 rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              {/* Foto Pasangan */}
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[#E8EFE6]">
+                <HeartIcon className="h-8 w-8 text-[#6B8F71]" />
+              </div>
+
+              {/* Detail Pernikahan */}
+              <div className="min-w-0 flex-1">
+                <h3 className="mb-3 text-sm font-bold text-[#0F3D2E]">
+                  {coupleName}
+                </h3>
+
+                <div className="space-y-2 text-xs text-[#556B5C]">
+                  <p className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 shrink-0 text-[#6B8F71]" />
+                    <span>
+                      Tanggal Pernikahan:{" "}
+                      {weddingDate
+                        ? new Date(`${weddingDate}T00:00:00`).toLocaleDateString(
+                            "id-ID",
+                            {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            }
+                          )
+                        : "Belum diatur"}
+                    </span>
+                  </p>
+
+                  <p className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 shrink-0 text-[#6B8F71]" />
+                    <span>
+                      Akad & Resepsi:{" "}
+                      {akadTime || receptionTime
+                        ? [
+                            akadTime ? `Akad ${akadTime} WIB` : null,
+                            receptionTime
+                              ? `Resepsi ${receptionTime} WIB`
+                              : null,
+                          ]
+                              .filter(Boolean)
+                              .join(" • ")
+                        : "Belum diatur"}
+                    </span>
+                  </p>
+
+                  <p className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 shrink-0 text-[#6B8F71]" />
+                    <span>
+                      Lokasi:{" "}
+                      {venueName || venueAddress
+                        ? [venueName, venueAddress]
+                            .filter(Boolean)
+                            .join(" — ")
+                        : "Belum diatur"}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Active Submenu Content */}
         {activeMenu === "beranda" && (
           <>
-            <div className="mb-7 grid min-w-0 grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-12">
-              {/* Left Column */}
-              <div className="flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-7">
-                <CountdownCard totalDays={daysRemaining} />
+            {/* Ringkasan utama: Countdown | Progres | Kalender */}
+            <div className="mb-5 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
+              {/* COUNTDOWN */}
+              <CountdownCard totalDays={daysRemaining} />
 
-                {/* Progres Keseluruhan (Circular Ring) & Progres Kolaborasi */}
-                <div className="flex min-w-0 flex-1 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6">
-                  <div className="flex items-center justify-between gap-3 border-b border-[#E8EFE6] pb-4">
-                    <h2 className="text-base font-bold text-[#0F3D2E]">
-                      Progres Keseluruhan
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => setActiveMenu("aktivitas")}
-                      className="text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+              {/* PROGRES KESELURUHAN */}
+              <section className="flex h-full min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
+                <h2 className="text-base font-bold text-[#0F3D2E]">
+                  Progres Keseluruhan
+                </h2>
+
+                <div className="mt-5 flex flex-col items-center gap-4">
+                  <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
+                    <svg
+                      className="h-full w-full -rotate-90"
+                      viewBox="0 0 160 160"
+                      aria-label={`Progres ${progress}%`}
                     >
-                      Lihat Semua
-                    </button>
-                  </div>
+                      <circle
+                        cx="80"
+                        cy="80"
+                        r={circleRadius}
+                        fill="transparent"
+                        stroke="#E8EFE6"
+                        strokeWidth="12"
+                      />
 
-                  {/* Centered Circular Progress Ring */}
-                  <div className="flex flex-col items-center justify-center py-7">
-                    <div className="relative flex h-44 w-44 items-center justify-center">
-                      <svg
-                        className="h-44 w-44 -rotate-90"
-                        viewBox="0 0 160 160"
-                      >
-                        <circle
-                          cx="80"
-                          cy="80"
-                          r={circleRadius}
-                          fill="transparent"
-                          stroke="#E8EFE6"
-                          strokeWidth="12"
-                        />
-                        <circle
-                          cx="80"
-                          cy="80"
-                          r={circleRadius}
-                          fill="transparent"
-                          stroke="#0F3D2E"
-                          strokeWidth="12"
-                          strokeLinecap="round"
-                          strokeDasharray={circleCircumference}
-                          strokeDashoffset={strokeDashoffset}
-                          className="transition-all duration-500"
-                        />
-                      </svg>
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-3xl font-bold text-[#0F3D2E]">
-                          {progress}%
-                        </span>
-                        <span className="mt-1.5 rounded-full bg-[#E8EFE6] px-3 py-0.5 text-[11px] font-medium text-[#0F3D2E]">
-                          {remainingTasks} tersisa
-                        </span>
-                      </div>
+                      <circle
+                        cx="80"
+                        cy="80"
+                        r={circleRadius}
+                        fill="transparent"
+                        stroke="#0F3D2E"
+                        strokeWidth="12"
+                        strokeLinecap="round"
+                        strokeDasharray={circleCircumference}
+                        strokeDashoffset={strokeDashoffset}
+                        className="transition-all duration-500"
+                      />
+                    </svg>
+
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                      <span className="text-2xl font-bold text-[#0F3D2E]">
+                        {progress}%
+                      </span>
+
+                      <span className="mt-0.5 text-[10px] text-[#556B5C]">
+                        selesai
+                      </span>
                     </div>
                   </div>
 
-                  {/* Progres Kolaborasi Pasangan (3 Kartu) */}
-                  <div className="border-t border-[#E8EFE6] pt-5">
-                    <p className="mb-3 text-xs font-semibold tracking-wider text-[#6B8F71] uppercase">
-                      Progres Kolaborasi Pasangan
+                  <div className="w-full min-w-0">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
+                      <span className="text-[#556B5C]">Tugas selesai</span>
+
+                      <span className="font-semibold text-[#0F3D2E]">
+                        {completedTasks}/{totalTasks}
+                      </span>
+                    </div>
+
+                    <div className="h-2 overflow-hidden rounded-full bg-[#E8EFE6]">
+                      <div
+                        className="h-full rounded-full bg-[#6B8F71] transition-all duration-500"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+
+                    <p className="mt-3 text-xs font-semibold text-[#0F3D2E]">
+                      {remainingTasks === 0
+                        ? "Semua persiapan selesai!"
+                        : `${remainingTasks} tugas tersisa`}
                     </p>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      {[
-                        {
-                          label: "Tugas Adam",
-                          stats: adamStats,
-                          borderClass: "border-l-[#6B8F71]",
-                          barClass: "bg-[#6B8F71]",
-                          icon: "single" as const,
-                        },
-                        {
-                          label: "Tugas Hawa",
-                          stats: hawaStats,
-                          borderClass: "border-l-[#D4AF37]",
-                          barClass: "bg-[#D4AF37]",
-                          icon: "single" as const,
-                        },
-                        {
-                          label: "Tugas Bersama",
-                          stats: bersamaStats,
-                          borderClass: "border-l-[#0F3D2E]",
-                          barClass: "bg-[#0F3D2E]",
-                          icon: "group" as const,
-                        },
-                      ].map((card) => (
-                        <div
-                          key={card.label}
-                          className={`rounded-2xl border border-[#DCE6DA] border-l-4 ${card.borderClass} bg-white p-3.5`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#0F3D2E]">
-                              <span className="text-[#6B8F71]">
-                                {card.icon === "group" ? (
-                                  <UsersIcon className="h-3.5 w-3.5" />
-                                ) : (
-                                  <UserIcon className="h-3.5 w-3.5" />
-                                )}
-                              </span>
-                              {card.label}
-                            </span>
-                            <span className="text-xs font-bold text-[#0F3D2E]">
-                              {card.stats.pct}%
-                            </span>
-                          </div>
-                          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#E8EFE6]">
-                            <div
-                              className={`h-full rounded-full ${card.barClass} transition-all duration-300`}
-                              style={{ width: `${card.stats.pct}%` }}
-                            />
-                          </div>
-                          <p className="mt-2 text-[11px] text-[#556B5C]">
-                            {card.stats.doneCount} / {card.stats.totalCount}{" "}
-                            selesai
-                          </p>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Right Column */}
-              <div className="flex min-w-0 flex-col gap-4 sm:gap-6 xl:col-span-5">
+                <button
+                  type="button"
+                  onClick={() => setActiveMenu("aktivitas")}
+                  className="mt-4 pt-2 text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+                >
+                  Lihat tugas
+                </button>
+              </section>
+
+              {/* KALENDER */}
+              <div className="h-full min-w-0">
                 <CalendarWidget
                   schedules={schedules}
                   onOpenFullSchedule={() => setActiveMenu("jadwal")}
                 />
+              </div>
+            </div>
 
-                {/* Ringkasan Anggaran */}
-                <div className="flex min-w-0 flex-1 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6">
-                  <div>
-                    <div className="mb-5 flex items-center justify-between border-b border-[#E8EFE6] pb-4">
-                      <h2 className="text-base font-bold text-[#0F3D2E]">
-                        Ringkasan Anggaran
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={() => setActiveMenu("anggaran")}
-                        className="text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
-                      >
-                        Lihat Semua
-                      </button>
+            {/* Progres kolaborasi pasangan */}
+            <section className="mb-5 rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-[#0F3D2E]">
+                    Progres Kolaborasi Pasangan
+                  </h2>
+
+                  <p className="mt-1 text-xs text-[#6B7D70]">
+                    Pembagian dan penyelesaian tugas Adam, Hawa, dan bersama.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveMenu("aktivitas")}
+                  className="text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+                >
+                  Kelola aktivitas
+                </button>
+              </div>
+
+              <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+                {[
+                  {
+                    label: "Tugas Adam",
+                    stats: adamStats,
+                    borderClass: "border-l-[#6B8F71]",
+                    barClass: "bg-[#6B8F71]",
+                    icon: "single" as const,
+                  },
+                  {
+                    label: "Tugas Hawa",
+                    stats: hawaStats,
+                    borderClass: "border-l-[#D4AF37]",
+                    barClass: "bg-[#D4AF37]",
+                    icon: "single" as const,
+                  },
+                  {
+                    label: "Tugas Bersama",
+                    stats: bersamaStats,
+                    borderClass: "border-l-[#0F3D2E]",
+                    barClass: "bg-[#0F3D2E]",
+                    icon: "group" as const,
+                  },
+                ].map((card) => (
+                  <div
+                    key={card.label}
+                    className={`rounded-2xl border border-[#DCE6DA] border-l-4 ${card.borderClass} bg-[#FCFDFB] p-3.5`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-[#0F3D2E]">
+                        {card.icon === "group" ? (
+                          <UsersIcon className="h-4 w-4 text-[#6B8F71]" />
+                        ) : (
+                          <UserIcon className="h-4 w-4 text-[#6B8F71]" />
+                        )}
+                        {card.label}
+                      </span>
+
+                      <span className="text-sm font-bold text-[#0F3D2E]">
+                        {card.stats.pct}%
+                      </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-3">
-                      <div className="min-w-[150px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
-                        <p className="text-[11px] text-[#556B5C]">
-                          Target Anggaran
-                        </p>
-                        <p className="mt-1 text-sm font-bold whitespace-nowrap text-[#0F3D2E]">
-                          {formatRupiah(targetBudget)}
-                        </p>
-                      </div>
-
-                      <div className="min-w-[150px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
-                        <p className="text-[11px] text-[#556B5C]">
-                          Dana Terkumpul
-                        </p>
-                        <p className="mt-1 text-sm font-bold whitespace-nowrap text-[#0F3D2E]">
-                          {formatRupiah(collectedFund)}
-                        </p>
-                      </div>
-
-                      <div className="min-w-[150px] flex-1 rounded-2xl border border-[#DCE6DA] bg-white p-3.5">
-                        <p className="text-[11px] text-[#556B5C]">
-                          Kekurangan Dana
-                        </p>
-                        <p className="mt-1 text-sm font-bold whitespace-nowrap text-[#0F3D2E]">
-                          {shortageFund > 0
-                            ? `-${formatRupiah(shortageFund)}`
-                            : formatRupiah(0)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-5">
-                    <div className="h-2.5 overflow-hidden rounded-full bg-[#E8EFE6]">
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E8EFE6]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#184F3C] to-[#6B8F71] transition-all duration-300"
-                        style={{ width: `${fundPct}%` }}
+                        className={`h-full rounded-full ${card.barClass} transition-all duration-300`}
+                        style={{ width: `${card.stats.pct}%` }}
                       />
                     </div>
 
-                    <p className="mt-3 text-xs font-medium text-[#0F3D2E]">
-                      {shortageFund > 0
-                        ? `Kurang ${formatRupiah(shortageFund)} (${fundPct}% terkumpul)`
-                        : `Target terpenuhi (${fundPct}% terkumpul)`}
+                    <p className="mt-2 text-[11px] text-[#556B5C]">
+                      {card.stats.doneCount} dari {card.stats.totalCount} tugas
+                      selesai
                     </p>
                   </div>
-                </div>
+                ))}
               </div>
-            </div>
+            </section>
 
             <StatsCards
               completedTasks={completedTasks}
@@ -687,6 +845,7 @@ export default function Home() {
               setTaskCategories((prev) =>
                 prev.map((c) => (c === oldName ? newName : c))
               );
+
               setTasks((prev) =>
                 prev.map((t) =>
                   t.category === oldName ? { ...t, category: newName } : t
@@ -702,6 +861,7 @@ export default function Home() {
             onGoToAnggaran={() => setActiveMenu("anggaran")}
             onAddTask={(title, category, assignee, dueDate) => {
               const now = new Date().toISOString();
+
               setTasks((prev) => [
                 {
                   id: `task-${Date.now()}`,
@@ -719,6 +879,7 @@ export default function Home() {
             }}
             onUpdateTask={(id, title, assignee, dueDate) => {
               const now = new Date().toISOString();
+
               setTasks((prev) =>
                 prev.map((t) =>
                   t.id === id
@@ -771,13 +932,17 @@ export default function Home() {
             }
             onTogglePaid={(id) =>
               setBudgets((prev) =>
-                prev.map((b) => (b.id === id ? { ...b, paid: !b.paid } : b))
+                prev.map((b) =>
+                  b.id === id ? { ...b, paid: !b.paid } : b
+                )
               )
             }
             onDeleteBudget={(id) => {
               setBudgets((prev) => prev.filter((b) => b.id !== id));
+
               if (id.startsWith("bud-ven-")) {
                 const vendorId = id.replace("bud-ven-", "");
+
                 setVendors((prev) =>
                   prev.map((v) =>
                     v.id === vendorId ? { ...v, inBudget: false } : v
@@ -787,6 +952,7 @@ export default function Home() {
             }}
             onAddPayment={(tx) => {
               const now = new Date().toISOString();
+
               setPayments((prev) => [
                 {
                   id: `pay-${Date.now()}`,
@@ -799,6 +965,7 @@ export default function Home() {
             }}
             onUpdatePayment={(id, tx) => {
               const now = new Date().toISOString();
+
               setPayments((prev) =>
                 prev.map((p) =>
                   p.id === id ? { ...p, ...tx, updatedAt: now } : p
@@ -826,6 +993,7 @@ export default function Home() {
               setSeserahanCategories((prev) =>
                 prev.map((c) => (c === oldName ? newName : c))
               );
+
               setSeserahan((prev) =>
                 prev.map((item) =>
                   item.category === oldName
@@ -886,6 +1054,7 @@ export default function Home() {
               setVendorCategories((prev) =>
                 prev.map((c) => (c === oldName ? newName : c))
               );
+
               setVendors((prev) =>
                 prev.map((v) =>
                   v.category === oldName ? { ...v, category: newName } : v
@@ -897,7 +1066,9 @@ export default function Home() {
             }
             onAddVendor={(vendor) => {
               const newId = `ven-${Date.now()}`;
+
               setVendors((prev) => [{ id: newId, ...vendor }, ...prev]);
+
               if (vendor.inBudget) {
                 setBudgets((prev) => [
                   ...prev,
@@ -917,10 +1088,13 @@ export default function Home() {
               setVendors((prev) =>
                 prev.map((v) => (v.id === id ? { id, ...updated } : v))
               );
+
               const budgetId = `bud-ven-${id}`;
+
               if (updated.inBudget) {
                 setBudgets((prev) => {
                   const exists = prev.some((b) => b.id === budgetId);
+
                   if (exists) {
                     return prev.map((b) =>
                       b.id === budgetId
@@ -934,6 +1108,7 @@ export default function Home() {
                         : b
                     );
                   }
+
                   return [
                     ...prev,
                     {
@@ -948,7 +1123,9 @@ export default function Home() {
                   ];
                 });
               } else {
-                setBudgets((prev) => prev.filter((b) => b.id !== budgetId));
+                setBudgets((prev) =>
+                  prev.filter((b) => b.id !== budgetId)
+                );
               }
             }}
             onChangeStatus={(id, status) =>
@@ -966,6 +1143,7 @@ export default function Home() {
             }
             onDeleteVendor={(id) => {
               setVendors((prev) => prev.filter((v) => v.id !== id));
+
               setBudgets((prev) =>
                 prev.filter((b) => b.id !== `bud-ven-${id}`)
               );
@@ -986,12 +1164,14 @@ export default function Home() {
               setGuests((prev) =>
                 prev.map((g) => {
                   if (g.id !== id) return g;
+
                   const next =
                     g.rsvp === "Menunggu"
                       ? "Hadir"
                       : g.rsvp === "Hadir"
                         ? "Berhalangan"
                         : "Menunggu";
+
                   return { ...g, rsvp: next };
                 })
               )
@@ -1004,15 +1184,33 @@ export default function Home() {
 
         {activeMenu === "pengaturan" && (
           <PengaturanView
+            weddingDate={weddingDate}
+            akadTime={akadTime}
+            receptionTime={receptionTime}
+            venueName={venueName}
+            venueAddress={venueAddress}
             coupleName={coupleName}
-            daysRemaining={daysRemaining}
             targetBudget={targetBudget}
             collectedFund={collectedFund}
-            onSaveSettings={(name, days, budget, fund) => {
+            onSaveSettings={(
+              name,
+              budget,
+              fund,
+              date,
+              akad,
+              reception,
+              venue,
+              address
+            ) => {
               setCoupleName(name);
-              setDaysRemaining(days);
               setTargetBudget(budget);
               setCollectedFund(fund);
+
+              setWeddingDate(date);
+              setAkadTime(akad);
+              setReceptionTime(reception);
+              setVenueName(venue);
+              setVenueAddress(address);
             }}
             onResetDemo={handleResetDemo}
           />

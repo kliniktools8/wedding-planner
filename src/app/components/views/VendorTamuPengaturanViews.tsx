@@ -1,5 +1,6 @@
-"use client";
 
+"use client";
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import {
   GuestItem,
@@ -7,7 +8,12 @@ import {
   VendorStatus,
   formatRupiah,
 } from "../../data/planner";
-import { EditIcon, HeartIcon, TrashIcon } from "../IosIcons";
+import {
+  CalendarIcon,
+  EditIcon,
+  HeartIcon,
+  TrashIcon,
+} from "../IosIcons";
 import VendorDetailForm from "./VendorDetailForm";
 
 const VENDOR_STATUS_PILLS: {
@@ -86,6 +92,7 @@ export function VendorView({
   // Level 2: Category Vendor Detail Page
   if (selectedCategory) {
     const catVendors = vendors.filter((v) => v.category === selectedCategory);
+
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
@@ -119,6 +126,7 @@ export function VendorView({
             <div className="grid gap-5 lg:grid-cols-2">
               {catVendors.map((v) => {
                 const isBooked = v.status === "Booked";
+
                 return (
                   <div
                     key={v.id}
@@ -137,12 +145,14 @@ export function VendorView({
                             >
                               {v.name}
                             </h3>
+
                             {v.inBudget && (
                               <span className="rounded-full bg-[#E8EFE6] px-2.5 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
                                 ✓ Di Budgeting
                               </span>
                             )}
                           </div>
+
                           <div className="mt-1 flex items-center gap-2 text-xs">
                             <span className="font-semibold text-[#0F3D2E]">
                               ★ {v.rating.toFixed(1)}
@@ -164,6 +174,7 @@ export function VendorView({
                           >
                             <HeartIcon className="h-4 w-4" />
                           </button>
+
                           <button
                             type="button"
                             onClick={() => setEditingVendor(v)}
@@ -173,6 +184,7 @@ export function VendorView({
                           >
                             <EditIcon className="h-3.5 w-3.5" />
                           </button>
+
                           <button
                             type="button"
                             onClick={() => onDeleteVendor(v.id)}
@@ -207,6 +219,7 @@ export function VendorView({
                         <p className="text-lg font-bold text-[#0F3D2E]">
                           {formatRupiah(v.price)}
                         </p>
+
                         <button
                           type="button"
                           onClick={() => onToggleBudget(v.id)}
@@ -226,6 +239,7 @@ export function VendorView({
                         <span className="text-[11px] text-[#6B8F71]">
                           Status:
                         </span>
+
                         {VENDOR_STATUS_PILLS.map((pill) => (
                           <button
                             key={pill.status}
@@ -267,8 +281,10 @@ export function VendorView({
 
   const handleAddCategorySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
     const trimmed = newCategoryName.trim();
     if (!trimmed) return;
+
     onAddCategory(trimmed);
     setNewCategoryName("");
     setShowAddCategory(false);
@@ -276,10 +292,13 @@ export function VendorView({
 
   const handleRenameSubmit = (e: React.FormEvent, oldName: string) => {
     e.preventDefault();
+
     const trimmed = editingCategoryInput.trim();
+
     if (trimmed && trimmed !== oldName) {
       onRenameCategory(oldName, trimmed);
     }
+
     setEditingCategory(null);
     setEditingCategoryInput("");
   };
@@ -295,10 +314,12 @@ export function VendorView({
               {bookedPct}%
             </p>
           </div>
+
           <p className="text-xs font-medium text-[#556B5C]">
             {bookedCount} dari {totalCount} vendor sudah Booked
           </p>
         </div>
+
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#E8EFE6]">
           <div
             className="h-full rounded-full bg-[#0F3D2E] transition-all duration-300"
@@ -317,6 +338,7 @@ export function VendorView({
               {categories.length} kolom kategori • {totalCount} vendor terdaftar
             </p>
           </div>
+
           <button
             type="button"
             onClick={() => setShowAddCategory((p) => !p)}
@@ -339,12 +361,14 @@ export function VendorView({
               placeholder="Nama kolom kategori vendor baru..."
               className="min-w-[220px] flex-1 rounded-xl border border-[#DCE6DA] bg-white px-3.5 py-2 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
             />
+
             <button
               type="submit"
               className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#184F3C]"
             >
               Simpan Kolom
             </button>
+
             <button
               type="button"
               onClick={() => {
@@ -358,7 +382,7 @@ export function VendorView({
           </form>
         )}
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="mt-5 grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {categories.map((cat) => {
             const catVendors = vendors.filter((v) => v.category === cat);
             const isAllBooked =
@@ -380,12 +404,14 @@ export function VendorView({
                     onChange={(e) => setEditingCategoryInput(e.target.value)}
                     className="min-w-0 flex-1 rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
                   />
+
                   <button
                     type="submit"
                     className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#184F3C]"
                   >
                     ✓
                   </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -416,7 +442,7 @@ export function VendorView({
                     setShowDetailForm(false);
                   }
                 }}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60"
+                className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:flex-nowrap sm:gap-3 sm:p-4"
               >
                 <div className="min-w-0">
                   <h3
@@ -428,6 +454,7 @@ export function VendorView({
                   >
                     {cat}
                   </h3>
+
                   <p className="mt-1 text-[11px] text-[#6B8F71]">
                     {isAllBooked
                       ? "Semua vendor telah Booked"
@@ -435,7 +462,7 @@ export function VendorView({
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       isAllBooked
@@ -447,6 +474,7 @@ export function VendorView({
                       ? `✓ ${catVendors.length} vendor`
                       : `${catVendors.length} vendor`}
                   </span>
+
                   <button
                     type="button"
                     onClick={(e) => {
@@ -460,6 +488,7 @@ export function VendorView({
                   >
                     <EditIcon className="h-3.5 w-3.5" />
                   </button>
+
                   <button
                     type="button"
                     onClick={(e) => {
@@ -472,6 +501,7 @@ export function VendorView({
                   >
                     <TrashIcon className="h-3.5 w-3.5" />
                   </button>
+
                   <span className="pl-0.5 text-xs text-[#6B8F71]">›</span>
                 </div>
               </div>
@@ -526,6 +556,7 @@ export function TamuView({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+
     onAddGuest({
       name: name.trim(),
       category,
@@ -533,6 +564,7 @@ export function TamuView({
       pax: Math.max(1, Number(pax) || 1),
       rsvp: "Menunggu",
     });
+
     setName("");
     setPax("2");
     setShowAdd(false);
@@ -541,7 +573,7 @@ export function TamuView({
   return (
     <div className="space-y-6">
       {/* Top 5 Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-5 gap-2 sm:gap-3">
         {[
           { label: "Tamu Regular", value: regularPax },
           { label: "Tamu VIP", value: vipPax },
@@ -558,6 +590,7 @@ export function TamuView({
             </p>
           </div>
         ))}
+
         <div className="rounded-2xl border border-[#6B8F71] bg-[#E8EFE6] p-4 shadow-xs">
           <p className="text-xs font-semibold text-[#0F3D2E]">Total Tamu</p>
           <p className="mt-2 text-2xl font-bold text-[#0F3D2E]">{totalPax}</p>
@@ -591,6 +624,7 @@ export function TamuView({
             placeholder="Cari tamu..."
             className="rounded-xl border border-[#DCE6DA] bg-white px-3.5 py-2 text-xs outline-none focus:border-[#0F3D2E]"
           />
+
           <button
             type="button"
             onClick={() => setShowAdd((p) => !p)}
@@ -613,6 +647,7 @@ export function TamuView({
             placeholder="Nama tamu / keluarga"
             className="rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-4"
           />
+
           <select
             value={category}
             onChange={(e) =>
@@ -623,6 +658,7 @@ export function TamuView({
             <option value="Tamu CPP">Tamu CPP</option>
             <option value="Tamu CPW">Tamu CPW</option>
           </select>
+
           <select
             value={type}
             onChange={(e) => setType(e.target.value as GuestItem["type"])}
@@ -632,6 +668,7 @@ export function TamuView({
             <option value="VIP">VIP</option>
             <option value="Keluarga">Keluarga</option>
           </select>
+
           <input
             type="number"
             min={1}
@@ -640,6 +677,7 @@ export function TamuView({
             placeholder="Pax"
             className="rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-1"
           />
+
           <button
             type="submit"
             className="rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white sm:col-span-2"
@@ -663,6 +701,7 @@ export function TamuView({
                 <th className="px-6 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
+
             <tbody className="divide-y divide-[#E8EFE6]">
               {filtered.map((g) => (
                 <tr key={g.id} className="hover:bg-[#FAF9F6]">
@@ -672,17 +711,21 @@ export function TamuView({
                     </span>
                     {g.name}
                   </td>
+
                   <td className="px-6 py-3.5 text-xs text-[#556B5C]">
                     {g.category}
                   </td>
+
                   <td className="px-6 py-3.5">
                     <span className="rounded-full bg-[#E8EFE6] px-2.5 py-0.5 text-xs font-medium text-[#184F3C]">
                       {g.type}
                     </span>
                   </td>
+
                   <td className="px-6 py-3.5 font-semibold text-[#0F3D2E]">
                     {g.pax}
                   </td>
+
                   <td className="px-6 py-3.5">
                     <button
                       type="button"
@@ -698,6 +741,7 @@ export function TamuView({
                       {g.rsvp}
                     </button>
                   </td>
+
                   <td className="px-6 py-3.5 text-right">
                     <button
                       type="button"
@@ -709,6 +753,7 @@ export function TamuView({
                   </td>
                 </tr>
               ))}
+
               {filtered.length === 0 && (
                 <tr>
                   <td
@@ -730,40 +775,128 @@ export function TamuView({
 /* ---------------- PENGATURAN ---------------- */
 type PengaturanViewProps = {
   coupleName: string;
-  daysRemaining: number;
   targetBudget: number;
   collectedFund: number;
+
+  weddingDate: string;
+  akadTime: string;
+  receptionTime: string;
+  venueName: string;
+  venueAddress: string;
+
   onSaveSettings: (
     coupleName: string,
-    daysRemaining: number,
     targetBudget: number,
-    collectedFund: number
+    collectedFund: number,
+    weddingDate: string,
+    akadTime: string,
+    receptionTime: string,
+    venueName: string,
+    venueAddress: string
   ) => void;
+
   onResetDemo: () => void;
 };
 
+
 export function PengaturanView({
   coupleName,
-  daysRemaining,
   targetBudget,
   collectedFund,
+  weddingDate,
+  akadTime,
+  receptionTime,
+  venueName,
+  venueAddress,
   onSaveSettings,
   onResetDemo,
 }: PengaturanViewProps) {
   const [nameInput, setNameInput] = useState(coupleName);
-  const [daysInput, setDaysInput] = useState(String(daysRemaining));
   const [budgetInput, setBudgetInput] = useState(String(targetBudget));
   const [fundInput, setFundInput] = useState(String(collectedFund));
+
+  const [dateInput, setDateInput] = useState(weddingDate);
+  const [akadInput, setAkadInput] = useState(akadTime);
+  const [receptionInput, setReceptionInput] = useState(receptionTime);
+  const [venueInput, setVenueInput] = useState(venueName);
+  const [addressInput, setAddressInput] = useState(venueAddress);
+
   const [saved, setSaved] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  const [calendarMode, setCalendarMode] = useState<
+  "days" | "months" | "years"
+>("days");
+
+  const monthNames = [
+    "Januari", "Februari", "Maret", "April",
+    "Mei", "Juni", "Juli", "Agustus",
+    "September", "Oktober", "November", "Desember",
+  ];
+
+  const today = new Date();
+
+  const formatDateValue = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const selectedDate = dateInput
+    ? new Date(`${dateInput}T00:00:00`)
+    : null;
+
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const initialDate = weddingDate
+      ? new Date(`${weddingDate}T00:00:00`)
+      : new Date();
+
+    return new Date(
+      initialDate.getFullYear(),
+      initialDate.getMonth(),
+      1
+    );
+  });
+
+  const firstDay = new Date(
+    calendarMonth.getFullYear(),
+    calendarMonth.getMonth(),
+    1
+  ).getDay();
+
+  const daysInMonth = new Date(
+    calendarMonth.getFullYear(),
+    calendarMonth.getMonth() + 1,
+    0
+  ).getDate();
+
+  const selectWeddingDate = (day: number) => {
+    const date = new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth(),
+      day
+    );
+
+    setDateInput(formatDateValue(date));
+    setShowCalendar(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
     onSaveSettings(
       nameInput.trim() || "Adam & Hawa",
-      Math.max(0, Number(daysInput) || 0),
       Math.max(0, Number(budgetInput) || 0),
-      Math.max(0, Number(fundInput) || 0)
+      Math.max(0, Number(fundInput) || 0),
+      dateInput,
+      akadInput,
+      receptionInput,
+      (venueInput ?? "").trim(),
+      (addressInput ?? "").trim()
     );
+
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -774,71 +907,362 @@ export function PengaturanView({
         <h2 className="text-lg font-semibold text-[#0F3D2E]">
           Pengaturan Pernikahan
         </h2>
+
         <p className="mt-1 text-xs text-[#556B5C]">
           Perubahan di sini akan langsung memperbarui tampilan di Beranda.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
-              Nama Pasangan
-            </label>
-            <input
-              type="text"
-              value={nameInput}
-              onChange={(e) => setNameInput(e.target.value)}
-              className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-6">
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          {/* INFORMASI PASANGAN */}
+          <section className="space-y-4">
+            <h3 className="text-sm font-bold text-[#0F3D2E]">
+              Informasi Pasangan
+            </h3>
+
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
-                Sisa Hari Menuju Acara
+                Nama Pasangan
               </label>
+
               <input
-                type="number"
-                min={0}
-                value={daysInput}
-                onChange={(e) => setDaysInput(e.target.value)}
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Contoh: Adam & Hawa"
+                className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+              />
+            </div>
+          </section>
+
+          <div className="border-t border-[#E8EFE6]" />
+
+          {/* INFORMASI PERNIKAHAN */}
+          <section className="space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-[#0F3D2E]">
+                Informasi Pernikahan
+              </h3>
+
+              <p className="mt-1 text-xs text-[#6B8F71]">
+                Informasi ini akan ditampilkan pada tombol Info Pernikahan di Beranda.
+              </p>
+            </div>
+
+            {/* KALENDER TANGGAL PERNIKAHAN */}
+            <div className="relative">
+              <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
+                Tanggal Pernikahan
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!showCalendar && dateInput) {
+                    const date = new Date(`${dateInput}T00:00:00`);
+
+                    setCalendarMonth(
+                      new Date(date.getFullYear(), date.getMonth(), 1)
+                    );
+                  }
+
+                  setShowCalendar((prev) => !prev);
+                }}
+                className="flex w-full items-center justify-between rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3 text-left text-sm transition hover:border-[#0F3D2E]"
+              >
+                <span className={dateInput ? "text-[#0F3D2E]" : "text-[#9CA99B]"}>
+                  {selectedDate
+                    ? selectedDate.toLocaleDateString("id-ID", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })
+                    : "Pilih tanggal pernikahan"}
+                </span>
+
+                <CalendarDays className="h-5 w-5 shrink-0 stroke-[#0F3D2E]" />
+              </button>
+
+              {showCalendar && (
+                <div className="absolute left-0 top-full z-50 mt-2 w-full max-w-[340px] rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xl">
+
+                  
+{/* HEADER KALENDER */}
+<div className="mb-4 flex items-center justify-between">
+  <button
+    type="button"
+    onClick={() => {
+      if (calendarMode === "days") {
+        setCalendarMonth(
+          new Date(
+            calendarMonth.getFullYear(),
+            calendarMonth.getMonth() - 1,
+            1
+          )
+        );
+      } else if (calendarMode === "months") {
+        setCalendarMonth(
+          new Date(calendarMonth.getFullYear() - 1, 0, 1)
+        );
+      } else {
+        setCalendarMonth(
+          new Date(calendarMonth.getFullYear() - 12, 0, 1)
+        );
+      }
+    }}
+    className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-[#0F3D2E] hover:bg-[#E8EFE6]"
+  >
+    ‹
+  </button>
+
+  <div className="flex items-center gap-1">
+    <button
+      type="button"
+      onClick={() =>
+        setCalendarMode(
+          calendarMode === "months" ? "days" : "months"
+        )
+      }
+      className="rounded-lg px-2 py-1 text-sm font-bold text-[#0F3D2E] hover:bg-[#E8EFE6]"
+    >
+      {monthNames[calendarMonth.getMonth()]}
+    </button>
+
+    <button
+      type="button"
+      onClick={() =>
+        setCalendarMode(
+          calendarMode === "years" ? "days" : "years"
+        )
+      }
+      className="rounded-lg px-2 py-1 text-sm font-bold text-[#0F3D2E] hover:bg-[#E8EFE6]"
+    >
+      {calendarMonth.getFullYear()}
+    </button>
+  </div>
+
+  <button
+    type="button"
+    onClick={() => {
+      if (calendarMode === "days") {
+        setCalendarMonth(
+          new Date(
+            calendarMonth.getFullYear(),
+            calendarMonth.getMonth() + 1,
+            1
+          )
+        );
+      } else if (calendarMode === "months") {
+        setCalendarMonth(
+          new Date(calendarMonth.getFullYear() + 1, 0, 1)
+        );
+      } else {
+        setCalendarMonth(
+          new Date(calendarMonth.getFullYear() + 12, 0, 1)
+        );
+      }
+    }}
+    className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-[#0F3D2E] hover:bg-[#E8EFE6]"
+  >
+    ›
+  </button>
+</div>
+
+                  {/* HARI */}
+                  <div className="mb-2 grid grid-cols-7 text-center">
+                    {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map(
+                      (day) => (
+                        <div
+                          key={day}
+                          className="py-2 text-[10px] font-semibold text-[#8A9B89]"
+                        >
+                          {day}
+                        </div>
+                      )
+                    )}
+                  </div>
+
+                  {/* TANGGAL */}
+                  <div className="grid grid-cols-7 gap-y-1">
+                    {Array.from({ length: firstDay }).map((_, index) => (
+                      <div key={`empty-${index}`} />
+                    ))}
+
+                    {Array.from({ length: daysInMonth }, (_, index) => {
+                      const day = index + 1;
+
+                      const currentDate = new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth(),
+                        day
+                      );
+
+                      const isSelected =
+                        dateInput === formatDateValue(currentDate);
+
+                      const isToday =
+                        formatDateValue(currentDate) === formatDateValue(today);
+
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() => selectWeddingDate(day)}
+                          className={`mx-auto flex h-9 w-9 items-center justify-center rounded-xl text-xs font-medium transition ${
+                            isSelected
+                              ? "bg-[#0F3D2E] text-white shadow-sm"
+                              : isToday
+                                ? "border border-[#6B8F71] text-[#0F3D2E]"
+                                : "text-[#355240] hover:bg-[#E8EFE6]"
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* FOOTER */}
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E8EFE6] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCalendarMonth(
+                          new Date(today.getFullYear(), today.getMonth(), 1)
+                        );
+
+                        setDateInput(formatDateValue(today));
+                        setShowCalendar(false);
+                      }}
+                      className="text-xs font-semibold text-[#6B8F71] hover:text-[#0F3D2E]"
+                    >
+                      Hari Ini
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowCalendar(false)}
+                      className="text-xs font-semibold text-[#0F3D2E]"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* WAKTU AKAD & RESEPSI */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
+                  Waktu Akad
+                </label>
+
+                <input
+                  type="time"
+                  value={akadInput}
+                  onChange={(e) => setAkadInput(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
+                  Waktu Resepsi
+                </label>
+
+                <input
+                  type="time"
+                  value={receptionInput}
+                  onChange={(e) => setReceptionInput(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+                />
+              </div>
+            </div>
+
+            {/* VENUE */}
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
+                Nama Tempat / Venue
+              </label>
+
+              <input
+                type="text"
+                value={venueInput}
+                onChange={(e) => setVenueInput(e.target.value)}
+                placeholder="Contoh: Gedung Serbaguna"
                 className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
-                Target Anggaran (Rp)
+                Alamat Lengkap Venue
               </label>
-              <input
-                type="number"
-                min={0}
-                value={budgetInput}
-                onChange={(e) => setBudgetInput(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+
+              <textarea
+                value={addressInput}
+                onChange={(e) => setAddressInput(e.target.value)}
+                rows={3}
+                placeholder="Masukkan alamat lengkap lokasi pernikahan..."
+                className="w-full resize-none rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
               />
             </div>
+          </section>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
-                Dana Terkumpul (Rp)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={fundInput}
-                onChange={(e) => setFundInput(e.target.value)}
-                className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
-              />
+          <div className="border-t border-[#E8EFE6]" />
+
+          {/* TARGET DAN ANGGARAN */}
+          <section className="space-y-4">
+            <h3 className="text-sm font-bold text-[#0F3D2E]">
+              Target dan Anggaran
+            </h3>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
+                  Target Anggaran (Rp)
+                </label>
+
+                <input
+                  type="number"
+                  min={0}
+                  value={budgetInput}
+                  onChange={(e) => setBudgetInput(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
+                  Dana Terkumpul (Rp)
+                </label>
+
+                <input
+                  type="number"
+                  min={0}
+                  value={fundInput}
+                  onChange={(e) => setFundInput(e.target.value)}
+                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <p className="text-xs text-[#6B8F71]">
+              Countdown menuju pernikahan akan dihitung otomatis berdasarkan tanggal pernikahan yang kamu masukkan.
+            </p>
+          </section>
+
+          {/* ACTION */}
+          <div className="flex flex-wrap items-center gap-3 border-t border-[#E8EFE6] pt-5">
             <button
               type="submit"
               className="rounded-xl bg-[#0F3D2E] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#184F3C]"
             >
               Simpan Pengaturan
             </button>
+
             <button
               type="button"
               onClick={onResetDemo}
@@ -846,6 +1270,7 @@ export function PengaturanView({
             >
               Reset Data Awal
             </button>
+
             {saved && (
               <span className="text-xs font-semibold text-[#0F3D2E]">
                 ✓ Tersimpan!

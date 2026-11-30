@@ -460,100 +460,99 @@ export function AnggaranView({
 
       {subTab === "budgeting" && (
         <>
-          {/* Top 2 Summary Cards */}
-          <div className="grid gap-5 lg:grid-cols-2">
-            {/* Target Budget Card */}
-            <div className="rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#184F3C] to-[#0F3D2E] p-6 text-white shadow-sm">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-semibold tracking-wider text-[#E8EFE6]/85 uppercase">
-                  Target Budget
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTargetInput(String(targetBudget));
-                    setEditingTarget((p) => !p);
-                  }}
-                  className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold hover:bg-white/25"
-                >
-                  Atur Target ✎
-                </button>
-              </div>
+          
 
-              {editingTarget ? (
-                <form onSubmit={handleSaveTarget} className="mt-3 flex gap-2">
-                  <input
-                    type="number"
-                    value={targetInput}
-                    onChange={(e) => setTargetInput(e.target.value)}
-                    className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm text-white placeholder-white/60 outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0F3D2E]"
-                  >
-                    Simpan
-                  </button>
-                </form>
-              ) : (
-                <p className="mt-3 text-3xl font-bold">
-                  {formatRupiah(targetBudget)}
-                </p>
-              )}
+{/* Top 2 Summary Cards */}
+<div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+  {/* Target Budget Card */}
+  <div className="flex min-w-0 flex-col rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#184F3C] to-[#0F3D2E] p-2.5 text-white shadow-sm sm:p-4">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+      <p className="text-[9px] font-semibold uppercase tracking-wide text-[#E8EFE6]/85 sm:text-[11px]">
+        Target Budget
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          setTargetInput(String(targetBudget));
+          setEditingTarget((p) => !p);
+        }}
+        className="shrink-0 rounded-full bg-white/15 px-2 py-1 text-[9px] font-semibold hover:bg-white/25 sm:px-3 sm:py-1.5 sm:text-[11px]"
+      >
+        Atur ✎
+      </button>
+    </div>
 
-              <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
-                <div
-                  className="h-full rounded-full bg-white transition-all"
-                  style={{ width: `${usedPct}%` }}
-                />
-              </div>
-              <div className="mt-2 flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#E8EFE6]/90">
-                <span>{usedPct}% DIALOKASIKAN</span>
-                <span>
-                  Realisasi: {formatRupiah(totalRealisasi)} (Sisa{" "}
-                  {formatRupiah(Math.max(0, remainingAfterRealisasi))})
-                </span>
-              </div>
-            </div>
+    {editingTarget ? (
+      <form onSubmit={handleSaveTarget} className="mt-3 flex min-w-0 flex-col gap-2">
+        <input
+          type="number"
+          value={targetInput}
+          onChange={(e) => setTargetInput(e.target.value)}
+          className="w-full min-w-0 rounded-lg bg-white/15 px-2 py-2 text-xs text-white outline-none sm:text-sm"
+        />
+        <button
+          type="submit"
+          className="rounded-lg bg-white px-2 py-2 text-[10px] font-semibold text-[#0F3D2E] sm:text-xs"
+        >
+          Simpan
+        </button>
+      </form>
+    ) : (
+      <p className="mt-3 break-all text-base font-bold leading-tight sm:text-2xl">
+        {formatRupiah(targetBudget)}
+      </p>
+    )}
 
-            {/* Estimasi Biaya Card */}
-            <div className="flex flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
-                  Estimasi Biaya ({activePlan})
-                </p>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    remainingTarget >= 0
-                      ? "bg-[#E8EFE6] text-[#0F3D2E]"
-                      : "bg-[#E8EFE6] text-[#0F3D2E]"
-                  }`}
-                >
-                  {remainingTarget >= 0
-                    ? `Sisa ${formatRupiah(remainingTarget)}`
-                    : `Over ${formatRupiah(Math.abs(remainingTarget))}`}
-                </span>
-              </div>
+    <div className="mt-auto pt-4">
+      <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
+        <div
+          className="h-full rounded-full bg-white transition-all"
+          style={{ width: `${usedPct}%` }}
+        />
+      </div>
+      <p className="mt-2 text-[9px] font-semibold text-[#E8EFE6]/90 sm:text-[11px]">
+        {usedPct}% DIALOKASIKAN
+      </p>
+      <p className="mt-1 break-words text-[9px] leading-relaxed text-[#E8EFE6]/90 sm:text-xs">
+        Realisasi: {formatRupiah(totalRealisasi)}
+      </p>
+      <p className="break-words text-[9px] leading-relaxed text-[#E8EFE6]/90 sm:text-xs">
+        Sisa: {formatRupiah(Math.max(0, remainingAfterRealisasi))}
+      </p>
+    </div>
+  </div>
 
-              <p className="mt-3 text-3xl font-bold text-[#0F3D2E]">
-                {formatRupiah(planTotal)}
-              </p>
+ {/* Estimasi Biaya Card */}
+<div className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-2.5 shadow-xs sm:p-4">
+  <p className="break-words text-[9px] font-semibold uppercase tracking-wide text-[#6B8F71] sm:text-[11px]">
+    Estimasi Biaya ({activePlan})
+  </p>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EFE6] pt-3 text-xs">
-                <span className="text-[#6B8F71]">
-                  Termasuk Rekap Seserahan:{" "}
-                  <strong className="text-[#0F3D2E]">
-                    {activePlan === "Plan A"
-                      ? formatRupiah(seserahanTotalBudget)
-                      : formatRupiah(0)}
-                  </strong>
-                </span>
-                <span className="rounded-full bg-[#E8EFE6] px-2.5 py-1 font-semibold text-[#0F3D2E]">
-                  {remainingTarget >= 0 ? "Surplus Aman" : "Perlu Penyesuaian"}
-                </span>
-              </div>
-            </div>
-          </div>
+    <span className="mt-2 w-fit max-w-full break-words rounded-full bg-[#E8EFE6] px-2 py-1 text-[9px] font-semibold text-[#0F3D2E] sm:text-xs">
+      {remainingTarget >= 0
+        ? `Sisa ${formatRupiah(remainingTarget)}`
+        : `Over ${formatRupiah(Math.abs(remainingTarget))}`}
+    </span>
+
+    <p className="mt-3 break-all text-base font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
+      {formatRupiah(planTotal)}
+    </p>
+
+    <div className="mt-auto border-t border-[#E8EFE6] pt-3">
+      <p className="break-words text-[9px] leading-relaxed text-[#6B8F71] sm:text-xs">
+        Termasuk Rekap Seserahan:
+      </p>
+      <p className="mt-1 break-all text-[10px] font-bold text-[#0F3D2E] sm:text-sm">
+        {activePlan === "Plan A"
+          ? formatRupiah(seserahanTotalBudget)
+          : formatRupiah(0)}
+      </p>
+      <span className="mt-2 inline-block max-w-full break-words rounded-full bg-[#E8EFE6] px-2 py-1 text-[9px] font-semibold text-[#0F3D2E] sm:text-xs">
+        {remainingTarget >= 0 ? "Surplus Aman" : "Perlu Penyesuaian"}
+      </span>
+    </div>
+  </div>
+</div>
 
           {/* Plan Tabs & Search */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -584,9 +583,9 @@ export function AnggaranView({
           </div>
 
           {/* Budget Table */}
-          <div className="overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+          <div className="min-w-0 overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white shadow-xs">
+  <div className="w-full overflow-x-auto">
+    <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="border-b border-[#DCE6DA] bg-[#FAF9F6] text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
                   <tr>
                     <th className="px-6 py-3.5">Kebutuhan</th>
@@ -600,7 +599,7 @@ export function AnggaranView({
                   {showSeserahanRow && (
                     <tr className="bg-[#FAF9F6]/70 hover:bg-[#E8EFE6]/40">
                       <td className="px-6 py-3.5 font-semibold text-[#0F3D2E]">
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                           <span>Seserahan</span>
                           <span className="rounded-full bg-[#E8EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
                             Otomatis
@@ -817,11 +816,11 @@ export function AnggaranView({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="Nominal (Rp)"
-                  className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-2"
+                  className="col-span-1 min-w-0 rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-2"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white hover:bg-[#184F3C] sm:col-span-2"
+                  className="col-span-1 rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white hover:bg-[#184F3C] sm:col-span-2"
                 >
                   Simpan
                 </button>
@@ -841,30 +840,35 @@ export function AnggaranView({
 
       {subTab === "dana" && (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
-              <p className="text-xs text-[#556B5C]">Target Anggaran</p>
-              <p className="mt-2 text-2xl font-semibold text-[#0F3D2E]">
-                {formatRupiah(targetBudget)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
-              <p className="text-xs text-[#556B5C]">
-                Dana Terkumpul ({fundPct}%)
-              </p>
-              <p className="mt-2 text-2xl font-semibold text-[#0F3D2E]">
-                {formatRupiah(collectedFund)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
-              <p className="text-xs text-[#556B5C]">Kekurangan Dana</p>
-              <p className="mt-2 text-2xl font-semibold text-[#0F3D2E]">
-                {formatRupiah(shortageFund)}
-              </p>
-            </div>
-          </div>
+       <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
+  <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+    <p className="text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+      Target Anggaran
+    </p>
+    <p className="mt-2 break-all text-xs font-semibold leading-tight text-[#0F3D2E] sm:text-2xl">
+      {formatRupiah(targetBudget)}
+    </p>
+  </div>
 
-          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+  <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+    <p className="text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+      Dana Terkumpul ({fundPct}%)
+    </p>
+    <p className="mt-2 break-all text-xs font-semibold leading-tight text-[#0F3D2E] sm:text-2xl">
+      {formatRupiah(collectedFund)}
+    </p>
+  </div>
+
+  <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+    <p className="text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+      Kekurangan Dana
+    </p>
+    <p className="mt-2 break-all text-xs font-semibold leading-tight text-[#0F3D2E] sm:text-2xl">
+      {`- ${formatRupiah(Math.max(0, targetBudget - collectedFund))}`}
+    </p>
+  </div>
+</div>
+          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
             <h3 className="text-base font-semibold text-[#0F3D2E]">
               Perbarui Dana Terkumpul
             </h3>
@@ -873,18 +877,20 @@ export function AnggaranView({
                 e.preventDefault();
                 onUpdateCollectedFund(Math.max(0, Number(fundInput) || 0));
               }}
-              className="mt-3 flex flex-wrap gap-3"
+              className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center"
             >
               <input
-                type="number"
-                min={0}
-                value={fundInput}
-                onChange={(e) => setFundInput(e.target.value)}
-                className="w-full max-w-xs rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2 text-sm outline-none focus:border-[#0F3D2E]"
-              />
+  type="text"
+  inputMode="numeric"
+  value={`Rp ${Number(fundInput || 0).toLocaleString("id-ID")}`}
+  onChange={(e) =>
+    setFundInput(e.target.value.replace(/\D/g, ""))
+  }
+  className="w-full max-w-xs rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2 text-sm outline-none focus:border-[#0F3D2E]"
+/>
               <button
                 type="submit"
-                className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#184F3C]"
+                className="w-full rounded-xl bg-[#0F3D2E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#184F3C] sm:w-auto"
               >
                 Simpan Dana
               </button>
@@ -895,42 +901,54 @@ export function AnggaranView({
 
       {subTab === "pembayaran" && (
         <div className="space-y-6">
+
           {/* Consistent Summary Cards (unaffected by active filter) */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
-              <p className="text-xs text-[#556B5C]">
-                Total Pengeluaran ({payments.length} transaksi)
-              </p>
-              <p className="mt-2 text-2xl font-bold text-[#0F3D2E]">
-                {formatRupiah(totalRealisasi)}
-              </p>
+          <div className="space-y-4">
+            {/* Tiga kartu sejajar */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+                  Total Vendor
+                </p>
+                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
+                  {formatRupiah(vendorRealisasi)}
+                </p>
+              </div>
+
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+                  Total Seserahan
+                </p>
+                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
+                  {formatRupiah(seserahanRealisasi)}
+                </p>
+              </div>
+
+              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+                  Total Aktivitas
+                </p>
+                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
+                  {formatRupiah(activityRealisasi)}
+                </p>
+              </div>
             </div>
-            <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
-              <p className="text-xs text-[#556B5C]">
-                Total Vendor / Seserahan
-              </p>
-              <p className="mt-2 text-sm font-bold text-[#0F3D2E]">
-                Vendor: {formatRupiah(vendorRealisasi)}
-              </p>
-              <p className="mt-0.5 text-sm font-bold text-[#6B8F71]">
-                Seserahan: {formatRupiah(seserahanRealisasi)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
-              <p className="text-xs text-[#556B5C]">
-                Total Aktivitas / Lainnya
-              </p>
-              <p className="mt-2 text-sm font-bold text-[#0F3D2E]">
-                Aktivitas: {formatRupiah(activityRealisasi)}
-              </p>
-              <p className="mt-0.5 text-sm font-bold text-[#6B8F71]">
-                Lainnya: {formatRupiah(otherRealisasi)}
-              </p>
+
+            {/* Total Pengeluaran di bawah, sejajar kolom pertama */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="col-span-3 min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
+                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
+                  Total Pengeluaran ({payments.length} transaksi)
+                </p>
+                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
+                  {formatRupiah(totalRealisasi)}
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Centralized Payment Form */}
-          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
             <div className="mb-4 border-b border-[#E8EFE6] pb-3">
               <h3 className="text-base font-bold text-[#0F3D2E]">
                 {editingTxId ? "Edit Transaksi Pembayaran" : "Catat Pembayaran"}
@@ -947,9 +965,9 @@ export function AnggaranView({
               </div>
             )}
 
-            <form onSubmit={handleTxSubmit} className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={handleTxSubmit} className="grid grid-cols-2 gap-3 sm:gap-4">
               {/* Baris 1: Sumber Transaksi & Kategori Terkait */}
-              <div className={txSourceType === "other" ? "sm:col-span-2" : ""}>
+              <div className={txSourceType === "other" ? "col-span-2" : ""}>
                 <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                   Sumber Transaksi
                 </label>
@@ -994,7 +1012,7 @@ export function AnggaranView({
 
               {/* Baris 2: Pilih Data Terkait sesuai Kategori */}
               {txSourceType === "vendor" && (
-                <div className="sm:col-span-2">
+                <div className="col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                     Pilih Vendor Terkait <span className="text-[#D4AF37]">*</span>
                   </label>
@@ -1021,7 +1039,7 @@ export function AnggaranView({
               )}
 
               {txSourceType === "seserahan" && (
-                <div className="sm:col-span-2">
+                <div className="col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                     Pilih Barang Seserahan{" "}
                     <span className="text-[#D4AF37]">*</span>
@@ -1049,7 +1067,7 @@ export function AnggaranView({
               )}
 
               {txSourceType === "activity" && (
-                <div className="sm:col-span-2">
+                <div className="col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                     Pilih Aktivitas Terkait{" "}
                     <span className="text-[#D4AF37]">*</span>
@@ -1156,7 +1174,7 @@ export function AnggaranView({
                 </select>
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="col-span-2">
                 <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                   Catatan{" "}
                   <span className="font-normal text-[#6B8F71]">(opsional)</span>
@@ -1170,7 +1188,7 @@ export function AnggaranView({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 sm:col-span-2">
+              <div className="flex justify-end gap-2 col-span-2">
                 {editingTxId && (
                   <button
                     type="button"
@@ -1191,20 +1209,20 @@ export function AnggaranView({
           </div>
 
           {/* Transaction History + Source Filter Tabs */}
-          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h3 className="text-base font-semibold text-[#0F3D2E]">
                 Riwayat Transaksi Pembayaran ({filteredPayments.length})
               </h3>
 
               {/* Segmented Control Filter */}
-              <div className="flex flex-wrap gap-1 rounded-xl bg-[#E8EFE6] p-1">
+              <div className="flex w-full flex-nowrap gap-1 overflow-x-auto rounded-xl bg-[#E8EFE6] p-1 sm:w-auto">
                 {SOURCE_FILTERS.map((f) => (
                   <button
                     key={f.id}
                     type="button"
                     onClick={() => setSourceFilter(f.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       sourceFilter === f.id
                         ? "bg-[#0F3D2E] text-white"
                         : "text-[#556B5C] hover:text-[#0F3D2E]"
@@ -1241,7 +1259,7 @@ export function AnggaranView({
                   return (
                     <div
                       key={tx.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3"
+                      className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-3 sm:gap-3 sm:px-4"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1284,7 +1302,7 @@ export function AnggaranView({
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                         <span className="text-sm font-bold text-[#0F3D2E]">
                           {formatRupiah(tx.amount)}
                         </span>
@@ -1317,7 +1335,7 @@ export function AnggaranView({
           </div>
 
           {/* Existing Pos Budgeting Payment Status */}
-          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
             <h3 className="mb-4 text-base font-semibold text-[#0F3D2E]">
               Status Pembayaran Pos Budgeting
             </h3>
@@ -1494,7 +1512,7 @@ export function SeserahanView({
         </div>
 
         {/* Category Product List */}
-        <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+        <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
           {catItems.length > 0 ? (
             <div className="space-y-3">
               {catItems.map((item) => {
@@ -1646,7 +1664,7 @@ export function SeserahanView({
   return (
     <div className="space-y-6">
       {/* Progress Seserahan */}
-      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+      <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs text-[#6B8F71]">Progress Seserahan</p>
@@ -1665,7 +1683,7 @@ export function SeserahanView({
       </div>
 
       {/* Daftar Seserahan (Full Width) */}
-      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+      <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-[#0F3D2E]">
@@ -1717,7 +1735,7 @@ export function SeserahanView({
         )}
 
         {/* Multi-column Category Grid */}
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="mt-5 grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {categories.map((cat) => {
             const catItems = items.filter((item) => item.category === cat);
             const isAllCompleted =
@@ -1780,7 +1798,7 @@ export function SeserahanView({
                     setShowDetailForm(false);
                   }
                 }}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60"
+                className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:flex-nowrap sm:gap-3 sm:p-4"
               >
                 <div className="min-w-0">
                   <h3
@@ -1799,7 +1817,7 @@ export function SeserahanView({
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       isAllCompleted
