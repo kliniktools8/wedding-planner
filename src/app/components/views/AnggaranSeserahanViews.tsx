@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { CalendarDays } from "lucide-react";
 import {
   BudgetItem,
   BudgetPlan,
@@ -32,19 +33,52 @@ const PAYMENT_METHODS: PaymentMethod[] = [
   "Kartu Kredit",
 ];
 
+type ActiveTransactionSourceType = Exclude<TransactionSourceType, "other">;
+
 function getTodayDateString() {
-  return new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function toDateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getPaymentCalendarDays(monthDate: Date) {
+  const firstDay = new Date(
+    monthDate.getFullYear(),
+    monthDate.getMonth(),
+    1
+  );
+  // Kalender dimulai dari Senin.
+  const mondayOffset = (firstDay.getDay() + 6) % 7;
+  const startDate = new Date(
+    firstDay.getFullYear(),
+    firstDay.getMonth(),
+    1 - mondayOffset
+  );
+
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(startDate);
+    date.setDate(startDate.getDate() + index);
+    return date;
+  });
 }
 
 const SOURCE_FILTERS: {
-  id: "all" | TransactionSourceType;
+  id: "all" | ActiveTransactionSourceType;
   label: string;
 }[] = [
   { id: "all", label: "Semua" },
   { id: "vendor", label: "Vendor" },
   { id: "seserahan", label: "Seserahan" },
   { id: "activity", label: "Aktivitas" },
-  { id: "other", label: "Lainnya" },
 ];
 
 /* ---------------- ANGGARAN ---------------- */
@@ -119,11 +153,11 @@ export function AnggaranView({
 
   // Payment Transaction Form & Filter State
   const [sourceFilter, setSourceFilter] = useState<
-    "all" | TransactionSourceType
-  >("all");
+  "all" | ActiveTransactionSourceType
+>("all");
   const [editingTxId, setEditingTxId] = useState<string | null>(null);
-  const [txSourceType, setTxSourceType] =
-    useState<TransactionSourceType>("vendor");
+const [txSourceType, setTxSourceType] =
+  useState<ActiveTransactionSourceType>("vendor");
   const [txRelatedCategory, setTxRelatedCategory] = useState("");
   const [txVendorId, setTxVendorId] = useState("");
   const [txSeserahanId, setTxSeserahanId] = useState("");
@@ -131,6 +165,11 @@ export function AnggaranView({
   const [txTitle, setTxTitle] = useState("");
   const [txAmount, setTxAmount] = useState("");
   const [txDate, setTxDate] = useState(getTodayDateString);
+  const [showTxCalendar, setShowTxCalendar] = useState(false);
+  const [txCalendarMonth, setTxCalendarMonth] = useState(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
   const [txMethod, setTxMethod] = useState<PaymentMethod>("Transfer Bank");
   const [txNotes, setTxNotes] = useState("");
   const [autoFilledTitle, setAutoFilledTitle] = useState(false);
@@ -174,9 +213,6 @@ export function AnggaranView({
     .reduce((sum, p) => sum + p.amount, 0);
   const activityRealisasi = payments
     .filter((p) => p.sourceType === "activity")
-    .reduce((sum, p) => sum + p.amount, 0);
-  const otherRealisasi = payments
-    .filter((p) => p.sourceType === "other")
     .reduce((sum, p) => sum + p.amount, 0);
 
   const filteredPayments =
@@ -231,6 +267,9 @@ export function AnggaranView({
     setTxTitle("");
     setTxAmount("");
     setTxDate(getTodayDateString());
+    setShowTxCalendar(false);
+    const today = new Date();
+    setTxCalendarMonth(new Date(today.getFullYear(), today.getMonth(), 1));
     setTxMethod("Transfer Bank");
     setTxNotes("");
     setAutoFilledTitle(false);
@@ -238,18 +277,20 @@ export function AnggaranView({
     setTxError(null);
   };
 
-  const handleSourceChange = (next: TransactionSourceType) => {
-    setTxSourceType(next);
-    setTxRelatedCategory("");
-    setTxVendorId("");
-    setTxSeserahanId("");
-    setTxActivityId("");
-    if (autoFilledTitle) setTxTitle("");
-    if (autoFilledAmount) setTxAmount("");
-    setAutoFilledTitle(false);
-    setAutoFilledAmount(false);
-    setTxError(null);
-  };
+const handleSourceChange = (next: ActiveTransactionSourceType) => {
+  setTxSourceType(next);
+  setTxRelatedCategory("");
+  setTxVendorId("");
+  setTxSeserahanId("");
+  setTxActivityId("");
+
+  if (autoFilledTitle) setTxTitle("");
+  if (autoFilledAmount) setTxAmount("");
+
+  setAutoFilledTitle(false);
+  setAutoFilledAmount(false);
+  setTxError(null);
+};
 
   const handleRelatedCategoryChange = (cat: string) => {
     setTxRelatedCategory(cat);
@@ -361,7 +402,7 @@ export function AnggaranView({
       return;
     }
 
-    let resolvedCategory = "Lainnya";
+    let resolvedCategory = "Vendor";
     let resolvedBudgetItemId: string | undefined;
 
     if (txSourceType === "vendor") {
@@ -401,10 +442,14 @@ export function AnggaranView({
     resetTxForm();
   };
 
-  const startEditTx = (tx: PaymentTransaction) => {
-    const src = tx.sourceType ?? "other";
-    setEditingTxId(tx.id);
-    setTxSourceType(src);
+const startEditTx = (tx: PaymentTransaction) => {
+  const src = tx.sourceType ?? "other";
+
+  // Transaksi lama dari sumber "other" tidak dapat diedit melalui form baru.
+  if (src === "other") return;
+
+  setEditingTxId(tx.id);
+  setTxSourceType(src);
 
     if (src === "vendor") {
       const v = vendors.find((item) => item.id === tx.vendorId);
@@ -425,6 +470,13 @@ export function AnggaranView({
     setTxTitle(tx.title);
     setTxAmount(String(tx.amount));
     setTxDate(tx.date);
+    const selectedDate = new Date(`${tx.date}T00:00:00`);
+    if (!Number.isNaN(selectedDate.getTime())) {
+      setTxCalendarMonth(
+        new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
+      );
+    }
+    setShowTxCalendar(false);
     setTxMethod(tx.method);
     setTxNotes(tx.notes ?? "");
     setAutoFilledTitle(false);
@@ -460,99 +512,100 @@ export function AnggaranView({
 
       {subTab === "budgeting" && (
         <>
-          
+          {/* Top 2 Summary Cards */}
+          <div className="grid gap-5 lg:grid-cols-2">
+            {/* Target Budget Card */}
+            <div className="rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#184F3C] to-[#0F3D2E] p-6 text-white shadow-sm">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-semibold tracking-wider text-[#E8EFE6]/85 uppercase">
+                  Target Budget
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTargetInput(String(targetBudget));
+                    setEditingTarget((p) => !p);
+                  }}
+                  className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold hover:bg-white/25"
+                >
+                  Atur Target ✎
+                </button>
+              </div>
 
-{/* Top 2 Summary Cards */}
-<div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-  {/* Target Budget Card */}
-  <div className="flex min-w-0 flex-col rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#184F3C] to-[#0F3D2E] p-2.5 text-white shadow-sm sm:p-4">
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-      <p className="text-[9px] font-semibold uppercase tracking-wide text-[#E8EFE6]/85 sm:text-[11px]">
-        Target Budget
-      </p>
-      <button
-        type="button"
-        onClick={() => {
-          setTargetInput(String(targetBudget));
-          setEditingTarget((p) => !p);
-        }}
-        className="shrink-0 rounded-full bg-white/15 px-2 py-1 text-[9px] font-semibold hover:bg-white/25 sm:px-3 sm:py-1.5 sm:text-[11px]"
-      >
-        Atur ✎
-      </button>
-    </div>
+              {editingTarget ? (
+                <form onSubmit={handleSaveTarget} className="mt-3 flex gap-2">
+                  <input
+                    type="number"
+                    value={targetInput}
+                    onChange={(e) => setTargetInput(e.target.value)}
+                    className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm text-white placeholder-white/60 outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0F3D2E]"
+                  >
+                    Simpan
+                  </button>
+                </form>
+              ) : (
+                <p className="mt-3 text-3xl font-bold">
+                  {formatRupiah(targetBudget)}
+                </p>
+              )}
 
-    {editingTarget ? (
-      <form onSubmit={handleSaveTarget} className="mt-3 flex min-w-0 flex-col gap-2">
-        <input
-          type="number"
-          value={targetInput}
-          onChange={(e) => setTargetInput(e.target.value)}
-          className="w-full min-w-0 rounded-lg bg-white/15 px-2 py-2 text-xs text-white outline-none sm:text-sm"
-        />
-        <button
-          type="submit"
-          className="rounded-lg bg-white px-2 py-2 text-[10px] font-semibold text-[#0F3D2E] sm:text-xs"
-        >
-          Simpan
-        </button>
-      </form>
-    ) : (
-      <p className="mt-3 break-all text-base font-bold leading-tight sm:text-2xl">
-        {formatRupiah(targetBudget)}
-      </p>
-    )}
+              <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="h-full rounded-full bg-white transition-all"
+                  style={{ width: `${usedPct}%` }}
+                />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#E8EFE6]/90">
+                <span>{usedPct}% DIALOKASIKAN</span>
+                <span>
+                  Realisasi: {formatRupiah(totalRealisasi)} (Sisa{" "}
+                  {formatRupiah(Math.max(0, remainingAfterRealisasi))})
+                </span>
+              </div>
+            </div>
 
-    <div className="mt-auto pt-4">
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
-        <div
-          className="h-full rounded-full bg-white transition-all"
-          style={{ width: `${usedPct}%` }}
-        />
-      </div>
-      <p className="mt-2 text-[9px] font-semibold text-[#E8EFE6]/90 sm:text-[11px]">
-        {usedPct}% DIALOKASIKAN
-      </p>
-      <p className="mt-1 break-words text-[9px] leading-relaxed text-[#E8EFE6]/90 sm:text-xs">
-        Realisasi: {formatRupiah(totalRealisasi)}
-      </p>
-      <p className="break-words text-[9px] leading-relaxed text-[#E8EFE6]/90 sm:text-xs">
-        Sisa: {formatRupiah(Math.max(0, remainingAfterRealisasi))}
-      </p>
-    </div>
-  </div>
+            {/* Estimasi Biaya Card */}
+            <div className="flex flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
+                  Estimasi Biaya ({activePlan})
+                </p>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    remainingTarget >= 0
+                      ? "bg-[#E8EFE6] text-[#0F3D2E]"
+                      : "bg-[#E8EFE6] text-[#0F3D2E]"
+                  }`}
+                >
+                  {remainingTarget >= 0
+                    ? `Sisa ${formatRupiah(remainingTarget)}`
+                    : `Over ${formatRupiah(Math.abs(remainingTarget))}`}
+                </span>
+              </div>
 
- {/* Estimasi Biaya Card */}
-<div className="flex min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-2.5 shadow-xs sm:p-4">
-  <p className="break-words text-[9px] font-semibold uppercase tracking-wide text-[#6B8F71] sm:text-[11px]">
-    Estimasi Biaya ({activePlan})
-  </p>
+              <p className="mt-3 text-3xl font-bold text-[#0F3D2E]">
+                {formatRupiah(planTotal)}
+              </p>
 
-    <span className="mt-2 w-fit max-w-full break-words rounded-full bg-[#E8EFE6] px-2 py-1 text-[9px] font-semibold text-[#0F3D2E] sm:text-xs">
-      {remainingTarget >= 0
-        ? `Sisa ${formatRupiah(remainingTarget)}`
-        : `Over ${formatRupiah(Math.abs(remainingTarget))}`}
-    </span>
-
-    <p className="mt-3 break-all text-base font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
-      {formatRupiah(planTotal)}
-    </p>
-
-    <div className="mt-auto border-t border-[#E8EFE6] pt-3">
-      <p className="break-words text-[9px] leading-relaxed text-[#6B8F71] sm:text-xs">
-        Termasuk Rekap Seserahan:
-      </p>
-      <p className="mt-1 break-all text-[10px] font-bold text-[#0F3D2E] sm:text-sm">
-        {activePlan === "Plan A"
-          ? formatRupiah(seserahanTotalBudget)
-          : formatRupiah(0)}
-      </p>
-      <span className="mt-2 inline-block max-w-full break-words rounded-full bg-[#E8EFE6] px-2 py-1 text-[9px] font-semibold text-[#0F3D2E] sm:text-xs">
-        {remainingTarget >= 0 ? "Surplus Aman" : "Perlu Penyesuaian"}
-      </span>
-    </div>
-  </div>
-</div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EFE6] pt-3 text-xs">
+                <span className="text-[#6B8F71]">
+                  Termasuk Rekap Seserahan:{" "}
+                  <strong className="text-[#0F3D2E]">
+                    {activePlan === "Plan A"
+                      ? formatRupiah(seserahanTotalBudget)
+                      : formatRupiah(0)}
+                  </strong>
+                </span>
+                <span className="rounded-full bg-[#E8EFE6] px-2.5 py-1 font-semibold text-[#0F3D2E]">
+                  {remainingTarget >= 0 ? "Surplus Aman" : "Perlu Penyesuaian"}
+                </span>
+              </div>
+            </div>
+          </div>
 
           {/* Plan Tabs & Search */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -583,9 +636,9 @@ export function AnggaranView({
           </div>
 
           {/* Budget Table */}
-          <div className="min-w-0 overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white shadow-xs">
-  <div className="w-full overflow-x-auto">
-    <table className="w-full min-w-[760px] text-left text-sm">
+          <div className="overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
                 <thead className="border-b border-[#DCE6DA] bg-[#FAF9F6] text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
                   <tr>
                     <th className="px-6 py-3.5">Kebutuhan</th>
@@ -599,7 +652,7 @@ export function AnggaranView({
                   {showSeserahanRow && (
                     <tr className="bg-[#FAF9F6]/70 hover:bg-[#E8EFE6]/40">
                       <td className="px-6 py-3.5 font-semibold text-[#0F3D2E]">
-                        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                        <div className="flex items-center gap-2">
                           <span>Seserahan</span>
                           <span className="rounded-full bg-[#E8EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
                             Otomatis
@@ -816,11 +869,11 @@ export function AnggaranView({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="Nominal (Rp)"
-                  className="col-span-1 min-w-0 rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-2"
+                  className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-2"
                 />
                 <button
                   type="submit"
-                  className="col-span-1 rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white hover:bg-[#184F3C] sm:col-span-2"
+                  className="rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white hover:bg-[#184F3C] sm:col-span-2"
                 >
                   Simpan
                 </button>
@@ -838,124 +891,136 @@ export function AnggaranView({
         </>
       )}
 
-      {subTab === "dana" && (
-        <div className="space-y-6">
-       <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
-  <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-    <p className="text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-      Target Anggaran
-    </p>
-    <p className="mt-2 break-all text-xs font-semibold leading-tight text-[#0F3D2E] sm:text-2xl">
-      {formatRupiah(targetBudget)}
-    </p>
-  </div>
+      
 
-  <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-    <p className="text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-      Dana Terkumpul ({fundPct}%)
-    </p>
-    <p className="mt-2 break-all text-xs font-semibold leading-tight text-[#0F3D2E] sm:text-2xl">
-      {formatRupiah(collectedFund)}
-    </p>
-  </div>
 
-  <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-    <p className="text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-      Kekurangan Dana
-    </p>
-    <p className="mt-2 break-all text-xs font-semibold leading-tight text-[#0F3D2E] sm:text-2xl">
-      {`- ${formatRupiah(Math.max(0, targetBudget - collectedFund))}`}
-    </p>
-  </div>
-</div>
-          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
-            <h3 className="text-base font-semibold text-[#0F3D2E]">
-              Perbarui Dana Terkumpul
-            </h3>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                onUpdateCollectedFund(Math.max(0, Number(fundInput) || 0));
-              }}
-              className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center"
-            >
-              <input
+{subTab === "dana" && (
+  <div className="space-y-6">
+    {/* Ringkasan Dana Nikah */}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      {/* Target Anggaran */}
+      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5">
+        <p className="min-h-7 text-sm font-semibold leading-tight text-[#556B5C] sm:min-h-0">
+          Target Anggaran
+        </p>
+       <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
+  {formatRupiah(targetBudget)}
+</p>
+      </div>
+
+      {/* Dana Terkumpul */}
+      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5">
+        <p className="min-h-7 text-sm font-semibold leading-tight text-[#556B5C] sm:min-h-0">
+          Dana Terkumpul ({fundPct}%)
+        </p>
+       <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
+  {formatRupiah(collectedFund)}
+</p>
+      </div>
+
+      {/* Kekurangan Dana */}
+      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5">
+        <p className="min-h-7 text-sm font-semibold leading-tight text-[#556B5C] sm:min-h-0">
+          Kekurangan Dana
+        </p>
+        <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
+  -{formatRupiah(shortageFund)}
+</p>
+      </div>
+    </div>
+
+    {/* Perbarui Dana Terkumpul */}
+    <div className="w-full rounded-3xl border border-[#DCE6DA] bg-white p-5 shadow-sm sm:p-6">
+      <h3 className="text-base font-bold text-[#0F3D2E]">
+        Perbarui Dana Terkumpul
+      </h3>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onUpdateCollectedFund(
+            Math.max(0, Number(fundInput) || 0)
+          );
+        }}
+        className="mt-4 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,385px)_auto]"
+      >
+        <input
   type="text"
   inputMode="numeric"
-  value={`Rp ${Number(fundInput || 0).toLocaleString("id-ID")}`}
-  onChange={(e) =>
-    setFundInput(e.target.value.replace(/\D/g, ""))
+  value={
+    fundInput
+      ? `Rp ${Number(fundInput).toLocaleString("id-ID")}`
+      : ""
   }
-  className="w-full max-w-xs rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2 text-sm outline-none focus:border-[#0F3D2E]"
+  onChange={(e) => {
+    const value = e.target.value.replace(/\D/g, "");
+    setFundInput(value);
+  }}
+  placeholder="Rp 0"
+  className="h-[46px] w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 text-sm font-medium text-[#0F3D2E] outline-none transition focus:border-[#0F3D2E] focus:ring-2 focus:ring-[#0F3D2E]/10"
 />
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-[#0F3D2E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#184F3C] sm:w-auto"
-              >
-                Simpan Dana
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+
+        <button
+          type="submit"
+          className="h-[46px] w-fit rounded-xl bg-[#0F3D2E] px-5 text-sm font-bold text-white transition hover:bg-[#184F3C] active:scale-[0.98]"
+        >
+          Simpan Dana
+        </button>
+      </form>
+    </div>
+  </div>
+)}
 
       {subTab === "pembayaran" && (
         <div className="space-y-6">
+          
+{/* Summary Cards */}
+<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+    <p className="text-xs text-[#556B5C]">
+      Total Pengeluaran ({payments.length} transaksi)
+    </p>
+    <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
+      {formatRupiah(totalRealisasi)}
+    </p>
+  </div>
 
-          {/* Consistent Summary Cards (unaffected by active filter) */}
-          <div className="space-y-4">
-            {/* Tiga kartu sejajar */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-                  Total Vendor
-                </p>
-                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
-                  {formatRupiah(vendorRealisasi)}
-                </p>
-              </div>
+  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+    <p className="text-xs text-[#556B5C]">
+      Total Vendor
+    </p>
+    <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
+      {formatRupiah(vendorRealisasi)}
+    </p>
+  </div>
 
-              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-                  Total Seserahan
-                </p>
-                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
-                  {formatRupiah(seserahanRealisasi)}
-                </p>
-              </div>
+  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+    <p className="text-xs text-[#556B5C]">
+      Total Seserahan
+    </p>
+    <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
+      {formatRupiah(seserahanRealisasi)}
+    </p>
+  </div>
 
-              <div className="min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-                  Total Aktivitas
-                </p>
-                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
-                  {formatRupiah(activityRealisasi)}
-                </p>
-              </div>
-            </div>
-
-            {/* Total Pengeluaran di bawah, sejajar kolom pertama */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div className="col-span-3 min-w-0 overflow-hidden rounded-2xl border border-[#DCE6DA] bg-white p-2 sm:p-5">
-                <p className="break-words text-[10px] leading-tight text-[#556B5C] sm:text-xs">
-                  Total Pengeluaran ({payments.length} transaksi)
-                </p>
-                <p className="mt-2 break-all text-xs font-bold leading-tight text-[#0F3D2E] sm:text-xl">
-                  {formatRupiah(totalRealisasi)}
-                </p>
-              </div>
-            </div>
-          </div>
+  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+    <p className="text-xs text-[#556B5C]">
+      Total Aktivitas
+    </p>
+    <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
+      {formatRupiah(activityRealisasi)}
+    </p>
+  </div>
+</div>
 
           {/* Centralized Payment Form */}
-          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
+          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
             <div className="mb-4 border-b border-[#E8EFE6] pb-3">
               <h3 className="text-base font-bold text-[#0F3D2E]">
                 {editingTxId ? "Edit Transaksi Pembayaran" : "Catat Pembayaran"}
               </h3>
               <p className="mt-0.5 text-xs text-[#6B8F71]">
-                Pilih sumber transaksi (Vendor, Seserahan, Aktivitas, atau
-                Lainnya) agar seluruh pengeluaran tercatat terpusat.
+                Pilih sumber transaksi (Vendor, Seserahan, atau Aktivitas) agar seluruh pengeluaran tercatat terpusat.
               </p>
             </div>
 
@@ -965,54 +1030,50 @@ export function AnggaranView({
               </div>
             )}
 
-            <form onSubmit={handleTxSubmit} className="grid grid-cols-2 gap-3 sm:gap-4">
+            <form onSubmit={handleTxSubmit} className="grid gap-4 sm:grid-cols-2">
               {/* Baris 1: Sumber Transaksi & Kategori Terkait */}
-              <div className={txSourceType === "other" ? "col-span-2" : ""}>
-                <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
-                  Sumber Transaksi
-                </label>
-                <select
-                  value={txSourceType}
-                  onChange={(e) =>
-                    handleSourceChange(e.target.value as TransactionSourceType)
-                  }
-                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                >
-                  <option value="vendor">Vendor</option>
-                  <option value="seserahan">Seserahan</option>
-                  <option value="activity">Aktivitas</option>
-                  <option value="other">Lainnya</option>
-                </select>
-              </div>
+<div>
+  <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+    Sumber Transaksi
+  </label>
+  <select
+    value={txSourceType}
+    onChange={(e) =>
+      handleSourceChange(e.target.value as ActiveTransactionSourceType)
+    }
+    className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5"
+  >
+    <option value="vendor">Vendor</option>
+    <option value="seserahan">Seserahan</option>
+    <option value="activity">Aktivitas</option>
+  </select>
+</div>
 
-              {txSourceType !== "other" && (
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
-                    Kategori Terkait <span className="text-[#D4AF37]">*</span>
-                  </label>
-                  <select
-                    value={txRelatedCategory}
-                    onChange={(e) => handleRelatedCategoryChange(e.target.value)}
-                    className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                  >
-                    <option value="">-- Pilih kategori --</option>
-                    {(txSourceType === "vendor"
-                      ? vendorCategories
-                      : txSourceType === "seserahan"
-                        ? seserahanCategories
-                        : taskCategories
-                    ).map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
+<div>
+  <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+    Kategori Terkait <span className="text-[#D4AF37]">*</span>
+  </label>
+  <select
+    value={txRelatedCategory}
+    onChange={(e) => handleRelatedCategoryChange(e.target.value)}
+    className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+  >
+    <option value="">-- Pilih kategori --</option>
+    {(txSourceType === "vendor"
+      ? vendorCategories
+      : txSourceType === "seserahan"
+        ? seserahanCategories
+        : taskCategories
+    ).map((cat) => (
+      <option key={cat} value={cat}>
+        {cat}
+      </option>
+    ))}
+  </select>
+</div>
               {/* Baris 2: Pilih Data Terkait sesuai Kategori */}
               {txSourceType === "vendor" && (
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                     Pilih Vendor Terkait <span className="text-[#D4AF37]">*</span>
                   </label>
@@ -1039,7 +1100,7 @@ export function AnggaranView({
               )}
 
               {txSourceType === "seserahan" && (
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                     Pilih Barang Seserahan{" "}
                     <span className="text-[#D4AF37]">*</span>
@@ -1067,7 +1128,7 @@ export function AnggaranView({
               )}
 
               {txSourceType === "activity" && (
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                     Pilih Aktivitas Terkait{" "}
                     <span className="text-[#D4AF37]">*</span>
@@ -1143,16 +1204,232 @@ export function AnggaranView({
                 />
               </div>
 
-              <div>
+              <div className="relative">
                 <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                   Tanggal Pembayaran
                 </label>
-                <input
-                  type="date"
-                  value={txDate}
-                  onChange={(e) => setTxDate(e.target.value)}
-                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const selectedDate = new Date(`${txDate}T00:00:00`);
+                    const baseDate = Number.isNaN(selectedDate.getTime())
+                      ? new Date()
+                      : selectedDate;
+                    setTxCalendarMonth(
+                      new Date(baseDate.getFullYear(), baseDate.getMonth(), 1)
+                    );
+                    setShowTxCalendar((current) => !current);
+                  }}
+                  aria-haspopup="dialog"
+                  aria-expanded={showTxCalendar}
+                  className="flex w-full items-center justify-between rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-left text-sm text-[#0F3D2E] outline-none transition hover:border-[#0F3D2E] focus:border-[#0F3D2E]"
+                >
+                  <span>
+                    {txDate
+                      ? new Date(`${txDate}T00:00:00`).toLocaleDateString(
+                          "id-ID",
+                          {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          }
+                        )
+                      : "Pilih tanggal"}
+                  </span>
+                  <CalendarDays
+                    aria-hidden="true"
+                    className="h-5 w-5 shrink-0 text-[#6B8F71]"
+                    strokeWidth={2}
+                  />
+                </button>
+
+                {showTxCalendar && (
+                  <div
+                    role="dialog"
+                    aria-label="Pilih tanggal pembayaran"
+                    className="absolute left-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xl"
+                  >
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTxCalendarMonth(
+                            (current) =>
+                              new Date(
+                                current.getFullYear(),
+                                current.getMonth() - 1,
+                                1
+                              )
+                          )
+                        }
+                        aria-label="Bulan sebelumnya"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+                      >
+                        ‹
+                      </button>
+
+                      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+                        <select
+                          aria-label="Pilih bulan"
+                          value={txCalendarMonth.getMonth()}
+                          onChange={(event) =>
+                            setTxCalendarMonth(
+                              new Date(
+                                txCalendarMonth.getFullYear(),
+                                Number(event.target.value),
+                                1
+                              )
+                            )
+                          }
+                          className="min-w-0 flex-1 rounded-lg border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-2 text-xs font-bold capitalize text-[#0F3D2E] outline-none focus:border-[#6B8F71]"
+                        >
+                          {[
+                            "Januari",
+                            "Februari",
+                            "Maret",
+                            "April",
+                            "Mei",
+                            "Juni",
+                            "Juli",
+                            "Agustus",
+                            "September",
+                            "Oktober",
+                            "November",
+                            "Desember",
+                          ].map((month, index) => (
+                            <option key={month} value={index}>
+                              {month}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          aria-label="Pilih tahun"
+                          value={txCalendarMonth.getFullYear()}
+                          onChange={(event) =>
+                            setTxCalendarMonth(
+                              new Date(
+                                Number(event.target.value),
+                                txCalendarMonth.getMonth(),
+                                1
+                              )
+                            )
+                          }
+                          className="w-[5.5rem] shrink-0 rounded-lg border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-2 text-xs font-bold text-[#0F3D2E] outline-none focus:border-[#6B8F71]"
+                        >
+                          {Array.from(
+                            { length: 21 },
+                            (_, index) => new Date().getFullYear() - 10 + index
+                          ).map((year) => (
+                            <option key={year} value={year}>
+                              {year}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTxCalendarMonth(
+                            (current) =>
+                              new Date(
+                                current.getFullYear(),
+                                current.getMonth() + 1,
+                                1
+                              )
+                          )
+                        }
+                        aria-label="Bulan berikutnya"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+                      >
+                        ›
+                      </button>
+                    </div>
+
+                    <div className="mb-2 grid grid-cols-7 gap-1 text-center">
+                      {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
+                        (day) => (
+                          <span
+                            key={day}
+                            className="py-1 text-[10px] font-semibold text-[#6B8F71]"
+                          >
+                            {day}
+                          </span>
+                        )
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1">
+                      {getPaymentCalendarDays(txCalendarMonth).map((date) => {
+                        const dateValue = toDateInputValue(date);
+                        const isCurrentMonth =
+                          date.getMonth() === txCalendarMonth.getMonth();
+                        const isSelected = dateValue === txDate;
+                        const isToday = dateValue === getTodayDateString();
+
+                        return (
+                          <button
+                            key={dateValue}
+                            type="button"
+                            onClick={() => {
+                              setTxDate(dateValue);
+                              setTxCalendarMonth(
+                                new Date(
+                                  date.getFullYear(),
+                                  date.getMonth(),
+                                  1
+                                )
+                              );
+                              setShowTxCalendar(false);
+                            }}
+                            aria-label={date.toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            })}
+                            aria-pressed={isSelected}
+                            className={`flex aspect-square items-center justify-center rounded-lg text-xs font-medium transition ${
+                              isSelected
+                                ? "bg-[#0F3D2E] text-white"
+                                : isToday
+                                  ? "border border-[#6B8F71] bg-[#E8EFE6] font-bold text-[#0F3D2E]"
+                                  : isCurrentMonth
+                                    ? "text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                                    : "text-[#B7C4B5] hover:bg-[#FAF9F6]"
+                            }`}
+                          >
+                            {date.getDate()}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[#E8EFE6] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const today = new Date();
+                          setTxDate(getTodayDateString());
+                          setTxCalendarMonth(
+                            new Date(today.getFullYear(), today.getMonth(), 1)
+                          );
+                          setShowTxCalendar(false);
+                        }}
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+                      >
+                        Hari Ini
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowTxCalendar(false)}
+                        className="rounded-lg px-3 py-2 text-xs font-semibold text-[#6B8F71] transition hover:bg-[#FAF9F6]"
+                      >
+                        Tutup
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -1174,7 +1451,7 @@ export function AnggaranView({
                 </select>
               </div>
 
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                   Catatan{" "}
                   <span className="font-normal text-[#6B8F71]">(opsional)</span>
@@ -1188,7 +1465,7 @@ export function AnggaranView({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 col-span-2">
+              <div className="flex justify-end gap-2 sm:col-span-2">
                 {editingTxId && (
                   <button
                     type="button"
@@ -1209,20 +1486,20 @@ export function AnggaranView({
           </div>
 
           {/* Transaction History + Source Filter Tabs */}
-          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-base font-semibold text-[#0F3D2E]">
                 Riwayat Transaksi Pembayaran ({filteredPayments.length})
               </h3>
 
               {/* Segmented Control Filter */}
-              <div className="flex w-full flex-nowrap gap-1 overflow-x-auto rounded-xl bg-[#E8EFE6] p-1 sm:w-auto">
+              <div className="flex flex-wrap gap-1 rounded-xl bg-[#E8EFE6] p-1">
                 {SOURCE_FILTERS.map((f) => (
                   <button
                     key={f.id}
                     type="button"
                     onClick={() => setSourceFilter(f.id)}
-                    className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       sourceFilter === f.id
                         ? "bg-[#0F3D2E] text-white"
                         : "text-[#556B5C] hover:text-[#0F3D2E]"
@@ -1248,18 +1525,18 @@ export function AnggaranView({
                     : undefined;
 
                   const sourceLabel =
-                    tx.sourceType === "vendor"
-                      ? "Vendor"
-                      : tx.sourceType === "seserahan"
-                        ? "Seserahan"
-                        : tx.sourceType === "activity"
-                          ? "Aktivitas"
-                          : "Lainnya";
+  tx.sourceType === "vendor"
+    ? "Vendor"
+    : tx.sourceType === "seserahan"
+      ? "Seserahan"
+      : tx.sourceType === "activity"
+        ? "Aktivitas"
+        : "Transaksi lama";
 
                   return (
                     <div
                       key={tx.id}
-                      className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-3 sm:gap-3 sm:px-4"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1302,15 +1579,16 @@ export function AnggaranView({
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                      <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-[#0F3D2E]">
                           {formatRupiah(tx.amount)}
                         </span>
                         <button
-                          type="button"
-                          onClick={() => startEditTx(tx)}
+  type="button"
+  disabled={!tx.sourceType || tx.sourceType === "other"}
+  onClick={() => startEditTx(tx)}
                           aria-label="Edit pembayaran"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] hover:bg-white hover:text-[#0F3D2E]"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] hover:bg-white hover:text-[#0F3D2E] disabled:cursor-not-allowed disabled:opacity-30"
                         >
                           <EditIcon className="h-3.5 w-3.5" />
                         </button>
@@ -1335,7 +1613,7 @@ export function AnggaranView({
           </div>
 
           {/* Existing Pos Budgeting Payment Status */}
-          <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
+          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
             <h3 className="mb-4 text-base font-semibold text-[#0F3D2E]">
               Status Pembayaran Pos Budgeting
             </h3>
@@ -1512,7 +1790,7 @@ export function SeserahanView({
         </div>
 
         {/* Category Product List */}
-        <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
+        <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
           {catItems.length > 0 ? (
             <div className="space-y-3">
               {catItems.map((item) => {
@@ -1664,7 +1942,7 @@ export function SeserahanView({
   return (
     <div className="space-y-6">
       {/* Progress Seserahan */}
-      <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
+      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs text-[#6B8F71]">Progress Seserahan</p>
@@ -1683,7 +1961,7 @@ export function SeserahanView({
       </div>
 
       {/* Daftar Seserahan (Full Width) */}
-      <div className="min-w-0 rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs sm:p-6">
+      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-[#0F3D2E]">
@@ -1735,7 +2013,7 @@ export function SeserahanView({
         )}
 
         {/* Multi-column Category Grid */}
-        <div className="mt-5 grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
           {categories.map((cat) => {
             const catItems = items.filter((item) => item.category === cat);
             const isAllCompleted =
@@ -1798,7 +2076,7 @@ export function SeserahanView({
                     setShowDetailForm(false);
                   }
                 }}
-                className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:flex-nowrap sm:gap-3 sm:p-4"
+                className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60"
               >
                 <div className="min-w-0">
                   <h3
@@ -1817,7 +2095,7 @@ export function SeserahanView({
                   </p>
                 </div>
 
-                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       isAllCompleted

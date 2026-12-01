@@ -442,7 +442,7 @@ export function VendorView({
                     setShowDetailForm(false);
                   }
                 }}
-                className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:flex-nowrap sm:gap-3 sm:p-4"
+                className="flex w-full min-w-0 flex-col items-start gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:p-4"
               >
                 <div className="min-w-0">
                   <h3
@@ -462,7 +462,7 @@ export function VendorView({
                   </p>
                 </div>
 
-                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+                <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                       isAllBooked
@@ -527,8 +527,11 @@ export function TamuView({
   onCycleRsvp,
   onDeleteGuest,
 }: TamuViewProps) {
+  
   const [filter, setFilter] = useState<string>("Semua");
+  const [showGuestSearch, setShowGuestSearch] = useState(false);
   const [search, setSearch] = useState("");
+
   const [showAdd, setShowAdd] = useState(false);
 
   const [name, setName] = useState("");
@@ -572,70 +575,145 @@ export function TamuView({
 
   return (
     <div className="space-y-6">
-      {/* Top 5 Summary Cards */}
-      <div className="grid grid-cols-5 gap-2 sm:gap-3">
-        {[
-          { label: "Tamu Regular", value: regularPax },
-          { label: "Tamu VIP", value: vipPax },
-          { label: "Tamu CPW", value: cpwPax },
-          { label: "Tamu CPP", value: cppPax },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className="rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xs"
-          >
-            <p className="text-xs text-[#556B5C]">{card.label}</p>
-            <p className="mt-2 text-2xl font-bold text-[#0F3D2E]">
-              {card.value}
-            </p>
-          </div>
-        ))}
+            {/* Top 5 Summary Cards */}
+<div
+  className="grid w-full min-w-0 grid-cols-5 items-stretch gap-1.5 sm:gap-3"
+  style={{
+    gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+  }}
+>
+  {[
+    { label: "Tamu Regular", value: regularPax },
+    { label: "Tamu VIP", value: vipPax },
+    { label: "Tamu CPW", value: cpwPax },
+    { label: "Tamu CPP", value: cppPax },
+    { label: "Total Tamu", value: totalPax, total: true },
+  ].map((card) => (
+    <div
+      key={card.label}
+      className={`flex min-h-[76px] min-w-0 flex-col justify-center overflow-hidden rounded-xl border p-2 shadow-xs sm:min-h-[100px] sm:rounded-2xl sm:p-4 ${
+        card.total
+          ? "border-[#6B8F71] bg-[#E8EFE6]"
+          : "border-[#DCE6DA] bg-white"
+      }`}
+    >
+      <p className="truncate text-[9px] font-semibold leading-tight text-[#556B5C] sm:text-xs">
+        {card.label}
+      </p>
 
-        <div className="rounded-2xl border border-[#6B8F71] bg-[#E8EFE6] p-4 shadow-xs">
-          <p className="text-xs font-semibold text-[#0F3D2E]">Total Tamu</p>
-          <p className="mt-2 text-2xl font-bold text-[#0F3D2E]">{totalPax}</p>
-        </div>
+      <p className="mt-2 text-base font-bold leading-none text-[#0F3D2E] sm:text-2xl">
+        {card.value}
+      </p>
+    </div>
+  ))}
+</div>
+      
+
+
+
+{/* HEADER DAFTAR TAMU */}
+<div className="space-y-3">
+  {!showGuestSearch ? (
+    <div className="flex w-full min-w-0 items-center gap-2">
+      {/* JUDUL */}
+      <div className="shrink-0">
+        <h2 className="text-lg font-semibold text-[#0F3D2E]">
+          Daftar Tamu
+        </h2>
       </div>
 
-      {/* Filter Pills + Search + Add */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {["Semua", "Regular", "VIP", "Tamu CPP", "Tamu CPW"].map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                filter === tab
-                  ? "bg-[#0F3D2E] text-white"
-                  : "border border-[#DCE6DA] bg-white text-[#556B5C] hover:bg-[#E8EFE6]"
-              }`}
-            >
-              {tab === "Semua" ? "Semua Tamu" : tab}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari tamu..."
-            className="rounded-xl border border-[#DCE6DA] bg-white px-3.5 py-2 text-xs outline-none focus:border-[#0F3D2E]"
-          />
-
+      {/* FILTER */}
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+        {["Semua", "Regular", "VIP", "Tamu CPP", "Tamu CPW"].map((tab) => (
           <button
+            key={tab}
             type="button"
-            onClick={() => setShowAdd((p) => !p)}
-            className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#184F3C]"
+            onClick={() => setFilter(tab)}
+            className={`shrink-0 rounded-full px-3 py-2 text-xs font-medium transition ${
+              filter === tab
+                ? "bg-[#0F3D2E] text-white"
+                : "border border-[#DCE6DA] bg-white text-[#556B5C] hover:bg-[#E8EFE6]"
+            }`}
           >
-            + Tambah Tamu
+            {tab === "Semua" ? "Semua Tamu" : tab}
           </button>
-        </div>
+        ))}
       </div>
 
-      {showAdd && (
+      {/* PENCARIAN DAN TAMBAH */}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setShowGuestSearch(true)}
+          aria-label="Cari tamu"
+          title="Cari tamu"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#6B8F71] transition hover:bg-[#E8EFE6]"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowAdd((p) => !p)}
+          className="shrink-0 whitespace-nowrap rounded-xl bg-[#0F3D2E] px-3 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[#184F3C] sm:px-4 sm:text-xs"
+        >
+          + Tambah Tamu
+        </button>
+      </div>
+    </div>
+  ) : (
+    /* MODE PENCARIAN */
+    <div className="flex w-full min-w-0 items-center gap-2.5 rounded-2xl border border-[#0F3D2E]/30 bg-[#FAF9F6] px-3.5 py-2.5">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4 shrink-0 text-[#6B8F71]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+
+      <input
+        type="text"
+        autoFocus
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Cari nama tamu..."
+        className="w-full min-w-0 bg-transparent text-sm text-[#0F3D2E] outline-none placeholder:text-[#6B8F71]"
+      />
+
+      <button
+        type="button"
+        onClick={() => {
+          setSearch("");
+          setShowGuestSearch(false);
+        }}
+        aria-label="Tutup pencarian"
+        title="Tutup pencarian"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs text-[#6B8F71] transition hover:bg-[#E8EFE6]"
+      >
+        ✕
+      </button>
+    </div>
+  )}
+</div>
+
+{showAdd && (
         <form
           onSubmit={handleSubmit}
           className="grid gap-3 rounded-3xl border border-[#DCE6DA] bg-white p-5 shadow-xs sm:grid-cols-12"
@@ -812,9 +890,30 @@ export function PengaturanView({
   onResetDemo,
 }: PengaturanViewProps) {
   const [nameInput, setNameInput] = useState(coupleName);
-  const [budgetInput, setBudgetInput] = useState(String(targetBudget));
-  const [fundInput, setFundInput] = useState(String(collectedFund));
+const [budgetInput, setBudgetInput] = useState(
+  formatRupiah(targetBudget)
+);
+const [fundInput, setFundInput] = useState(
+  formatRupiah(collectedFund)
+);
 
+const parseRupiah = (value: string) => {
+  return Number(value.replace(/\D/g, "")) || 0;
+};
+
+const handleRupiahChange = (
+  value: string,
+  setter: (value: string) => void
+) => {
+  const numericValue = value.replace(/\D/g, "");
+
+  if (!numericValue) {
+    setter("");
+    return;
+  }
+
+  setter(formatRupiah(Number(numericValue)));
+};
   const [dateInput, setDateInput] = useState(weddingDate);
   const [akadInput, setAkadInput] = useState(akadTime);
   const [receptionInput, setReceptionInput] = useState(receptionTime);
@@ -888,8 +987,8 @@ export function PengaturanView({
 
     onSaveSettings(
       nameInput.trim() || "Adam & Hawa",
-      Math.max(0, Number(budgetInput) || 0),
-      Math.max(0, Number(fundInput) || 0),
+      parseRupiah(budgetInput),
+      parseRupiah(fundInput),
       dateInput,
       akadInput,
       receptionInput,
@@ -1069,59 +1168,117 @@ export function PengaturanView({
   </button>
 </div>
 
-                  {/* HARI */}
-                  <div className="mb-2 grid grid-cols-7 text-center">
-                    {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map(
-                      (day) => (
-                        <div
-                          key={day}
-                          className="py-2 text-[10px] font-semibold text-[#8A9B89]"
-                        >
-                          {day}
-                        </div>
-                      )
-                    )}
-                  </div>
 
-                  {/* TANGGAL */}
-                  <div className="grid grid-cols-7 gap-y-1">
-                    {Array.from({ length: firstDay }).map((_, index) => (
-                      <div key={`empty-${index}`} />
-                    ))}
+{/* PILIH BULAN */}
+{calendarMode === "months" && (
+  <div className="grid grid-cols-3 gap-2">
+    {monthNames.map((month, index) => (
+      <button
+        key={month}
+        type="button"
+        onClick={() => {
+          setCalendarMonth(
+            new Date(calendarMonth.getFullYear(), index, 1)
+          );
+          setCalendarMode("days");
+        }}
+        className={`rounded-xl px-2 py-3 text-xs font-medium transition ${
+          calendarMonth.getMonth() === index
+            ? "bg-[#0F3D2E] text-white"
+            : "text-[#355240] hover:bg-[#E8EFE6]"
+        }`}
+      >
+        {month}
+      </button>
+    ))}
+  </div>
+)}
 
-                    {Array.from({ length: daysInMonth }, (_, index) => {
-                      const day = index + 1;
+{/* PILIH TAHUN */}
+{calendarMode === "years" && (
+  <div className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto">
+    {Array.from({ length: 101 }, (_, index) => {
+      const year = today.getFullYear() - 50 + index;
 
-                      const currentDate = new Date(
-                        calendarMonth.getFullYear(),
-                        calendarMonth.getMonth(),
-                        day
-                      );
+      return (
+        <button
+          key={year}
+          type="button"
+          onClick={() => {
+            setCalendarMonth(
+              new Date(year, calendarMonth.getMonth(), 1)
+            );
+            setCalendarMode("days");
+          }}
+          className={`rounded-xl px-2 py-3 text-xs font-medium transition ${
+            calendarMonth.getFullYear() === year
+              ? "bg-[#0F3D2E] text-white"
+              : "text-[#355240] hover:bg-[#E8EFE6]"
+          }`}
+        >
+          {year}
+        </button>
+      );
+    })}
+  </div>
+)}
 
-                      const isSelected =
-                        dateInput === formatDateValue(currentDate);
+{/* PILIH TANGGAL */}
+{calendarMode === "days" && (
+  <>
+    <div className="mb-2 grid grid-cols-7 text-center">
+      {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map(
+        (day) => (
+          <div
+            key={day}
+            className="py-2 text-[10px] font-semibold text-[#8A9B89]"
+          >
+            {day}
+          </div>
+        )
+      )}
+    </div>
 
-                      const isToday =
-                        formatDateValue(currentDate) === formatDateValue(today);
+    <div className="grid grid-cols-7 gap-y-1">
+      {Array.from({ length: firstDay }).map((_, index) => (
+        <div key={`empty-${index}`} />
+      ))}
 
-                      return (
-                        <button
-                          key={day}
-                          type="button"
-                          onClick={() => selectWeddingDate(day)}
-                          className={`mx-auto flex h-9 w-9 items-center justify-center rounded-xl text-xs font-medium transition ${
-                            isSelected
-                              ? "bg-[#0F3D2E] text-white shadow-sm"
-                              : isToday
-                                ? "border border-[#6B8F71] text-[#0F3D2E]"
-                                : "text-[#355240] hover:bg-[#E8EFE6]"
-                          }`}
-                        >
-                          {day}
-                        </button>
-                      );
-                    })}
-                  </div>
+      {Array.from({ length: daysInMonth }, (_, index) => {
+        const day = index + 1;
+
+        const currentDate = new Date(
+          calendarMonth.getFullYear(),
+          calendarMonth.getMonth(),
+          day
+        );
+
+        const isSelected =
+          dateInput === formatDateValue(currentDate);
+
+        const isToday =
+          formatDateValue(currentDate) === formatDateValue(today);
+
+        return (
+          <button
+            key={day}
+            type="button"
+            onClick={() => selectWeddingDate(day)}
+            className={`mx-auto flex h-9 w-9 items-center justify-center rounded-xl text-xs font-medium transition ${
+              isSelected
+                ? "bg-[#0F3D2E] text-white shadow-sm"
+                : isToday
+                  ? "border border-[#6B8F71] text-[#0F3D2E]"
+                  : "text-[#355240] hover:bg-[#E8EFE6]"
+            }`}
+          >
+            {day}
+          </button>
+        );
+      })}
+    </div>
+  </>
+)}
 
                   {/* FOOTER */}
                   <div className="mt-4 flex items-center justify-between border-t border-[#E8EFE6] pt-3">
@@ -1153,7 +1310,7 @@ export function PengaturanView({
             </div>
 
             {/* WAKTU AKAD & RESEPSI */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-[#0F3D2E]">
                   Waktu Akad
@@ -1163,7 +1320,7 @@ export function PengaturanView({
                   type="time"
                   value={akadInput}
                   onChange={(e) => setAkadInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+                  className="block w-full min-w-0 max-w-full box-border rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
                 />
               </div>
 
@@ -1176,7 +1333,7 @@ export function PengaturanView({
                   type="time"
                   value={receptionInput}
                   onChange={(e) => setReceptionInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+                  className="block w-full min-w-0 max-w-full box-border rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
                 />
               </div>
             </div>
@@ -1226,12 +1383,15 @@ export function PengaturanView({
                 </label>
 
                 <input
-                  type="number"
-                  min={0}
-                  value={budgetInput}
-                  onChange={(e) => setBudgetInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
-                />
+  type="text"
+  inputMode="numeric"
+  value={budgetInput}
+  onChange={(e) =>
+    handleRupiahChange(e.target.value, setBudgetInput)
+  }
+  placeholder="Rp0"
+  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+/>
               </div>
 
               <div>
@@ -1240,12 +1400,15 @@ export function PengaturanView({
                 </label>
 
                 <input
-                  type="number"
-                  min={0}
-                  value={fundInput}
-                  onChange={(e) => setFundInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
-                />
+  type="text"
+  inputMode="numeric"
+  value={fundInput}
+  onChange={(e) =>
+    handleRupiahChange(e.target.value, setFundInput)
+  }
+  placeholder="Rp0"
+  className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-2.5 text-sm outline-none focus:border-[#0F3D2E]"
+/>
               </div>
             </div>
 

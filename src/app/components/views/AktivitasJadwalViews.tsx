@@ -872,7 +872,7 @@ export function AktivitasView({
                       setSelectedCategory(cat);
                     }
                   }}
-                  className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:flex-nowrap sm:gap-3 sm:p-4"
+                  className="flex w-full min-w-0 flex-col items-start gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-3 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60 sm:p-4"
                 >
                   <div className="min-w-0">
                     <h3
@@ -891,7 +891,7 @@ export function AktivitasView({
                     </p>
                   </div>
 
-                  <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
+                  <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         isAllCompleted
@@ -1130,9 +1130,9 @@ export function JadwalView({
 
 </div>
       {/* Timeline (Left) & Tugas Belum Terjadwal + Calendar (Right) */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-12">
         {/* A. Timeline */}
-        <div className="min-w-0 w-full overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
+        <div className="min-w-0 w-full rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-6 lg:col-span-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-semibold text-[#0F3D2E]">Timeline</h2>
@@ -1279,7 +1279,7 @@ export function JadwalView({
         </div>
 
         {/* B. Tugas Belum Terjadwal + Calendar */}
-        <div className="min-w-0 w-full space-y-6 lg:col-span-5">
+        <div className="min-w-0 w-full self-start space-y-5 lg:col-span-5">
           <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[#0F3D2E]">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,36 +10,17 @@ import {
 } from "./IosIcons";
 
 const MONTH_NAMES = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
+  "Januari", "Februari", "Maret", "April",
+  "Mei", "Juni", "Juli", "Agustus",
+  "September", "Oktober", "November", "Desember",
 ];
 
 const SHORT_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ];
 
-const DAY_HEADERS = ["M", "S", "S", "R", "K", "J", "S"];
+const DAY_HEADERS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 type PickerView = "days" | "months" | "years";
 
@@ -53,18 +35,24 @@ export default function CalendarWidget({
 }: CalendarWidgetProps) {
   const [view, setView] = useState<PickerView>("days");
   const [currentYear, setCurrentYear] = useState(2026);
-  const [currentMonth, setCurrentMonth] = useState(9); // 0-indexed: 9 = Oktober
+  const [currentMonth, setCurrentMonth] = useState(9);
   const [selectedDay, setSelectedDay] = useState(15);
 
   const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
   const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-`;
-  const monthEvents = schedules.filter((s) => s.date.startsWith(monthPrefix));
-  const selectedDateStr = `${monthPrefix}${String(selectedDay).padStart(2, "0")}`;
-  const selectedEvents = monthEvents.filter((s) => s.date === selectedDateStr);
 
-  // Decade range for year picker (12 years block like Windows/laptop calendar)
+  const monthEvents = schedules.filter((s) =>
+    s.date.startsWith(monthPrefix)
+  );
+
+  const selectedDateStr = `${monthPrefix}${String(selectedDay).padStart(2, "0")}`;
+
+  const selectedEvents = monthEvents.filter(
+    (s) => s.date === selectedDateStr
+  );
+
   const startYear = Math.floor(currentYear / 12) * 12;
   const yearList = Array.from({ length: 12 }, (_, i) => startYear + i);
 
@@ -127,162 +115,166 @@ export default function CalendarWidget({
         : `${startYear} – ${startYear + 11}`;
 
   return (
-    <div className="flex h-full w-full min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs">
-      <div>
-        {/* Top Bar */}
-        <div className="flex items-center justify-between border-b border-[#E8EFE6] pb-2">
-          <div className="flex items-center gap-1.5 text-sm font-bold text-[#0F3D2E]">
-            <CalendarIcon className="h-4 w-4 text-[#6B8F71]" />
-            <h3>Kalender Jadwal</h3>
-          </div>
-          <button
-            type="button"
-            onClick={handleJumpToday}
-            className="rounded-lg bg-[#E8EFE6] px-2 py-0.5 text-[11px] font-semibold text-[#0F3D2E] transition hover:bg-[#DCE6DA]"
-          >
-            Hari Ini
-          </button>
+    <div className="flex h-[320px] w-full min-w-0 flex-col overflow-hidden self-start rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-[#E8EFE6] pb-3">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#0F3D2E]">
+          <CalendarIcon className="h-4 w-4 text-[#6B8F71]" />
+          <h3>Kalender Jadwal</h3>
         </div>
 
-        {/* Laptop-style Month/Year Switcher */}
-        <div className="mt-1.5 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={handleHeaderClick}
-            title="Klik untuk pilih bulan atau tahun"
-            className="flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-bold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
-          >
-            <span>{headerLabel}</span>
-            <span className="text-[10px] text-[#6B8F71]">
-              {view === "days" ? "▾" : "▴"}
-            </span>
-          </button>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Bulan sebelumnya"
-              className="flex h-6 w-6 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-            >
-              <ChevronLeftIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Bulan berikutnya"
-              className="flex h-6 w-6 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-            >
-              <ChevronRightIcon className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* View 1: Days Grid */}
-        {view === "days" && (
-          <div className="mt-1 grid grid-cols-7 gap-y-0 text-center">
-            {DAY_HEADERS.map((day, idx) => (
-              <div
-                key={`${day}-${idx}`}
-                className="py-0.5 text-[10px] font-medium text-[#6B8F71]"
-              >
-                {day}
-              </div>
-            ))}
-
-            {cells.map((day, idx) => {
-              if (day === null) return <div key={`empty-${idx}`} />;
-
-              const dateStr = `${monthPrefix}${String(day).padStart(2, "0")}`;
-              const isSelected = day === selectedDay;
-              const hasEvent = monthEvents.some((e) => e.date === dateStr);
-
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => setSelectedDay(day)}
-                  className="flex flex-col items-center justify-center py-0"
-                >
-                  <span
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] transition ${
-                      isSelected
-                        ? "bg-[#0F3D2E] font-bold text-[#FAF9F6]"
-                        : "text-[#0F3D2E] hover:bg-[#E8EFE6]"
-                    }`}
-                  >
-                    {day}
-                  </span>
-                  <span
-                    className={`mt-px h-1 w-1 rounded-full ${
-                      hasEvent ? "bg-[#D4AF37]" : "bg-transparent"
-                    }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* View 2: Month Picker Grid */}
-        {view === "months" && (
-          <div className="mt-2 grid grid-cols-3 gap-1.5">
-            {SHORT_MONTHS.map((mName, idx) => (
-              <button
-                key={mName}
-                type="button"
-                onClick={() => {
-                  setCurrentMonth(idx);
-                  setSelectedDay(1);
-                  setView("days");
-                }}
-                className={`rounded-xl py-2 text-xs font-semibold transition ${
-                  idx === currentMonth
-                    ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                    : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
-                }`}
-              >
-                {mName}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* View 3: Year Picker Grid */}
-        {view === "years" && (
-          <div className="mt-2 grid grid-cols-3 gap-1.5">
-            {yearList.map((yr) => (
-              <button
-                key={yr}
-                type="button"
-                onClick={() => {
-                  setCurrentYear(yr);
-                  setView("months");
-                }}
-                className={`rounded-xl py-2 text-xs font-semibold transition ${
-                  yr === currentYear
-                    ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                    : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
-                }`}
-              >
-                {yr}
-              </button>
-            ))}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleJumpToday}
+          className="rounded-lg bg-[#E8EFE6] px-2.5 py-1 text-[11px] font-semibold text-[#0F3D2E] transition hover:bg-[#DCE6DA]"
+        >
+          Hari Ini
+        </button>
       </div>
 
-      {/* Compact Selected Date Footer */}
-      <div className="mt-1.5 border-t border-dashed border-[#DCE6DA] pt-1.5">
-        <div className="flex items-center justify-between text-[11px]">
-          <span className="font-semibold text-[#0F3D2E]">
+      {/* Month / Year Navigation */}
+      <div className="mt-1.5 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={handleHeaderClick}
+          title="Klik untuk pilih bulan atau tahun"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+        >
+          {headerLabel}
+          <span className="text-[10px] text-[#6B8F71]">
+            {view === "days" ? "▾" : "▴"}
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label="Sebelumnya"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+          >
+            <ChevronLeftIcon className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label="Berikutnya"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+          >
+            <ChevronRightIcon className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Date Grid */}
+      {view === "days" && (
+        <div className="mt-1 grid grid-cols-7 gap-y-0 text-center">
+          {DAY_HEADERS.map((day) => (
+            <div
+              key={day}
+              className="py-0.5 text-[9px] font-semibold text-[#6B8F71]"
+            >
+              {day}
+            </div>
+          ))}
+
+          {cells.map((day, idx) => {
+            if (day === null) {
+              return <div key={`empty-${idx}`} className="h-7" />;
+            }
+
+            const dateStr = `${monthPrefix}${String(day).padStart(2, "0")}`;
+            const isSelected = day === selectedDay;
+            const hasEvent = monthEvents.some((e) => e.date === dateStr);
+
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setSelectedDay(day)}
+                className="flex h-7 flex-col items-center justify-center"
+              >
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] transition ${
+                    isSelected
+                      ? "bg-[#0F3D2E] font-bold text-[#FAF9F6]"
+                      : "text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                  }`}
+                >
+                  {day}
+                </span>
+
+                <span
+                  className={`mt-0.5 h-1 w-1 rounded-full ${
+                    hasEvent ? "bg-[#D4AF37]" : "bg-transparent"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Month Picker */}
+      {view === "months" && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {SHORT_MONTHS.map((month, idx) => (
+            <button
+              key={month}
+              type="button"
+              onClick={() => {
+                setCurrentMonth(idx);
+                setSelectedDay(1);
+                setView("days");
+              }}
+              className={`rounded-xl py-2.5 text-xs font-semibold transition ${
+                idx === currentMonth
+                  ? "bg-[#0F3D2E] text-[#FAF9F6]"
+                  : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
+              }`}
+            >
+              {month}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Year Picker */}
+      {view === "years" && (
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {yearList.map((year) => (
+            <button
+              key={year}
+              type="button"
+              onClick={() => {
+                setCurrentYear(year);
+                setView("months");
+              }}
+              className={`rounded-xl py-2.5 text-xs font-semibold transition ${
+                year === currentYear
+                  ? "bg-[#0F3D2E] text-[#FAF9F6]"
+                  : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
+              }`}
+            >
+              {year}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Selected Date & Events */}
+      <div className="mt-auto shrink-0 border-t border-dashed border-[#DCE6DA] pt-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-[#0F3D2E]">
             {selectedDay} {SHORT_MONTHS[currentMonth]} {currentYear}
           </span>
+
           {onOpenFullSchedule && (
             <button
               type="button"
               onClick={onOpenFullSchedule}
-              className="font-semibold text-[#0F3D2E] hover:text-[#6B8F71]"
+              className="text-[11px] font-semibold text-[#0F3D2E] hover:text-[#6B8F71]"
             >
               Buka Jadwal Lengkap →
             </button>
@@ -290,24 +282,25 @@ export default function CalendarWidget({
         </div>
 
         {selectedEvents.length > 0 ? (
-          <div className="mt-1.5 space-y-1">
+          <div className="mt-2 space-y-1.5">
             {selectedEvents.map((event) => (
               <div
                 key={event.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-2.5 py-1.5 text-[11px]"
+                className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-2 text-[11px]"
               >
-                <span className="flex items-center gap-1.5 font-medium text-[#0F3D2E]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
-                  {event.title}
+                <span className="flex min-w-0 items-center gap-2 font-medium text-[#0F3D2E]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" />
+                  <span className="truncate">{event.title}</span>
                 </span>
-                <span className="text-[10px] text-[#6B8F71]">
+
+                <span className="shrink-0 text-[10px] text-[#6B8F71]">
                   {event.assignee}
                 </span>
               </div>
             ))}
           </div>
         ) : (
-          <p className="mt-1 text-[11px] text-[#6B8F71]">
+          <p className="mt-2 text-[11px] text-[#6B8F71]">
             Tidak ada agenda di tanggal ini.
           </p>
         )}

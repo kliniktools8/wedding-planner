@@ -651,7 +651,7 @@ export default function Home() {
               <CountdownCard totalDays={daysRemaining} />
 
               {/* PROGRES KESELURUHAN */}
-              <section className="flex h-full min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
+              <section className="flex h-[320px] min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
                 <h2 className="text-base font-bold text-[#0F3D2E]">
                   Progres Keseluruhan
                 </h2>
