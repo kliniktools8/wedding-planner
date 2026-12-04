@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { VendorItem, VendorStatus } from "../../data/planner";
 import { ChevronLeftIcon } from "../IosIcons";
+import {
+  AnimatedCollapse,
+  MOTION_TRANSITIONS,
+  motion,
+} from "../motion";
 
 const VENDOR_STATUS_OPTIONS: VendorStatus[] = ["Pending", "Survey", "Booked"];
 
@@ -78,34 +83,40 @@ export default function VendorDetailForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-        <div>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B8F71] transition hover:text-[#0F3D2E]"
-          >
-            <ChevronLeftIcon className="h-3.5 w-3.5" />
-            Kembali ke {categoryName}
-          </button>
-          <h2 className="text-xl font-bold text-[#0F3D2E]">
-            {initialData ? "Edit Vendor" : "Tambah Vendor"} – {categoryName}
-          </h2>
-          <p className="mt-1 text-xs text-[#556B5C]">
-            Catat informasi vendor, detail paket, harga, dan status pemesanan.
-          </p>
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+          <div>
+            <motion.button
+              type="button"
+              onClick={onCancel}
+              whileTap={{ scale: 0.97 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B8F71] transition hover:text-[#0F3D2E]"
+            >
+              <ChevronLeftIcon className="h-3.5 w-3.5" />
+              Kembali ke {categoryName}
+            </motion.button>
+            <h2 className="text-xl font-bold text-[#0F3D2E]">
+              {initialData ? "Edit Vendor" : "Tambah Vendor"} – {categoryName}
+            </h2>
+            <p className="mt-1 text-xs text-[#556B5C]">
+              Catat informasi vendor, detail paket, harga, dan status pemesanan.
+            </p>
+          </div>
+
+          <span className="rounded-full bg-[#E8EFE6] px-3.5 py-1.5 text-xs font-semibold text-[#0F3D2E]">
+            {categoryName}
+          </span>
         </div>
 
-        <span className="rounded-full bg-[#E8EFE6] px-3.5 py-1.5 text-xs font-semibold text-[#0F3D2E]">
-          {categoryName}
-        </span>
+        <AnimatedCollapse isOpen={Boolean(errorMsg)}>
+          <div className="pt-6">
+            <div className="rounded-2xl border border-[#D4AF37] bg-[#FAF9F6] px-4 py-3 text-xs font-semibold text-[#0F3D2E]">
+              {errorMsg}
+            </div>
+          </div>
+        </AnimatedCollapse>
       </div>
-
-      {errorMsg && (
-        <div className="rounded-2xl border border-[#D4AF37] bg-[#FAF9F6] px-4 py-3 text-xs font-semibold text-[#0F3D2E]">
-          {errorMsg}
-        </div>
-      )}
 
       {/* Informasi Vendor */}
       <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
@@ -255,19 +266,23 @@ export default function VendorDetailForm({
       </div>
 
       <div className="flex flex-wrap justify-end gap-3">
-        <button
+        <motion.button
           type="button"
           onClick={onCancel}
+          whileTap={{ scale: 0.97 }}
+          transition={MOTION_TRANSITIONS.micro}
           className="rounded-xl border border-[#DCE6DA] bg-white px-6 py-2.5 text-sm font-semibold text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
         >
           Batal
-        </button>
-        <button
+        </motion.button>
+        <motion.button
           type="submit"
+          whileTap={{ scale: 0.97 }}
+          transition={MOTION_TRANSITIONS.micro}
           className="rounded-xl bg-[#0F3D2E] px-6 py-2.5 text-sm font-semibold text-[#FAF9F6] transition hover:bg-[#184F3C]"
         >
           Simpan Vendor
-        </button>
+        </motion.button>
       </div>
     </form>
   );

@@ -1,5 +1,13 @@
+"use client";
+
 import { type ReactNode } from "react";
 import { stats } from "../data/stats";
+import {
+  MOTION_TRANSITIONS,
+  motion,
+  staggerContainerVariants,
+  staggerItemVariants,
+} from "./motion";
 import {
   ChecklistIcon,
   HeartIcon,
@@ -46,10 +54,17 @@ export default function StatsCards({
   };
 
   return (
-    <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+    <motion.div
+      variants={staggerContainerVariants}
+      initial="initial"
+      animate="animate"
+      className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-4"
+    >
       {stats.map((stat) => (
-        <div
+        <motion.div
           key={stat.label}
+          variants={staggerItemVariants}
+          whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
           className="min-w-0 rounded-2xl border border-[#DCE6DA] bg-white p-3 shadow-xs"
         >
           <div className="flex items-center justify-between">
@@ -65,8 +80,8 @@ export default function StatsCards({
             </p>
             <span className="text-xs text-[#6B8F71]">{stat.suffix}</span>
           </div>
-        </div>
+        </motion.div>
       ))}
-    </div>
+    </motion.div>
   );
 }

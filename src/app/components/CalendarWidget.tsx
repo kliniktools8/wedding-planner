@@ -4,6 +4,11 @@
 import { useState } from "react";
 import { ScheduleItem, initialSchedules } from "../data/planner";
 import {
+  AnimatePresence,
+  MOTION_TRANSITIONS,
+  motion,
+} from "./motion";
+import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -114,6 +119,13 @@ export default function CalendarWidget({
         ? `${currentYear}`
         : `${startYear} – ${startYear + 11}`;
 
+  const calendarViewKey =
+    view === "days"
+      ? `days-${currentYear}-${currentMonth}`
+      : view === "months"
+        ? `months-${currentYear}`
+        : `years-${startYear}`;
+
   return (
     <div className="flex h-[320px] w-full min-w-0 flex-col overflow-hidden self-start rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs">
       {/* Header */}
@@ -123,13 +135,15 @@ export default function CalendarWidget({
           <h3>Kalender Jadwal</h3>
         </div>
 
-        <button
+        <motion.button
           type="button"
           onClick={handleJumpToday}
+          whileTap={{ scale: 0.96 }}
+          transition={MOTION_TRANSITIONS.micro}
           className="rounded-lg bg-[#E8EFE6] px-2.5 py-1 text-[11px] font-semibold text-[#0F3D2E] transition hover:bg-[#DCE6DA]"
         >
           Hari Ini
-        </button>
+        </motion.button>
       </div>
 
       {/* Month / Year Navigation */}
@@ -147,121 +161,138 @@ export default function CalendarWidget({
         </button>
 
         <div className="flex items-center gap-1">
-          <button
+          <motion.button
             type="button"
             onClick={handlePrev}
             aria-label="Sebelumnya"
+            whileTap={{ scale: 0.92 }}
+            transition={MOTION_TRANSITIONS.micro}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
           >
             <ChevronLeftIcon className="h-4 w-4" />
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
             onClick={handleNext}
             aria-label="Berikutnya"
+            whileTap={{ scale: 0.92 }}
+            transition={MOTION_TRANSITIONS.micro}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
           >
             <ChevronRightIcon className="h-4 w-4" />
-          </button>
+          </motion.button>
         </div>
       </div>
 
-      {/* Date Grid */}
-      {view === "days" && (
-        <div className="mt-1 grid grid-cols-7 gap-y-0 text-center">
-          {DAY_HEADERS.map((day) => (
-            <div
-              key={day}
-              className="py-0.5 text-[9px] font-semibold text-[#6B8F71]"
-            >
-              {day}
-            </div>
-          ))}
+      {/* Calendar Picker Views (days / months / years & month switches) */}
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={calendarViewKey}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={MOTION_TRANSITIONS.listItem}
+          >
+            {/* Date Grid */}
+            {view === "days" && (
+              <div className="mt-1 grid grid-cols-7 gap-y-0 text-center">
+                {DAY_HEADERS.map((day) => (
+                  <div
+                    key={day}
+                    className="py-0.5 text-[9px] font-semibold text-[#6B8F71]"
+                  >
+                    {day}
+                  </div>
+                ))}
 
-          {cells.map((day, idx) => {
-            if (day === null) {
-              return <div key={`empty-${idx}`} className="h-7" />;
-            }
+                {cells.map((day, idx) => {
+                  if (day === null) {
+                    return <div key={`empty-${idx}`} className="h-7" />;
+                  }
 
-            const dateStr = `${monthPrefix}${String(day).padStart(2, "0")}`;
-            const isSelected = day === selectedDay;
-            const hasEvent = monthEvents.some((e) => e.date === dateStr);
+                  const dateStr = `${monthPrefix}${String(day).padStart(2, "0")}`;
+                  const isSelected = day === selectedDay;
+                  const hasEvent = monthEvents.some((e) => e.date === dateStr);
 
-            return (
-              <button
-                key={day}
-                type="button"
-                onClick={() => setSelectedDay(day)}
-                className="flex h-7 flex-col items-center justify-center"
-              >
-                <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] transition ${
-                    isSelected
-                      ? "bg-[#0F3D2E] font-bold text-[#FAF9F6]"
-                      : "text-[#0F3D2E] hover:bg-[#E8EFE6]"
-                  }`}
-                >
-                  {day}
-                </span>
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => setSelectedDay(day)}
+                      className="flex h-7 flex-col items-center justify-center"
+                    >
+                      <span
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] transition ${
+                          isSelected
+                            ? "bg-[#0F3D2E] font-bold text-[#FAF9F6]"
+                            : "text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                        }`}
+                      >
+                        {day}
+                      </span>
 
-                <span
-                  className={`mt-0.5 h-1 w-1 rounded-full ${
-                    hasEvent ? "bg-[#D4AF37]" : "bg-transparent"
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </div>
-      )}
+                      <span
+                        className={`mt-0.5 h-1 w-1 rounded-full ${
+                          hasEvent ? "bg-[#D4AF37]" : "bg-transparent"
+                        }`}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-      {/* Month Picker */}
-      {view === "months" && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {SHORT_MONTHS.map((month, idx) => (
-            <button
-              key={month}
-              type="button"
-              onClick={() => {
-                setCurrentMonth(idx);
-                setSelectedDay(1);
-                setView("days");
-              }}
-              className={`rounded-xl py-2.5 text-xs font-semibold transition ${
-                idx === currentMonth
-                  ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                  : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
-              }`}
-            >
-              {month}
-            </button>
-          ))}
-        </div>
-      )}
+            {/* Month Picker */}
+            {view === "months" && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {SHORT_MONTHS.map((month, idx) => (
+                  <button
+                    key={month}
+                    type="button"
+                    onClick={() => {
+                      setCurrentMonth(idx);
+                      setSelectedDay(1);
+                      setView("days");
+                    }}
+                    className={`rounded-xl py-2.5 text-xs font-semibold transition ${
+                      idx === currentMonth
+                        ? "bg-[#0F3D2E] text-[#FAF9F6]"
+                        : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                    }`}
+                  >
+                    {month}
+                  </button>
+                ))}
+              </div>
+            )}
 
-      {/* Year Picker */}
-      {view === "years" && (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {yearList.map((year) => (
-            <button
-              key={year}
-              type="button"
-              onClick={() => {
-                setCurrentYear(year);
-                setView("months");
-              }}
-              className={`rounded-xl py-2.5 text-xs font-semibold transition ${
-                year === currentYear
-                  ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                  : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
-              }`}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
-      )}
+            {/* Year Picker */}
+            {view === "years" && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {yearList.map((year) => (
+                  <button
+                    key={year}
+                    type="button"
+                    onClick={() => {
+                      setCurrentYear(year);
+                      setView("months");
+                    }}
+                    className={`rounded-xl py-2.5 text-xs font-semibold transition ${
+                      year === currentYear
+                        ? "bg-[#0F3D2E] text-[#FAF9F6]"
+                        : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                    }`}
+                  >
+                    {year}
+                  </button>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       {/* Selected Date & Events */}
       <div className="mt-auto shrink-0 border-t border-dashed border-[#DCE6DA] pt-1.5">
@@ -281,29 +312,39 @@ export default function CalendarWidget({
           )}
         </div>
 
-        {selectedEvents.length > 0 ? (
-          <div className="mt-2 space-y-1.5">
-            {selectedEvents.map((event) => (
-              <div
-                key={event.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-2 text-[11px]"
-              >
-                <span className="flex min-w-0 items-center gap-2 font-medium text-[#0F3D2E]">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" />
-                  <span className="truncate">{event.title}</span>
-                </span>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={selectedDateStr}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={MOTION_TRANSITIONS.listItem}
+          >
+            {selectedEvents.length > 0 ? (
+              <div className="mt-2 space-y-1.5">
+                {selectedEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-2 text-[11px]"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-[#0F3D2E]">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" />
+                      <span className="truncate">{event.title}</span>
+                    </span>
 
-                <span className="shrink-0 text-[10px] text-[#6B8F71]">
-                  {event.assignee}
-                </span>
+                    <span className="shrink-0 text-[10px] text-[#6B8F71]">
+                      {event.assignee}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-[11px] text-[#6B8F71]">
-            Tidak ada agenda di tanggal ini.
-          </p>
-        )}
+            ) : (
+              <p className="mt-2 text-[11px] text-[#6B8F71]">
+                Tidak ada agenda di tanggal ini.
+              </p>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );

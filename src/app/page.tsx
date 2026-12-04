@@ -29,6 +29,15 @@ import Sidebar, { MenuKey } from "./components/Sidebar";
 import StatsCards from "./components/StatsCards";
 import CountdownCard from "./components/CountdownCard";
 import CalendarWidget from "./components/CalendarWidget";
+import {
+  AnimatedCollapse,
+  MOTION_SPRINGS,
+  MOTION_TRANSITIONS,
+  PageTransition,
+  motion,
+  staggerContainerVariants,
+  staggerItemVariants,
+} from "./components/motion";
 
 import {
   HeartIcon,
@@ -115,6 +124,14 @@ function getDaysRemaining(weddingDate: string) {
 
 export default function Home() {
   const [activeMenu, setActiveMenu] = useState<MenuKey>("beranda");
+  const [progressReplayKey, setProgressReplayKey] = useState(0);
+
+  const handleSelectMenu = (menu: MenuKey) => {
+    if (menu !== activeMenu && (menu === "aktivitas" || menu === "jadwal")) {
+      setProgressReplayKey((prev) => prev + 1);
+    }
+    setActiveMenu(menu);
+  };
 
   const [coupleName, setCoupleName] = useState("Adam & Hawa");
   const [isWeddingInfoOpen, setIsWeddingInfoOpen] = useState(false);
@@ -157,108 +174,119 @@ export default function Home() {
   const [guests, setGuests] = useState<GuestItem[]>(initialGuests);
 
   const [hydrated, setHydrated] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const STORAGE_KEY = "wedding-planner-state-v1";
 
   // Memuat data dari localStorage
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+    let active = true;
 
-      if (raw) {
-        const parsed = JSON.parse(raw);
+    queueMicrotask(() => {
+      if (!active) return;
 
-        if (parsed.coupleName) {
-          setCoupleName(parsed.coupleName);
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+
+        if (raw) {
+          const parsed = JSON.parse(raw);
+
+          if (parsed.coupleName) {
+            setCoupleName(parsed.coupleName);
+          }
+
+          if (typeof parsed.weddingDate === "string") {
+            setWeddingDate(parsed.weddingDate);
+          }
+
+          if (typeof parsed.akadTime === "string") {
+            setAkadTime(parsed.akadTime);
+          }
+
+          if (typeof parsed.receptionTime === "string") {
+            setReceptionTime(parsed.receptionTime);
+          }
+
+          if (typeof parsed.venueName === "string") {
+            setVenueName(parsed.venueName);
+          }
+
+          if (typeof parsed.venueAddress === "string") {
+            setVenueAddress(parsed.venueAddress);
+          }
+
+          if (typeof parsed.targetBudget === "number") {
+            setTargetBudget(parsed.targetBudget);
+          }
+
+          if (typeof parsed.collectedFund === "number") {
+            setCollectedFund(parsed.collectedFund);
+          }
+
+          if (Array.isArray(parsed.taskCategories)) {
+            setTaskCategories(parsed.taskCategories);
+          }
+
+          if (Array.isArray(parsed.tasks)) {
+            const now = new Date().toISOString();
+
+            setTasks(
+              parsed.tasks.map((t: TaskItem) => ({
+                ...t,
+                status: t.status ?? (t.done ? "Selesai" : "Belum Dimulai"),
+                done: t.status ? t.status === "Selesai" : Boolean(t.done),
+                createdAt: t.createdAt ?? now,
+                updatedAt: t.updatedAt ?? now,
+              }))
+            );
+          }
+
+          if (Array.isArray(parsed.budgets)) {
+            setBudgets(parsed.budgets);
+          }
+
+          if (Array.isArray(parsed.payments)) {
+            setPayments(
+              parsed.payments.map((p: PaymentTransaction) => ({
+                ...p,
+                sourceType:
+                  p.sourceType ?? (p.seserahanItemId ? "seserahan" : "other"),
+                updatedAt: p.updatedAt ?? p.createdAt ?? new Date().toISOString(),
+              }))
+            );
+          }
+
+          if (Array.isArray(parsed.seserahanCategories)) {
+            setSeserahanCategories(parsed.seserahanCategories);
+          }
+
+          if (Array.isArray(parsed.seserahan)) {
+            setSeserahan(parsed.seserahan);
+          }
+
+          if (Array.isArray(parsed.vendorCategories)) {
+            setVendorCategories(parsed.vendorCategories);
+          }
+
+          if (Array.isArray(parsed.vendors)) {
+            setVendors(parsed.vendors);
+          }
+
+          if (Array.isArray(parsed.guests)) {
+            setGuests(parsed.guests);
+          }
         }
-
-        if (typeof parsed.weddingDate === "string") {
-          setWeddingDate(parsed.weddingDate);
-        }
-
-        if (typeof parsed.akadTime === "string") {
-          setAkadTime(parsed.akadTime);
-        }
-
-        if (typeof parsed.receptionTime === "string") {
-          setReceptionTime(parsed.receptionTime);
-        }
-
-        if (typeof parsed.venueName === "string") {
-          setVenueName(parsed.venueName);
-        }
-
-        if (typeof parsed.venueAddress === "string") {
-          setVenueAddress(parsed.venueAddress);
-        }
-
-        if (typeof parsed.targetBudget === "number") {
-          setTargetBudget(parsed.targetBudget);
-        }
-
-        if (typeof parsed.collectedFund === "number") {
-          setCollectedFund(parsed.collectedFund);
-        }
-
-        if (Array.isArray(parsed.taskCategories)) {
-          setTaskCategories(parsed.taskCategories);
-        }
-
-        if (Array.isArray(parsed.tasks)) {
-          const now = new Date().toISOString();
-
-          setTasks(
-            parsed.tasks.map((t: TaskItem) => ({
-              ...t,
-              status: t.status ?? (t.done ? "Selesai" : "Belum Dimulai"),
-              done: t.status ? t.status === "Selesai" : Boolean(t.done),
-              createdAt: t.createdAt ?? now,
-              updatedAt: t.updatedAt ?? now,
-            }))
-          );
-        }
-
-        if (Array.isArray(parsed.budgets)) {
-          setBudgets(parsed.budgets);
-        }
-
-        if (Array.isArray(parsed.payments)) {
-          setPayments(
-            parsed.payments.map((p: PaymentTransaction) => ({
-              ...p,
-              sourceType:
-                p.sourceType ?? (p.seserahanItemId ? "seserahan" : "other"),
-              updatedAt: p.updatedAt ?? p.createdAt ?? new Date().toISOString(),
-            }))
-          );
-        }
-
-        if (Array.isArray(parsed.seserahanCategories)) {
-          setSeserahanCategories(parsed.seserahanCategories);
-        }
-
-        if (Array.isArray(parsed.seserahan)) {
-          setSeserahan(parsed.seserahan);
-        }
-
-        if (Array.isArray(parsed.vendorCategories)) {
-          setVendorCategories(parsed.vendorCategories);
-        }
-
-        if (Array.isArray(parsed.vendors)) {
-          setVendors(parsed.vendors);
-        }
-
-        if (Array.isArray(parsed.guests)) {
-          setGuests(parsed.guests);
+      } catch {
+        // Storage bisa tidak tersedia pada mode private / browser tertentu.
+      } finally {
+        if (active) {
+          setHydrated(true);
         }
       }
-    } catch {
-      // Storage bisa tidak tersedia pada mode private / browser tertentu.
-    } finally {
-      setHydrated(true);
-    }
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Menyimpan data ke localStorage
@@ -412,10 +440,7 @@ export default function Home() {
     setVendors(initialVendors);
     setGuests(initialGuests);
 
-    setActiveMenu("beranda");
-    setNotice("Sesi direset ke data awal.");
-
-    setTimeout(() => setNotice(null), 2500);
+    handleSelectMenu("beranda");
   };
 
   const handleChangeTaskStatus = (
@@ -428,12 +453,12 @@ export default function Home() {
       prev.map((task) =>
         task.id === id
           ? {
-              ...task,
-              status,
-              done: status === "Selesai",
-              completedAt: status === "Selesai" ? now : undefined,
-              updatedAt: now,
-            }
+            ...task,
+            status,
+            done: status === "Selesai",
+            completedAt: status === "Selesai" ? now : undefined,
+            updatedAt: now,
+          }
           : task
       )
     );
@@ -456,15 +481,15 @@ export default function Home() {
       prev.map((task) =>
         task.id === taskId
           ? {
-              ...task,
-              assignee: payload.assignee,
-              scheduledDate: payload.scheduledDate,
-              startTime: payload.startTime,
-              endTime: payload.endTime,
-              location: payload.location,
-              notes: payload.notes,
-              updatedAt: now,
-            }
+            ...task,
+            assignee: payload.assignee,
+            scheduledDate: payload.scheduledDate,
+            startTime: payload.startTime,
+            endTime: payload.endTime,
+            location: payload.location,
+            notes: payload.notes,
+            updatedAt: now,
+          }
           : task
       )
     );
@@ -477,14 +502,14 @@ export default function Home() {
       prev.map((task) =>
         task.id === taskId
           ? {
-              ...task,
-              scheduledDate: undefined,
-              startTime: undefined,
-              endTime: undefined,
-              location: undefined,
-              notes: undefined,
-              updatedAt: now,
-            }
+            ...task,
+            scheduledDate: undefined,
+            startTime: undefined,
+            endTime: undefined,
+            location: undefined,
+            notes: undefined,
+            updatedAt: now,
+          }
           : task
       )
     );
@@ -529,22 +554,22 @@ export default function Home() {
   const headerInfo =
     activeMenu === "beranda"
       ? {
-          title: `Halo, ${coupleName}`,
-          subtitle:
-            "Berikut adalah ringkasan persiapan pernikahan Anda hari ini.",
-        }
+        title: `Halo, ${coupleName}`,
+        subtitle:
+          "Berikut adalah ringkasan persiapan pernikahan Anda hari ini.",
+      }
       : activeMenu === "jadwal"
         ? {
-            title: PAGE_TITLES.jadwal.title,
-            subtitle: `${daysRemaining} hari lagi menuju pernikahanmu • Kelola jadwal persiapan pernikahan Anda`,
-          }
+          title: PAGE_TITLES.jadwal.title,
+          subtitle: `${daysRemaining} hari lagi menuju pernikahanmu • Kelola jadwal persiapan pernikahan Anda`,
+        }
         : PAGE_TITLES[activeMenu];
 
   return (
     <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#FAF9F6] text-[#0F3D2E] md:flex">
       <Sidebar
         activeMenu={activeMenu}
-        onSelectMenu={setActiveMenu}
+        onSelectMenu={handleSelectMenu}
         onResetDemo={handleResetDemo}
       />
 
@@ -562,21 +587,23 @@ export default function Home() {
           </div>
 
           {activeMenu === "beranda" && (
-            <button
+            <motion.button
               type="button"
               onClick={() => setIsWeddingInfoOpen((prev) => !prev)}
               aria-expanded={isWeddingInfoOpen}
               aria-label="Info Pernikahan"
               title="Info Pernikahan"
+              whileTap={{ scale: 0.94 }}
+              transition={MOTION_TRANSITIONS.micro}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DCE6DA] bg-[#F1F5EF] text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
             >
               <HeartIcon className="h-5 w-5" />
-            </button>
+            </motion.button>
           )}
         </header>
 
         {/* Informasi Pernikahan - Hide / Show */}
-        {activeMenu === "beranda" && isWeddingInfoOpen && (
+        <AnimatedCollapse isOpen={activeMenu === "beranda" && isWeddingInfoOpen}>
           <section className="mb-5 rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               {/* Foto Pasangan */}
@@ -597,13 +624,13 @@ export default function Home() {
                       Tanggal Pernikahan:{" "}
                       {weddingDate
                         ? new Date(`${weddingDate}T00:00:00`).toLocaleDateString(
-                            "id-ID",
-                            {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            }
-                          )
+                          "id-ID",
+                          {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          }
+                        )
                         : "Belum diatur"}
                     </span>
                   </p>
@@ -614,13 +641,13 @@ export default function Home() {
                       Akad & Resepsi:{" "}
                       {akadTime || receptionTime
                         ? [
-                            akadTime ? `Akad ${akadTime} WIB` : null,
-                            receptionTime
-                              ? `Resepsi ${receptionTime} WIB`
-                              : null,
-                          ]
-                              .filter(Boolean)
-                              .join(" • ")
+                          akadTime ? `Akad ${akadTime} WIB` : null,
+                          receptionTime
+                            ? `Resepsi ${receptionTime} WIB`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" • ")
                         : "Belum diatur"}
                     </span>
                   </p>
@@ -631,8 +658,8 @@ export default function Home() {
                       Lokasi:{" "}
                       {venueName || venueAddress
                         ? [venueName, venueAddress]
-                            .filter(Boolean)
-                            .join(" — ")
+                          .filter(Boolean)
+                          .join(" — ")
                         : "Belum diatur"}
                     </span>
                   </p>
@@ -640,376 +667,400 @@ export default function Home() {
               </div>
             </div>
           </section>
-        )}
+        </AnimatedCollapse>
 
         {/* Active Submenu Content */}
-        {activeMenu === "beranda" && (
-          <>
-            {/* Ringkasan utama: Countdown | Progres | Kalender */}
-            <div className="mb-5 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
-              {/* COUNTDOWN */}
-              <CountdownCard totalDays={daysRemaining} />
+        <PageTransition viewKey={activeMenu}>
+          {activeMenu === "beranda" && (
+            <>
+              {/* Ringkasan utama: Countdown | Progres | Kalender */}
+              <div className="mb-5 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
+                {/* COUNTDOWN */}
+                <CountdownCard totalDays={daysRemaining} />
 
-              {/* PROGRES KESELURUHAN */}
-              <section className="flex h-[320px] min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
-                <h2 className="text-base font-bold text-[#0F3D2E]">
-                  Progres Keseluruhan
-                </h2>
-
-                <div className="mt-5 flex flex-col items-center gap-4">
-                  <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-                    <svg
-                      className="h-full w-full -rotate-90"
-                      viewBox="0 0 160 160"
-                      aria-label={`Progres ${progress}%`}
-                    >
-                      <circle
-                        cx="80"
-                        cy="80"
-                        r={circleRadius}
-                        fill="transparent"
-                        stroke="#E8EFE6"
-                        strokeWidth="12"
-                      />
-
-                      <circle
-                        cx="80"
-                        cy="80"
-                        r={circleRadius}
-                        fill="transparent"
-                        stroke="#0F3D2E"
-                        strokeWidth="12"
-                        strokeLinecap="round"
-                        strokeDasharray={circleCircumference}
-                        strokeDashoffset={strokeDashoffset}
-                        className="transition-all duration-500"
-                      />
-                    </svg>
-
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <span className="text-2xl font-bold text-[#0F3D2E]">
-                        {progress}%
-                      </span>
-
-                      <span className="mt-0.5 text-[10px] text-[#556B5C]">
-                        selesai
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="w-full min-w-0">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
-                      <span className="text-[#556B5C]">Tugas selesai</span>
-
-                      <span className="font-semibold text-[#0F3D2E]">
-                        {completedTasks}/{totalTasks}
-                      </span>
-                    </div>
-
-                    <div className="h-2 overflow-hidden rounded-full bg-[#E8EFE6]">
-                      <div
-                        className="h-full rounded-full bg-[#6B8F71] transition-all duration-500"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-
-                    <p className="mt-3 text-xs font-semibold text-[#0F3D2E]">
-                      {remainingTasks === 0
-                        ? "Semua persiapan selesai!"
-                        : `${remainingTasks} tugas tersisa`}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveMenu("aktivitas")}
-                  className="mt-4 pt-2 text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+                {/* PROGRES KESELURUHAN */}
+                <motion.section
+                  initial={hydrated ? { opacity: 0, y: 10 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={MOTION_TRANSITIONS.page}
+                  className="flex h-[320px] min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs"
                 >
-                  Lihat tugas
-                </button>
-              </section>
-
-              {/* KALENDER */}
-              <div className="h-full min-w-0">
-                <CalendarWidget
-                  schedules={schedules}
-                  onOpenFullSchedule={() => setActiveMenu("jadwal")}
-                />
-              </div>
-            </div>
-
-            {/* Progres kolaborasi pasangan */}
-            <section className="mb-5 rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
                   <h2 className="text-base font-bold text-[#0F3D2E]">
-                    Progres Kolaborasi Pasangan
+                    Progres Keseluruhan
                   </h2>
 
-                  <p className="mt-1 text-xs text-[#6B7D70]">
-                    Pembagian dan penyelesaian tugas Adam, Hawa, dan bersama.
-                  </p>
-                </div>
+                  <div className="mt-5 flex flex-col items-center gap-4">
+                    <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
+                      <svg
+                        className="h-full w-full -rotate-90"
+                        viewBox="0 0 160 160"
+                        aria-label={`Progres ${progress}%`}
+                      >
+                        <circle
+                          cx="80"
+                          cy="80"
+                          r={circleRadius}
+                          fill="transparent"
+                          stroke="#E8EFE6"
+                          strokeWidth="12"
+                        />
 
-                <button
-                  type="button"
-                  onClick={() => setActiveMenu("aktivitas")}
-                  className="text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
-                >
-                  Kelola aktivitas
-                </button>
+                        <motion.circle
+                          cx="80"
+                          cy="80"
+                          r={circleRadius}
+                          fill="transparent"
+                          stroke="#0F3D2E"
+                          strokeWidth="12"
+                          strokeLinecap="round"
+                          strokeDasharray={circleCircumference}
+                          initial={
+                            hydrated
+                              ? { strokeDashoffset: circleCircumference }
+                              : false
+                          }
+                          animate={{ strokeDashoffset }}
+                          transition={MOTION_SPRINGS.gentle}
+                        />
+                      </svg>
+
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-2xl font-bold text-[#0F3D2E]">
+                          {progress}%
+                        </span>
+
+                        <span className="mt-0.5 text-[10px] text-[#556B5C]">
+                          selesai
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full min-w-0">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
+                        <span className="text-[#556B5C]">Tugas selesai</span>
+
+                        <span className="font-semibold text-[#0F3D2E]">
+                          {completedTasks}/{totalTasks}
+                        </span>
+                      </div>
+
+                      <div className="h-2 overflow-hidden rounded-full bg-[#E8EFE6]">
+                        <motion.div
+                          className="h-full rounded-full bg-[#6B8F71]"
+                          initial={hydrated ? { width: "0%" } : false}
+                          animate={{ width: `${progress}%` }}
+                          transition={MOTION_SPRINGS.gentle}
+                        />
+                      </div>
+
+                      <p className="mt-3 text-xs font-semibold text-[#0F3D2E]">
+                        {remainingTasks === 0
+                          ? "Semua persiapan selesai!"
+                          : `${remainingTasks} tugas tersisa`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMenu("aktivitas")}
+                    className="mt-4 pt-2 text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+                  >
+                    Lihat tugas
+                  </button>
+                </motion.section>
+
+                {/* KALENDER */}
+                <div className="h-full min-w-0">
+                  <CalendarWidget
+                    schedules={schedules}
+                    onOpenFullSchedule={() => handleSelectMenu("jadwal")}
+                  />
+                </div>
               </div>
 
-              <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-                {[
-                  {
-                    label: "Tugas Adam",
-                    stats: adamStats,
-                    borderClass: "border-l-[#6B8F71]",
-                    barClass: "bg-[#6B8F71]",
-                    icon: "single" as const,
-                  },
-                  {
-                    label: "Tugas Hawa",
-                    stats: hawaStats,
-                    borderClass: "border-l-[#D4AF37]",
-                    barClass: "bg-[#D4AF37]",
-                    icon: "single" as const,
-                  },
-                  {
-                    label: "Tugas Bersama",
-                    stats: bersamaStats,
-                    borderClass: "border-l-[#0F3D2E]",
-                    barClass: "bg-[#0F3D2E]",
-                    icon: "group" as const,
-                  },
-                ].map((card) => (
-                  <div
-                    key={card.label}
-                    className={`rounded-2xl border border-[#DCE6DA] border-l-4 ${card.borderClass} bg-[#FCFDFB] p-3.5`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-xs font-semibold text-[#0F3D2E]">
-                        {card.icon === "group" ? (
-                          <UsersIcon className="h-4 w-4 text-[#6B8F71]" />
-                        ) : (
-                          <UserIcon className="h-4 w-4 text-[#6B8F71]" />
-                        )}
-                        {card.label}
-                      </span>
+              {/* Progres kolaborasi pasangan */}
+              <section className="mb-5 rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-[#0F3D2E]">
+                      Progres Kolaborasi Pasangan
+                    </h2>
 
-                      <span className="text-sm font-bold text-[#0F3D2E]">
-                        {card.stats.pct}%
-                      </span>
-                    </div>
-
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E8EFE6]">
-                      <div
-                        className={`h-full rounded-full ${card.barClass} transition-all duration-300`}
-                        style={{ width: `${card.stats.pct}%` }}
-                      />
-                    </div>
-
-                    <p className="mt-2 text-[11px] text-[#556B5C]">
-                      {card.stats.doneCount} dari {card.stats.totalCount} tugas
-                      selesai
+                    <p className="mt-1 text-xs text-[#6B7D70]">
+                      Pembagian dan penyelesaian tugas Adam, Hawa, dan bersama.
                     </p>
                   </div>
-                ))}
-              </div>
-            </section>
 
-            <StatsCards
-              completedTasks={completedTasks}
-              totalTasks={totalTasks}
-              daysRemaining={daysRemaining}
-              budgetText={budgetShort}
-              guestCount={totalGuests}
-            />
-          </>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMenu("aktivitas")}
+                    className="text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+                  >
+                    Kelola aktivitas
+                  </button>
+                </div>
 
-        {activeMenu === "aktivitas" && (
-          <AktivitasView
-            categories={taskCategories}
-            tasks={tasks}
-            budgets={budgets}
-            payments={payments}
-            onAddCategory={(name) =>
-              setTaskCategories((prev) =>
-                prev.includes(name) ? prev : [...prev, name]
-              )
-            }
-            onRenameCategory={(oldName, newName) => {
-              setTaskCategories((prev) =>
-                prev.map((c) => (c === oldName ? newName : c))
-              );
+                <motion.div
+                  variants={staggerContainerVariants}
+                  initial={hydrated ? "initial" : false}
+                  animate="animate"
+                  className="grid min-w-0 gap-3 sm:grid-cols-3"
+                >
+                  {[
+                    {
+                      label: "Tugas Adam",
+                      stats: adamStats,
+                      borderClass: "border-l-[#6B8F71]",
+                      barClass: "bg-[#6B8F71]",
+                      icon: "single" as const,
+                    },
+                    {
+                      label: "Tugas Hawa",
+                      stats: hawaStats,
+                      borderClass: "border-l-[#D4AF37]",
+                      barClass: "bg-[#D4AF37]",
+                      icon: "single" as const,
+                    },
+                    {
+                      label: "Tugas Bersama",
+                      stats: bersamaStats,
+                      borderClass: "border-l-[#0F3D2E]",
+                      barClass: "bg-[#0F3D2E]",
+                      icon: "group" as const,
+                    },
+                  ].map((card) => (
+                    <motion.div
+                      key={card.label}
+                      variants={staggerItemVariants}
+                      whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+                      className={`rounded-2xl border border-[#DCE6DA] border-l-4 ${card.borderClass} bg-[#FCFDFB] p-3.5`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 text-xs font-semibold text-[#0F3D2E]">
+                          {card.icon === "group" ? (
+                            <UsersIcon className="h-4 w-4 text-[#6B8F71]" />
+                          ) : (
+                            <UserIcon className="h-4 w-4 text-[#6B8F71]" />
+                          )}
+                          {card.label}
+                        </span>
 
-              setTasks((prev) =>
-                prev.map((t) =>
-                  t.category === oldName ? { ...t, category: newName } : t
+                        <span className="text-sm font-bold text-[#0F3D2E]">
+                          {card.stats.pct}%
+                        </span>
+                      </div>
+
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E8EFE6]">
+                        <motion.div
+                          className={`h-full rounded-full ${card.barClass}`}
+                          initial={hydrated ? { width: "0%" } : false}
+                          animate={{ width: `${card.stats.pct}%` }}
+                          transition={MOTION_SPRINGS.gentle}
+                        />
+                      </div>
+
+                      <p className="mt-2 text-[11px] text-[#556B5C]">
+                        {card.stats.doneCount} dari {card.stats.totalCount} tugas
+                        selesai
+                      </p>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </section>
+
+              <StatsCards
+                completedTasks={completedTasks}
+                totalTasks={totalTasks}
+                daysRemaining={daysRemaining}
+                budgetText={budgetShort}
+                guestCount={totalGuests}
+              />
+            </>
+          )}
+
+          {activeMenu === "aktivitas" && (
+            <AktivitasView
+              progressReplayKey={progressReplayKey}
+              categories={taskCategories}
+              tasks={tasks}
+              budgets={budgets}
+              payments={payments}
+              onAddCategory={(name) =>
+                setTaskCategories((prev) =>
+                  prev.includes(name) ? prev : [...prev, name]
                 )
-              );
-            }}
-            onDeleteCategory={(name) =>
-              setTaskCategories((prev) => prev.filter((c) => c !== name))
-            }
-            onChangeStatus={handleChangeTaskStatus}
-            onScheduleTask={handleScheduleTask}
-            onLinkBudget={handleLinkTaskBudget}
-            onGoToAnggaran={() => setActiveMenu("anggaran")}
-            onAddTask={(title, category, assignee, dueDate) => {
-              const now = new Date().toISOString();
+              }
+              onRenameCategory={(oldName, newName) => {
+                setTaskCategories((prev) =>
+                  prev.map((c) => (c === oldName ? newName : c))
+                );
 
-              setTasks((prev) => [
-                {
-                  id: `task-${Date.now()}`,
-                  title,
-                  category,
-                  assignee,
-                  status: "Belum Dimulai",
-                  done: false,
-                  dueDate,
-                  createdAt: now,
-                  updatedAt: now,
-                },
-                ...prev,
-              ]);
-            }}
-            onUpdateTask={(id, title, assignee, dueDate) => {
-              const now = new Date().toISOString();
-
-              setTasks((prev) =>
-                prev.map((t) =>
-                  t.id === id
-                    ? { ...t, title, assignee, dueDate, updatedAt: now }
-                    : t
-                )
-              );
-            }}
-            onDeleteTask={(id) =>
-              setTasks((prev) => prev.filter((t) => t.id !== id))
-            }
-          />
-        )}
-
-        {activeMenu === "jadwal" && (
-          <JadwalView
-            coupleName={coupleName}
-            tasks={tasks}
-            schedules={schedules}
-            onChangeStatus={handleChangeTaskStatus}
-            onScheduleTask={handleScheduleTask}
-            onClearSchedule={handleClearTaskSchedule}
-          />
-        )}
-
-        {activeMenu === "anggaran" && (
-          <AnggaranView
-            targetBudget={targetBudget}
-            collectedFund={collectedFund}
-            onUpdateTargetBudget={setTargetBudget}
-            onUpdateCollectedFund={setCollectedFund}
-            budgets={budgets}
-            seserahanItems={seserahan}
-            payments={payments}
-            tasks={tasks}
-            vendors={vendors}
-            vendorCategories={vendorCategories}
-            seserahanCategories={seserahanCategories}
-            taskCategories={taskCategories}
-            onAddBudget={(item) =>
-              setBudgets((prev) => [
-                { id: `bud-${Date.now()}`, ...item },
-                ...prev,
-              ])
-            }
-            onUpdateBudget={(id, updated) =>
-              setBudgets((prev) =>
-                prev.map((b) => (b.id === id ? { id, ...updated } : b))
-              )
-            }
-            onTogglePaid={(id) =>
-              setBudgets((prev) =>
-                prev.map((b) =>
-                  b.id === id ? { ...b, paid: !b.paid } : b
-                )
-              )
-            }
-            onDeleteBudget={(id) => {
-              setBudgets((prev) => prev.filter((b) => b.id !== id));
-
-              if (id.startsWith("bud-ven-")) {
-                const vendorId = id.replace("bud-ven-", "");
-
-                setVendors((prev) =>
-                  prev.map((v) =>
-                    v.id === vendorId ? { ...v, inBudget: false } : v
+                setTasks((prev) =>
+                  prev.map((t) =>
+                    t.category === oldName ? { ...t, category: newName } : t
                   )
                 );
+              }}
+              onDeleteCategory={(name) =>
+                setTaskCategories((prev) => prev.filter((c) => c !== name))
               }
-            }}
-            onAddPayment={(tx) => {
-              const now = new Date().toISOString();
+              onChangeStatus={handleChangeTaskStatus}
+              onScheduleTask={handleScheduleTask}
+              onLinkBudget={handleLinkTaskBudget}
+              onGoToAnggaran={() => handleSelectMenu("anggaran")}
+              onAddTask={(title, category, assignee, dueDate) => {
+                const now = new Date().toISOString();
 
-              setPayments((prev) => [
-                {
-                  id: `pay-${Date.now()}`,
-                  createdAt: now,
-                  updatedAt: now,
-                  ...tx,
-                },
-                ...prev,
-              ]);
-            }}
-            onUpdatePayment={(id, tx) => {
-              const now = new Date().toISOString();
+                setTasks((prev) => [
+                  {
+                    id: `task-${Date.now()}`,
+                    title,
+                    category,
+                    assignee,
+                    status: "Belum Dimulai",
+                    done: false,
+                    dueDate,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                  ...prev,
+                ]);
+              }}
+              onUpdateTask={(id, title, assignee, dueDate) => {
+                const now = new Date().toISOString();
 
-              setPayments((prev) =>
-                prev.map((p) =>
-                  p.id === id ? { ...p, ...tx, updatedAt: now } : p
+                setTasks((prev) =>
+                  prev.map((t) =>
+                    t.id === id
+                      ? { ...t, title, assignee, dueDate, updatedAt: now }
+                      : t
+                  )
+                );
+              }}
+              onDeleteTask={(id) =>
+                setTasks((prev) => prev.filter((t) => t.id !== id))
+              }
+            />
+          )}
+
+          {activeMenu === "jadwal" && (
+            <JadwalView
+              progressReplayKey={progressReplayKey}
+              coupleName={coupleName}
+              tasks={tasks}
+              schedules={schedules}
+              onChangeStatus={handleChangeTaskStatus}
+              onScheduleTask={handleScheduleTask}
+              onClearSchedule={handleClearTaskSchedule}
+            />
+          )}
+
+          {activeMenu === "anggaran" && (
+            <AnggaranView
+              targetBudget={targetBudget}
+              collectedFund={collectedFund}
+              onUpdateTargetBudget={setTargetBudget}
+              onUpdateCollectedFund={setCollectedFund}
+              budgets={budgets}
+              seserahanItems={seserahan}
+              payments={payments}
+              tasks={tasks}
+              vendors={vendors}
+              vendorCategories={vendorCategories}
+              seserahanCategories={seserahanCategories}
+              taskCategories={taskCategories}
+              onAddBudget={(item) =>
+                setBudgets((prev) => [
+                  { id: `bud-${Date.now()}`, ...item },
+                  ...prev,
+                ])
+              }
+              onUpdateBudget={(id, updated) =>
+                setBudgets((prev) =>
+                  prev.map((b) => (b.id === id ? { id, ...updated } : b))
                 )
-              );
-            }}
-            onDeletePayment={(id) =>
-              setPayments((prev) => prev.filter((p) => p.id !== id))
-            }
-            onGoToSeserahan={() => setActiveMenu("seserahan")}
-          />
-        )}
-
-        {activeMenu === "seserahan" && (
-          <SeserahanView
-            categories={seserahanCategories}
-            items={seserahan}
-            payments={payments}
-            onAddCategory={(name) =>
-              setSeserahanCategories((prev) =>
-                prev.includes(name) ? prev : [...prev, name]
-              )
-            }
-            onRenameCategory={(oldName, newName) => {
-              setSeserahanCategories((prev) =>
-                prev.map((c) => (c === oldName ? newName : c))
-              );
-
-              setSeserahan((prev) =>
-                prev.map((item) =>
-                  item.category === oldName
-                    ? { ...item, category: newName }
-                    : item
+              }
+              onTogglePaid={(id) =>
+                setBudgets((prev) =>
+                  prev.map((b) =>
+                    b.id === id ? { ...b, paid: !b.paid } : b
+                  )
                 )
-              );
-            }}
-            onDeleteCategory={(name) =>
-              setSeserahanCategories((prev) => prev.filter((c) => c !== name))
-            }
-            onChangeStatus={(id, status) =>
-              setSeserahan((prev) =>
-                prev.map((s) =>
-                  s.id === id
-                    ? {
+              }
+              onDeleteBudget={(id) => {
+                setBudgets((prev) => prev.filter((b) => b.id !== id));
+
+                if (id.startsWith("bud-ven-")) {
+                  const vendorId = id.replace("bud-ven-", "");
+
+                  setVendors((prev) =>
+                    prev.map((v) =>
+                      v.id === vendorId ? { ...v, inBudget: false } : v
+                    )
+                  );
+                }
+              }}
+              onAddPayment={(tx) => {
+                const now = new Date().toISOString();
+
+                setPayments((prev) => [
+                  {
+                    id: `pay-${Date.now()}`,
+                    createdAt: now,
+                    updatedAt: now,
+                    ...tx,
+                  },
+                  ...prev,
+                ]);
+              }}
+              onUpdatePayment={(id, tx) => {
+                const now = new Date().toISOString();
+
+                setPayments((prev) =>
+                  prev.map((p) =>
+                    p.id === id ? { ...p, ...tx, updatedAt: now } : p
+                  )
+                );
+              }}
+              onDeletePayment={(id) =>
+                setPayments((prev) => prev.filter((p) => p.id !== id))
+              }
+              onGoToSeserahan={() => handleSelectMenu("seserahan")}
+            />
+          )}
+
+          {activeMenu === "seserahan" && (
+            <SeserahanView
+              categories={seserahanCategories}
+              items={seserahan}
+              payments={payments}
+              onAddCategory={(name) =>
+                setSeserahanCategories((prev) =>
+                  prev.includes(name) ? prev : [...prev, name]
+                )
+              }
+              onRenameCategory={(oldName, newName) => {
+                setSeserahanCategories((prev) =>
+                  prev.map((c) => (c === oldName ? newName : c))
+                );
+
+                setSeserahan((prev) =>
+                  prev.map((item) =>
+                    item.category === oldName
+                      ? { ...item, category: newName }
+                      : item
+                  )
+                );
+              }}
+              onDeleteCategory={(name) =>
+                setSeserahanCategories((prev) => prev.filter((c) => c !== name))
+              }
+              onChangeStatus={(id, status) =>
+                setSeserahan((prev) =>
+                  prev.map((s) =>
+                    s.id === id
+                      ? {
                         ...s,
                         status,
                         bought:
@@ -1017,204 +1068,205 @@ export default function Home() {
                           status === "Sudah Dikemas" ||
                           status === "Siap Diserahkan",
                       }
-                    : s
+                      : s
+                  )
                 )
-              )
-            }
-            onAddItem={(item) =>
-              setSeserahan((prev) => [
-                {
-                  id: `ses-${Date.now()}`,
-                  ...item,
-                },
-                ...prev,
-              ])
-            }
-            onUpdateItem={(id, updated) =>
-              setSeserahan((prev) =>
-                prev.map((s) => (s.id === id ? { id, ...updated } : s))
-              )
-            }
-            onDeleteItem={(id) =>
-              setSeserahan((prev) => prev.filter((s) => s.id !== id))
-            }
-          />
-        )}
-
-        {activeMenu === "vendor" && (
-          <VendorView
-            categories={vendorCategories}
-            vendors={vendors}
-            onAddCategory={(name) =>
-              setVendorCategories((prev) =>
-                prev.includes(name) ? prev : [...prev, name]
-              )
-            }
-            onRenameCategory={(oldName, newName) => {
-              setVendorCategories((prev) =>
-                prev.map((c) => (c === oldName ? newName : c))
-              );
-
-              setVendors((prev) =>
-                prev.map((v) =>
-                  v.category === oldName ? { ...v, category: newName } : v
-                )
-              );
-            }}
-            onDeleteCategory={(name) =>
-              setVendorCategories((prev) => prev.filter((c) => c !== name))
-            }
-            onAddVendor={(vendor) => {
-              const newId = `ven-${Date.now()}`;
-
-              setVendors((prev) => [{ id: newId, ...vendor }, ...prev]);
-
-              if (vendor.inBudget) {
-                setBudgets((prev) => [
-                  ...prev,
-                  {
-                    id: `bud-ven-${newId}`,
-                    title: vendor.category,
-                    vendor: vendor.name,
-                    category: vendor.category,
-                    amount: vendor.price,
-                    plan: "Plan A",
-                    paid: false,
-                  },
-                ]);
               }
-            }}
-            onUpdateVendor={(id, updated) => {
-              setVendors((prev) =>
-                prev.map((v) => (v.id === id ? { id, ...updated } : v))
-              );
+              onAddItem={(item) =>
+                setSeserahan((prev) => [
+                  {
+                    id: `ses-${Date.now()}`,
+                    ...item,
+                  },
+                  ...prev,
+                ])
+              }
+              onUpdateItem={(id, updated) =>
+                setSeserahan((prev) =>
+                  prev.map((s) => (s.id === id ? { id, ...updated } : s))
+                )
+              }
+              onDeleteItem={(id) =>
+                setSeserahan((prev) => prev.filter((s) => s.id !== id))
+              }
+            />
+          )}
 
-              const budgetId = `bud-ven-${id}`;
+          {activeMenu === "vendor" && (
+            <VendorView
+              categories={vendorCategories}
+              vendors={vendors}
+              onAddCategory={(name) =>
+                setVendorCategories((prev) =>
+                  prev.includes(name) ? prev : [...prev, name]
+                )
+              }
+              onRenameCategory={(oldName, newName) => {
+                setVendorCategories((prev) =>
+                  prev.map((c) => (c === oldName ? newName : c))
+                );
 
-              if (updated.inBudget) {
-                setBudgets((prev) => {
-                  const exists = prev.some((b) => b.id === budgetId);
+                setVendors((prev) =>
+                  prev.map((v) =>
+                    v.category === oldName ? { ...v, category: newName } : v
+                  )
+                );
+              }}
+              onDeleteCategory={(name) =>
+                setVendorCategories((prev) => prev.filter((c) => c !== name))
+              }
+              onAddVendor={(vendor) => {
+                const newId = `ven-${Date.now()}`;
 
-                  if (exists) {
-                    return prev.map((b) =>
-                      b.id === budgetId
-                        ? {
+                setVendors((prev) => [{ id: newId, ...vendor }, ...prev]);
+
+                if (vendor.inBudget) {
+                  setBudgets((prev) => [
+                    ...prev,
+                    {
+                      id: `bud-ven-${newId}`,
+                      title: vendor.category,
+                      vendor: vendor.name,
+                      category: vendor.category,
+                      amount: vendor.price,
+                      plan: "Plan A",
+                      paid: false,
+                    },
+                  ]);
+                }
+              }}
+              onUpdateVendor={(id, updated) => {
+                setVendors((prev) =>
+                  prev.map((v) => (v.id === id ? { id, ...updated } : v))
+                );
+
+                const budgetId = `bud-ven-${id}`;
+
+                if (updated.inBudget) {
+                  setBudgets((prev) => {
+                    const exists = prev.some((b) => b.id === budgetId);
+
+                    if (exists) {
+                      return prev.map((b) =>
+                        b.id === budgetId
+                          ? {
                             ...b,
                             title: updated.category,
                             vendor: updated.name,
                             category: updated.category,
                             amount: updated.price,
                           }
-                        : b
-                    );
-                  }
+                          : b
+                      );
+                    }
 
-                  return [
-                    ...prev,
-                    {
-                      id: budgetId,
-                      title: updated.category,
-                      vendor: updated.name,
-                      category: updated.category,
-                      amount: updated.price,
-                      plan: "Plan A",
-                      paid: false,
-                    },
-                  ];
-                });
-              } else {
-                setBudgets((prev) =>
-                  prev.filter((b) => b.id !== budgetId)
-                );
-              }
-            }}
-            onChangeStatus={(id, status) =>
-              setVendors((prev) =>
-                prev.map((v) => (v.id === id ? { ...v, status } : v))
-              )
-            }
-            onToggleBudget={handleToggleVendorBudget}
-            onToggleFavorite={(id) =>
-              setVendors((prev) =>
-                prev.map((v) =>
-                  v.id === id ? { ...v, favorite: !v.favorite } : v
+                    return [
+                      ...prev,
+                      {
+                        id: budgetId,
+                        title: updated.category,
+                        vendor: updated.name,
+                        category: updated.category,
+                        amount: updated.price,
+                        plan: "Plan A",
+                        paid: false,
+                      },
+                    ];
+                  });
+                } else {
+                  setBudgets((prev) =>
+                    prev.filter((b) => b.id !== budgetId)
+                  );
+                }
+              }}
+              onChangeStatus={(id, status) =>
+                setVendors((prev) =>
+                  prev.map((v) => (v.id === id ? { ...v, status } : v))
                 )
-              )
-            }
-            onDeleteVendor={(id) => {
-              setVendors((prev) => prev.filter((v) => v.id !== id));
+              }
+              onToggleBudget={handleToggleVendorBudget}
+              onToggleFavorite={(id) =>
+                setVendors((prev) =>
+                  prev.map((v) =>
+                    v.id === id ? { ...v, favorite: !v.favorite } : v
+                  )
+                )
+              }
+              onDeleteVendor={(id) => {
+                setVendors((prev) => prev.filter((v) => v.id !== id));
 
-              setBudgets((prev) =>
-                prev.filter((b) => b.id !== `bud-ven-${id}`)
-              );
-            }}
-          />
-        )}
+                setBudgets((prev) =>
+                  prev.filter((b) => b.id !== `bud-ven-${id}`)
+                );
+              }}
+            />
+          )}
 
-        {activeMenu === "tamu" && (
-          <TamuView
-            guests={guests}
-            onAddGuest={(guest) =>
-              setGuests((prev) => [
-                { id: `gst-${Date.now()}`, ...guest },
-                ...prev,
-              ])
-            }
-            onCycleRsvp={(id) =>
-              setGuests((prev) =>
-                prev.map((g) => {
-                  if (g.id !== id) return g;
+          {activeMenu === "tamu" && (
+            <TamuView
+              guests={guests}
+              onAddGuest={(guest) =>
+                setGuests((prev) => [
+                  { id: `gst-${Date.now()}`, ...guest },
+                  ...prev,
+                ])
+              }
+              onCycleRsvp={(id) =>
+                setGuests((prev) =>
+                  prev.map((g) => {
+                    if (g.id !== id) return g;
 
-                  const next =
-                    g.rsvp === "Menunggu"
-                      ? "Hadir"
-                      : g.rsvp === "Hadir"
-                        ? "Berhalangan"
-                        : "Menunggu";
+                    const next =
+                      g.rsvp === "Menunggu"
+                        ? "Hadir"
+                        : g.rsvp === "Hadir"
+                          ? "Berhalangan"
+                          : "Menunggu";
 
-                  return { ...g, rsvp: next };
-                })
-              )
-            }
-            onDeleteGuest={(id) =>
-              setGuests((prev) => prev.filter((g) => g.id !== id))
-            }
-          />
-        )}
+                    return { ...g, rsvp: next };
+                  })
+                )
+              }
+              onDeleteGuest={(id) =>
+                setGuests((prev) => prev.filter((g) => g.id !== id))
+              }
+            />
+          )}
 
-        {activeMenu === "pengaturan" && (
-          <PengaturanView
-            weddingDate={weddingDate}
-            akadTime={akadTime}
-            receptionTime={receptionTime}
-            venueName={venueName}
-            venueAddress={venueAddress}
-            coupleName={coupleName}
-            targetBudget={targetBudget}
-            collectedFund={collectedFund}
-            onSaveSettings={(
-              name,
-              budget,
-              fund,
-              date,
-              akad,
-              reception,
-              venue,
-              address
-            ) => {
-              setCoupleName(name);
-              setTargetBudget(budget);
-              setCollectedFund(fund);
+          {activeMenu === "pengaturan" && (
+            <PengaturanView
+              weddingDate={weddingDate}
+              akadTime={akadTime}
+              receptionTime={receptionTime}
+              venueName={venueName}
+              venueAddress={venueAddress}
+              coupleName={coupleName}
+              targetBudget={targetBudget}
+              collectedFund={collectedFund}
+              onSaveSettings={(
+                name,
+                budget,
+                fund,
+                date,
+                akad,
+                reception,
+                venue,
+                address
+              ) => {
+                setCoupleName(name);
+                setTargetBudget(budget);
+                setCollectedFund(fund);
 
-              setWeddingDate(date);
-              setAkadTime(akad);
-              setReceptionTime(reception);
-              setVenueName(venue);
-              setVenueAddress(address);
-            }}
-            onResetDemo={handleResetDemo}
-          />
-        )}
+                setWeddingDate(date);
+                setAkadTime(akad);
+                setReceptionTime(reception);
+                setVenueName(venue);
+                setVenueAddress(address);
+              }}
+              onResetDemo={handleResetDemo}
+            />
+          )}
+        </PageTransition>
 
         {/* Footer */}
         <footer className="mt-9 px-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-xs text-[#6B8F71]">

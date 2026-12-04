@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import {
   BudgetItem,
@@ -23,6 +23,22 @@ import {
   PackageCheckIcon,
   TrashIcon,
 } from "../IosIcons";
+import {
+  AnimatedCollapse,
+  AnimatedPercentage,
+  AnimatedProgressBar,
+  AnimatePresence,
+  MOTION_SPRINGS,
+  MOTION_TRANSITIONS,
+  collapseVariants,
+  fadeVariants,
+  listItemVariants,
+  modalPanelVariants,
+  motion,
+  pageVariants,
+  staggerContainerVariants,
+  staggerItemVariants,
+} from "../motion";
 import SeserahanDetailForm from "./SeserahanDetailForm";
 
 const PAYMENT_METHODS: PaymentMethod[] = [
@@ -175,6 +191,52 @@ const [txSourceType, setTxSourceType] =
   const [autoFilledTitle, setAutoFilledTitle] = useState(false);
   const [autoFilledAmount, setAutoFilledAmount] = useState(false);
   const [txError, setTxError] = useState<string | null>(null);
+  const txCalendarContainerRef = useRef<HTMLDivElement>(null);
+  const txCalendarTriggerRef = useRef<HTMLButtonElement>(null);
+  const txCalendarDialogRef = useRef<HTMLDivElement>(null);
+
+  const closeTxCalendar = (restoreFocus = false) => {
+    setShowTxCalendar(false);
+    if (restoreFocus) {
+      window.requestAnimationFrame(() => {
+        txCalendarTriggerRef.current?.focus();
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!showTxCalendar) return;
+
+    const frameId = window.requestAnimationFrame(() => {
+      txCalendarDialogRef.current?.focus({ preventScroll: true });
+    });
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setShowTxCalendar(false);
+        window.requestAnimationFrame(() => {
+          txCalendarTriggerRef.current?.focus();
+        });
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const container = txCalendarContainerRef.current;
+      if (container && !container.contains(event.target as Node)) {
+        setShowTxCalendar(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [showTxCalendar]);
 
   // Automatic Seserahan Budget Rollup
   const seserahanTotalBudget = seserahanItems.reduce(
@@ -494,440 +556,655 @@ const startEditTx = (tx: PaymentTransaction) => {
             { id: "dana", label: "DANA NIKAH" },
             { id: "pembayaran", label: "PEMBAYARAN" },
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setSubTab(tab.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold tracking-wide transition ${
-              subTab === tab.id
-                ? "bg-[#0F3D2E] text-white"
-                : "text-[#556B5C] hover:bg-[#E8EFE6]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ).map((tab) => {
+          const isActive = subTab === tab.id;
+          return (
+            <motion.button
+              key={tab.id}
+              type="button"
+              onClick={() => setSubTab(tab.id)}
+              whileTap={{ scale: 0.97 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={`relative rounded-xl px-4 py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isActive ? "text-white" : "text-[#556B5C] hover:bg-[#E8EFE6]"
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="anggaran-subtab-pill"
+                  transition={MOTION_SPRINGS.snappy}
+                  className="absolute inset-0 rounded-xl bg-[#0F3D2E]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </motion.button>
+          );
+        })}
       </div>
 
-      {subTab === "budgeting" && (
-        <>
-          {/* Top 2 Summary Cards */}
-          <div className="grid gap-5 lg:grid-cols-2">
-            {/* Target Budget Card */}
-            <div className="rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#184F3C] to-[#0F3D2E] p-6 text-white shadow-sm">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-semibold tracking-wider text-[#E8EFE6]/85 uppercase">
-                  Target Budget
+      <AnimatePresence mode="wait" initial={false}>
+        {subTab === "budgeting" && (
+          <motion.div
+            key="tab-budgeting"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-6"
+          >
+            {/* Top 2 Summary Cards */}
+            <div className="grid gap-5 lg:grid-cols-2">
+              {/* Target Budget Card */}
+              <motion.div
+                whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+                className="rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#184F3C] to-[#0F3D2E] p-6 text-white shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#E8EFE6]/85 uppercase">
+                    Target Budget
+                  </p>
+                  <motion.button
+                    type="button"
+                    onClick={() => {
+                      setTargetInput(String(targetBudget));
+                      setEditingTarget((p) => !p);
+                    }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={MOTION_TRANSITIONS.micro}
+                    className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold hover:bg-white/25"
+                  >
+                    Atur Target ✎
+                  </motion.button>
+                </div>
+
+                <AnimatePresence mode="wait" initial={false}>
+                  {editingTarget ? (
+                    <motion.form
+                      key="target-form"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={MOTION_TRANSITIONS.listItem}
+                      onSubmit={handleSaveTarget}
+                      className="mt-3 flex gap-2"
+                    >
+                      <input
+                        type="number"
+                        value={targetInput}
+                        onChange={(e) => setTargetInput(e.target.value)}
+                        className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm text-white placeholder-white/60 outline-none"
+                      />
+                      <motion.button
+                        type="submit"
+                        whileTap={{ scale: 0.96 }}
+                        transition={MOTION_TRANSITIONS.micro}
+                        className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0F3D2E]"
+                      >
+                        Simpan
+                      </motion.button>
+                    </motion.form>
+                  ) : (
+                    <motion.p
+                      key="target-display"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={MOTION_TRANSITIONS.listItem}
+                      className="mt-3 text-3xl font-bold"
+                    >
+                      {formatRupiah(targetBudget)}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+
+                <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
+                  <motion.div
+                    className="h-full rounded-full bg-white"
+                    initial={false}
+                    animate={{ width: `${usedPct}%` }}
+                    transition={MOTION_SPRINGS.gentle}
+                  />
+                </div>
+                <div className="mt-2 flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#E8EFE6]/90">
+                  <span>{usedPct}% DIALOKASIKAN</span>
+                  <span>
+                    Realisasi: {formatRupiah(totalRealisasi)} (Sisa{" "}
+                    {formatRupiah(Math.max(0, remainingAfterRealisasi))})
+                  </span>
+                </div>
+              </motion.div>
+
+              {/* Estimasi Biaya Card */}
+              <motion.div
+                whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+                className="flex flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
+                    Estimasi Biaya ({activePlan})
+                  </p>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      remainingTarget >= 0
+                        ? "bg-[#E8EFE6] text-[#0F3D2E]"
+                        : "bg-[#E8EFE6] text-[#0F3D2E]"
+                    }`}
+                  >
+                    {remainingTarget >= 0
+                      ? `Sisa ${formatRupiah(remainingTarget)}`
+                      : `Over ${formatRupiah(Math.abs(remainingTarget))}`}
+                  </span>
+                </div>
+
+                <p className="mt-3 text-3xl font-bold text-[#0F3D2E]">
+                  {formatRupiah(planTotal)}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTargetInput(String(targetBudget));
-                    setEditingTarget((p) => !p);
-                  }}
-                  className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold hover:bg-white/25"
-                >
-                  Atur Target ✎
-                </button>
+
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EFE6] pt-3 text-xs">
+                  <span className="text-[#6B8F71]">
+                    Termasuk Rekap Seserahan:{" "}
+                    <strong className="text-[#0F3D2E]">
+                      {activePlan === "Plan A"
+                        ? formatRupiah(seserahanTotalBudget)
+                        : formatRupiah(0)}
+                    </strong>
+                  </span>
+                  <span className="rounded-full bg-[#E8EFE6] px-2.5 py-1 font-semibold text-[#0F3D2E]">
+                    {remainingTarget >= 0 ? "Surplus Aman" : "Perlu Penyesuaian"}
+                  </span>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Plan Tabs & Search */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex gap-2">
+                {(["Plan A", "Plan B"] as const).map((plan) => {
+                  const isPlanActive = activePlan === plan;
+                  return (
+                    <motion.button
+                      key={plan}
+                      type="button"
+                      onClick={() => setActivePlan(plan)}
+                      whileTap={{ scale: 0.97 }}
+                      transition={MOTION_TRANSITIONS.micro}
+                      className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                        isPlanActive
+                          ? "text-white"
+                          : "border border-[#DCE6DA] bg-white text-[#556B5C] hover:bg-[#E8EFE6]"
+                      }`}
+                    >
+                      {isPlanActive && (
+                        <motion.span
+                          layoutId="anggaran-plan-pill"
+                          transition={MOTION_SPRINGS.snappy}
+                          className="absolute inset-0 rounded-xl bg-[#0F3D2E]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {plan === "Plan B" ? "Plan B (Grand Ballroom)" : "Plan A"}
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </div>
 
-              {editingTarget ? (
-                <form onSubmit={handleSaveTarget} className="mt-3 flex gap-2">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari kebutuhan..."
+                className="w-full rounded-xl border border-[#DCE6DA] bg-white px-4 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:w-64"
+              />
+            </div>
+
+            {/* Budget Table */}
+            <div className="overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#DCE6DA] bg-[#FAF9F6] text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
+                    <tr>
+                      <th className="px-6 py-3.5">Kebutuhan</th>
+                      <th className="px-6 py-3.5">Vendor / Sumber</th>
+                      <th className="px-6 py-3.5 text-right">Budget</th>
+                      <th className="px-6 py-3.5 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E8EFE6]">
+                    <AnimatePresence initial={false}>
+                      {/* Single Automatic Rollup Row for Seserahan */}
+                      {showSeserahanRow && (
+                        <motion.tr
+                          key="seserahan-rollup"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="bg-[#FAF9F6]/70 hover:bg-[#E8EFE6]/40"
+                        >
+                          <td className="px-6 font-semibold text-[#0F3D2E]">
+                            <motion.div
+                              variants={collapseVariants}
+                              className="overflow-hidden"
+                            >
+                              <div className="flex items-center gap-2 py-3.5">
+                                <span>Seserahan</span>
+                                <span className="rounded-full bg-[#E8EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
+                                  Otomatis
+                                </span>
+                              </div>
+                            </motion.div>
+                          </td>
+                          <td className="px-6 text-xs text-[#556B5C]">
+                            <motion.div
+                              variants={collapseVariants}
+                              className="overflow-hidden"
+                            >
+                              <div className="py-3.5">
+                                Rekap {seserahanItems.length} barang seserahan
+                                (Realisasi: {formatRupiah(seserahanRealisasi)})
+                              </div>
+                            </motion.div>
+                          </td>
+                          <td className="px-6 text-right font-semibold text-[#0F3D2E]">
+                            <motion.div
+                              variants={collapseVariants}
+                              className="overflow-hidden"
+                            >
+                              <div className="py-3.5">
+                                {formatRupiah(seserahanTotalBudget)}
+                              </div>
+                            </motion.div>
+                          </td>
+                          <td className="px-6 text-right">
+                            <motion.div
+                              variants={collapseVariants}
+                              className="overflow-hidden"
+                            >
+                              <div className="py-3.5">
+                                <motion.button
+                                  type="button"
+                                  onClick={onGoToSeserahan}
+                                  whileTap={{ scale: 0.96 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  className="text-xs font-semibold text-[#0F3D2E] underline hover:text-[#184F3C]"
+                                >
+                                  Kelola →
+                                </motion.button>
+                              </div>
+                            </motion.div>
+                          </td>
+                        </motion.tr>
+                      )}
+
+                      {planItems.map((item) => {
+                        const linkedTasks = tasks.filter(
+                          (t) => t.budgetItemId === item.id
+                        );
+
+                        if (editingBudgetId === item.id) {
+                          return (
+                            <motion.tr
+                              key={item.id}
+                              variants={fadeVariants}
+                              initial="initial"
+                              animate="animate"
+                              exit="exit"
+                              className="bg-[#FAF9F6]"
+                            >
+                              <td className="px-4">
+                                <motion.div
+                                  variants={collapseVariants}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="py-3">
+                                    <input
+                                      type="text"
+                                      autoFocus
+                                      value={editBudgetTitle}
+                                      onChange={(e) =>
+                                        setEditBudgetTitle(e.target.value)
+                                      }
+                                      className="w-full rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+                                    />
+                                  </div>
+                                </motion.div>
+                              </td>
+                              <td className="px-4">
+                                <motion.div
+                                  variants={collapseVariants}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="py-3">
+                                    <input
+                                      type="text"
+                                      value={editBudgetVendor}
+                                      onChange={(e) =>
+                                        setEditBudgetVendor(e.target.value)
+                                      }
+                                      className="w-full rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+                                    />
+                                  </div>
+                                </motion.div>
+                              </td>
+                              <td className="px-4 text-right">
+                                <motion.div
+                                  variants={collapseVariants}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="py-3">
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      value={editBudgetAmount}
+                                      onChange={(e) =>
+                                        setEditBudgetAmount(e.target.value)
+                                      }
+                                      className="w-32 rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-right text-xs font-semibold text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+                                    />
+                                  </div>
+                                </motion.div>
+                              </td>
+                              <td className="px-4 text-right">
+                                <motion.div
+                                  variants={collapseVariants}
+                                  className="overflow-hidden"
+                                >
+                                  <div className="inline-flex items-center gap-1.5 py-3">
+                                    <motion.button
+                                      type="button"
+                                      whileTap={{ scale: 0.94 }}
+                                      transition={MOTION_TRANSITIONS.micro}
+                                      onClick={() => {
+                                        const num = Number(editBudgetAmount);
+                                        if (!editBudgetTitle.trim() || num <= 0)
+                                          return;
+                                        onUpdateBudget(item.id, {
+                                          title: editBudgetTitle.trim(),
+                                          vendor: editBudgetVendor.trim() || "-",
+                                          category: item.category,
+                                          amount: num,
+                                          plan: item.plan,
+                                          paid: item.paid,
+                                        });
+                                        setEditingBudgetId(null);
+                                      }}
+                                      className="rounded-lg bg-[#0F3D2E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#184F3C]"
+                                    >
+                                      ✓
+                                    </motion.button>
+                                    <motion.button
+                                      type="button"
+                                      whileTap={{ scale: 0.94 }}
+                                      transition={MOTION_TRANSITIONS.micro}
+                                      onClick={() => setEditingBudgetId(null)}
+                                      className="rounded-lg border border-[#DCE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#556B5C]"
+                                    >
+                                      ✕
+                                    </motion.button>
+                                  </div>
+                                </motion.div>
+                              </td>
+                            </motion.tr>
+                          );
+                        }
+
+                        return (
+                          <motion.tr
+                            key={item.id}
+                            variants={fadeVariants}
+                            initial="initial"
+                            animate="animate"
+                            exit="exit"
+                            className="hover:bg-[#FAF9F6]"
+                          >
+                            <td className="px-6 align-top">
+                              <motion.div
+                                variants={collapseVariants}
+                                className="overflow-hidden"
+                              >
+                                <div className="py-3.5">
+                                  <p className="font-medium text-[#0F3D2E]">
+                                    {item.title}
+                                  </p>
+                                  {linkedTasks.length > 0 && (
+                                    <div className="mt-1.5 space-y-1">
+                                      <span className="inline-block rounded-full bg-[#E8EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
+                                        {linkedTasks.length} aktivitas terkait
+                                      </span>
+                                      <ul className="space-y-0.5 pl-1 text-[11px] text-[#556B5C]">
+                                        {linkedTasks.map((lt) => (
+                                          <li
+                                            key={lt.id}
+                                            className={
+                                              lt.status === "Selesai"
+                                                ? "text-[#6B8F71] line-through"
+                                                : ""
+                                            }
+                                          >
+                                            • {lt.title}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  )}
+                                </div>
+                              </motion.div>
+                            </td>
+                            <td className="px-6 align-top text-[#556B5C]">
+                              <motion.div
+                                variants={collapseVariants}
+                                className="overflow-hidden"
+                              >
+                                <div className="py-3.5">{item.vendor}</div>
+                              </motion.div>
+                            </td>
+                            <td className="px-6 text-right align-top font-semibold text-[#0F3D2E]">
+                              <motion.div
+                                variants={collapseVariants}
+                                className="overflow-hidden"
+                              >
+                                <div className="py-3.5">
+                                  {formatRupiah(item.amount)}
+                                </div>
+                              </motion.div>
+                            </td>
+                            <td className="px-6 text-right align-top">
+                              <motion.div
+                                variants={collapseVariants}
+                                className="overflow-hidden"
+                              >
+                                <div className="inline-flex items-center gap-1 py-3.5">
+                                  <motion.button
+                                    type="button"
+                                    whileTap={{ scale: 0.95 }}
+                                    transition={MOTION_TRANSITIONS.micro}
+                                    onClick={() => {
+                                      setEditingBudgetId(item.id);
+                                      setEditBudgetTitle(item.title);
+                                      setEditBudgetVendor(item.vendor);
+                                      setEditBudgetAmount(String(item.amount));
+                                    }}
+                                    aria-label="Ubah kebutuhan anggaran"
+                                    title="Ubah"
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+                                  >
+                                    <EditIcon className="h-3.5 w-3.5" />
+                                    <span>Ubah</span>
+                                  </motion.button>
+                                  <motion.button
+                                    type="button"
+                                    whileTap={{ scale: 0.95 }}
+                                    transition={MOTION_TRANSITIONS.micro}
+                                    onClick={() => onDeleteBudget(item.id)}
+                                    aria-label="Hapus kebutuhan anggaran"
+                                    title="Hapus"
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#6B8F71] transition hover:bg-red-50 hover:text-red-600"
+                                  >
+                                    <TrashIcon className="h-3.5 w-3.5" />
+                                    <span>Hapus</span>
+                                  </motion.button>
+                                </div>
+                              </motion.div>
+                            </td>
+                          </motion.tr>
+                        );
+                      })}
+                      {planItems.length === 0 && !showSeserahanRow && (
+                        <motion.tr
+                          key="budget-empty"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                        >
+                          <td
+                            colSpan={4}
+                            className="px-6 text-center text-xs text-[#6B8F71]"
+                          >
+                            <motion.div
+                              variants={collapseVariants}
+                              className="overflow-hidden"
+                            >
+                              <div className="py-8">
+                                Belum ada pos pengeluaran di {activePlan}.
+                              </div>
+                            </motion.div>
+                          </td>
+                        </motion.tr>
+                      )}
+                    </AnimatePresence>
+                  </tbody>
+                  <tfoot className="border-t border-[#DCE6DA] bg-[#E8EFE6]/60 text-sm font-semibold">
+                    <tr>
+                      <td className="px-6 py-3.5 text-[#0F3D2E]">
+                        TOTAL BUDGET
+                      </td>
+                      <td className="px-6 py-3.5 text-xs font-normal text-[#6B8F71]">
+                        {planItems.length + (showSeserahanRow ? 1 : 0)} pos
+                      </td>
+                      <td className="px-6 py-3.5 text-right text-[#0F3D2E]">
+                        {formatRupiah(planTotal)}
+                      </td>
+                      <td />
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <AnimatedCollapse isOpen={showAdd}>
+                <form
+                  onSubmit={handleAddSubmit}
+                  className="grid gap-3 border-t border-[#DCE6DA] bg-[#FAF9F6] p-4 sm:grid-cols-12"
+                >
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Kebutuhan (cth: Dokumentasi)"
+                    className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-4"
+                  />
+                  <input
+                    type="text"
+                    value={vendor}
+                    onChange={(e) => setVendor(e.target.value)}
+                    placeholder="Nama vendor"
+                    className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-4"
+                  />
                   <input
                     type="number"
-                    value={targetInput}
-                    onChange={(e) => setTargetInput(e.target.value)}
-                    className="w-full rounded-xl bg-white/15 px-3 py-2 text-sm text-white placeholder-white/60 outline-none"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="Nominal (Rp)"
+                    className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-2"
                   />
-                  <button
+                  <motion.button
                     type="submit"
-                    className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#0F3D2E]"
+                    whileTap={{ scale: 0.97 }}
+                    transition={MOTION_TRANSITIONS.micro}
+                    className="rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white hover:bg-[#184F3C] sm:col-span-2"
                   >
                     Simpan
-                  </button>
+                  </motion.button>
                 </form>
-              ) : (
-                <p className="mt-3 text-3xl font-bold">
-                  {formatRupiah(targetBudget)}
-                </p>
-              )}
+              </AnimatedCollapse>
 
-              <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/20">
-                <div
-                  className="h-full rounded-full bg-white transition-all"
-                  style={{ width: `${usedPct}%` }}
-                />
-              </div>
-              <div className="mt-2 flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#E8EFE6]/90">
-                <span>{usedPct}% DIALOKASIKAN</span>
-                <span>
-                  Realisasi: {formatRupiah(totalRealisasi)} (Sisa{" "}
-                  {formatRupiah(Math.max(0, remainingAfterRealisasi))})
-                </span>
-              </div>
-            </div>
-
-            {/* Estimasi Biaya Card */}
-            <div className="flex flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
-                  Estimasi Biaya ({activePlan})
-                </p>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                    remainingTarget >= 0
-                      ? "bg-[#E8EFE6] text-[#0F3D2E]"
-                      : "bg-[#E8EFE6] text-[#0F3D2E]"
-                  }`}
-                >
-                  {remainingTarget >= 0
-                    ? `Sisa ${formatRupiah(remainingTarget)}`
-                    : `Over ${formatRupiah(Math.abs(remainingTarget))}`}
-                </span>
-              </div>
-
-              <p className="mt-3 text-3xl font-bold text-[#0F3D2E]">
-                {formatRupiah(planTotal)}
-              </p>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8EFE6] pt-3 text-xs">
-                <span className="text-[#6B8F71]">
-                  Termasuk Rekap Seserahan:{" "}
-                  <strong className="text-[#0F3D2E]">
-                    {activePlan === "Plan A"
-                      ? formatRupiah(seserahanTotalBudget)
-                      : formatRupiah(0)}
-                  </strong>
-                </span>
-                <span className="rounded-full bg-[#E8EFE6] px-2.5 py-1 font-semibold text-[#0F3D2E]">
-                  {remainingTarget >= 0 ? "Surplus Aman" : "Perlu Penyesuaian"}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Plan Tabs & Search */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2">
-              {(["Plan A", "Plan B"] as const).map((plan) => (
-                <button
-                  key={plan}
-                  type="button"
-                  onClick={() => setActivePlan(plan)}
-                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                    activePlan === plan
-                      ? "bg-[#0F3D2E] text-white"
-                      : "border border-[#DCE6DA] bg-white text-[#556B5C] hover:bg-[#E8EFE6]"
-                  }`}
-                >
-                  {plan === "Plan B" ? "Plan B (Grand Ballroom)" : "Plan A"}
-                </button>
-              ))}
-            </div>
-
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kebutuhan..."
-              className="w-full rounded-xl border border-[#DCE6DA] bg-white px-4 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:w-64"
-            />
-          </div>
-
-          {/* Budget Table */}
-          <div className="overflow-hidden rounded-3xl border border-[#DCE6DA] bg-white shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#DCE6DA] bg-[#FAF9F6] text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
-                  <tr>
-                    <th className="px-6 py-3.5">Kebutuhan</th>
-                    <th className="px-6 py-3.5">Vendor / Sumber</th>
-                    <th className="px-6 py-3.5 text-right">Budget</th>
-                    <th className="px-6 py-3.5 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E8EFE6]">
-                  {/* Single Automatic Rollup Row for Seserahan */}
-                  {showSeserahanRow && (
-                    <tr className="bg-[#FAF9F6]/70 hover:bg-[#E8EFE6]/40">
-                      <td className="px-6 py-3.5 font-semibold text-[#0F3D2E]">
-                        <div className="flex items-center gap-2">
-                          <span>Seserahan</span>
-                          <span className="rounded-full bg-[#E8EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
-                            Otomatis
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-3.5 text-xs text-[#556B5C]">
-                        Rekap {seserahanItems.length} barang seserahan
-                        (Realisasi: {formatRupiah(seserahanRealisasi)})
-                      </td>
-                      <td className="px-6 py-3.5 text-right font-semibold text-[#0F3D2E]">
-                        {formatRupiah(seserahanTotalBudget)}
-                      </td>
-                      <td className="px-6 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={onGoToSeserahan}
-                          className="text-xs font-semibold text-[#0F3D2E] underline hover:text-[#184F3C]"
-                        >
-                          Kelola →
-                        </button>
-                      </td>
-                    </tr>
-                  )}
-
-                  {planItems.map((item) => {
-                    const linkedTasks = tasks.filter(
-                      (t) => t.budgetItemId === item.id
-                    );
-
-                    if (editingBudgetId === item.id) {
-                      return (
-                        <tr key={item.id} className="bg-[#FAF9F6]">
-                          <td className="px-4 py-3">
-                            <input
-                              type="text"
-                              autoFocus
-                              value={editBudgetTitle}
-                              onChange={(e) =>
-                                setEditBudgetTitle(e.target.value)
-                              }
-                              className="w-full rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                            />
-                          </td>
-                          <td className="px-4 py-3">
-                            <input
-                              type="text"
-                              value={editBudgetVendor}
-                              onChange={(e) =>
-                                setEditBudgetVendor(e.target.value)
-                              }
-                              className="w-full rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <input
-                              type="number"
-                              min={0}
-                              value={editBudgetAmount}
-                              onChange={(e) =>
-                                setEditBudgetAmount(e.target.value)
-                              }
-                              className="w-32 rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-right text-xs font-semibold text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                            />
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const num = Number(editBudgetAmount);
-                                  if (!editBudgetTitle.trim() || num <= 0)
-                                    return;
-                                  onUpdateBudget(item.id, {
-                                    title: editBudgetTitle.trim(),
-                                    vendor: editBudgetVendor.trim() || "-",
-                                    category: item.category,
-                                    amount: num,
-                                    plan: item.plan,
-                                    paid: item.paid,
-                                  });
-                                  setEditingBudgetId(null);
-                                }}
-                                className="rounded-lg bg-[#0F3D2E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#184F3C]"
-                              >
-                                ✓
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingBudgetId(null)}
-                                className="rounded-lg border border-[#DCE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#556B5C]"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    }
-
-                    return (
-                      <tr key={item.id} className="hover:bg-[#FAF9F6]">
-                        <td className="px-6 py-3.5 align-top">
-                          <p className="font-medium text-[#0F3D2E]">
-                            {item.title}
-                          </p>
-                          {linkedTasks.length > 0 && (
-                            <div className="mt-1.5 space-y-1">
-                              <span className="inline-block rounded-full bg-[#E8EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
-                                {linkedTasks.length} aktivitas terkait
-                              </span>
-                              <ul className="space-y-0.5 pl-1 text-[11px] text-[#556B5C]">
-                                {linkedTasks.map((lt) => (
-                                  <li
-                                    key={lt.id}
-                                    className={
-                                      lt.status === "Selesai"
-                                        ? "text-[#6B8F71] line-through"
-                                        : ""
-                                    }
-                                  >
-                                    • {lt.title}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-6 py-3.5 align-top text-[#556B5C]">
-                          {item.vendor}
-                        </td>
-                        <td className="px-6 py-3.5 text-right align-top font-semibold text-[#0F3D2E]">
-                          {formatRupiah(item.amount)}
-                        </td>
-                        <td className="px-6 py-3.5 text-right align-top">
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingBudgetId(item.id);
-                                setEditBudgetTitle(item.title);
-                                setEditBudgetVendor(item.vendor);
-                                setEditBudgetAmount(String(item.amount));
-                              }}
-                              aria-label="Ubah kebutuhan anggaran"
-                              title="Ubah"
-                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-                            >
-                              <EditIcon className="h-3.5 w-3.5" />
-                              <span>Ubah</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteBudget(item.id)}
-                              aria-label="Hapus kebutuhan anggaran"
-                              title="Hapus"
-                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#6B8F71] transition hover:bg-red-50 hover:text-red-600"
-                            >
-                              <TrashIcon className="h-3.5 w-3.5" />
-                              <span>Hapus</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {planItems.length === 0 && !showSeserahanRow && (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="px-6 py-8 text-center text-xs text-[#6B8F71]"
-                      >
-                        Belum ada pos pengeluaran di {activePlan}.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-                <tfoot className="border-t border-[#DCE6DA] bg-[#E8EFE6]/60 text-sm font-semibold">
-                  <tr>
-                    <td className="px-6 py-3.5 text-[#0F3D2E]">TOTAL BUDGET</td>
-                    <td className="px-6 py-3.5 text-xs font-normal text-[#6B8F71]">
-                      {planItems.length + (showSeserahanRow ? 1 : 0)} pos
-                    </td>
-                    <td className="px-6 py-3.5 text-right text-[#0F3D2E]">
-                      {formatRupiah(planTotal)}
-                    </td>
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            {showAdd && (
-              <form
-                onSubmit={handleAddSubmit}
-                className="grid gap-3 border-t border-[#DCE6DA] bg-[#FAF9F6] p-4 sm:grid-cols-12"
+              <motion.button
+                type="button"
+                onClick={() => setShowAdd((p) => !p)}
+                whileTap={{ scale: 0.99 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className="w-full border-t border-[#DCE6DA] py-3.5 text-xs font-semibold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
               >
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Kebutuhan (cth: Dokumentasi)"
-                  className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-4"
-                />
-                <input
-                  type="text"
-                  value={vendor}
-                  onChange={(e) => setVendor(e.target.value)}
-                  placeholder="Nama vendor"
-                  className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-4"
-                />
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="Nominal (Rp)"
-                  className="rounded-xl border border-[#DCE6DA] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F3D2E] sm:col-span-2"
-                />
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#0F3D2E] py-2 text-xs font-semibold text-white hover:bg-[#184F3C] sm:col-span-2"
-                >
-                  Simpan
-                </button>
-              </form>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowAdd((p) => !p)}
-              className="w-full border-t border-[#DCE6DA] py-3.5 text-xs font-semibold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
-            >
-              + Tambah Pengeluaran
-            </button>
-          </div>
-        </>
-      )}
+                + Tambah Pengeluaran
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
 
       
 
 
 {subTab === "dana" && (
-  <div className="space-y-6">
+  <motion.div
+    key="tab-dana"
+    variants={pageVariants}
+    initial="initial"
+    animate="animate"
+    exit="exit"
+    className="space-y-6"
+  >
     {/* Ringkasan Dana Nikah */}
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+    <motion.div
+      variants={staggerContainerVariants}
+      initial="initial"
+      animate="animate"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
+    >
       {/* Target Anggaran */}
-      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5">
+      <motion.div
+        variants={staggerItemVariants}
+        whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+        className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5"
+      >
         <p className="min-h-7 text-sm font-semibold leading-tight text-[#556B5C] sm:min-h-0">
           Target Anggaran
         </p>
-       <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
-  {formatRupiah(targetBudget)}
-</p>
-      </div>
+        <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
+          {formatRupiah(targetBudget)}
+        </p>
+      </motion.div>
 
       {/* Dana Terkumpul */}
-      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5">
+      <motion.div
+        variants={staggerItemVariants}
+        whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+        className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5"
+      >
         <p className="min-h-7 text-sm font-semibold leading-tight text-[#556B5C] sm:min-h-0">
           Dana Terkumpul ({fundPct}%)
         </p>
-       <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
-  {formatRupiah(collectedFund)}
-</p>
-      </div>
+        <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
+          {formatRupiah(collectedFund)}
+        </p>
+      </motion.div>
 
       {/* Kekurangan Dana */}
-      <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5">
+      <motion.div
+        variants={staggerItemVariants}
+        whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+        className="flex min-w-0 flex-col justify-center rounded-2xl border border-[#DCE6DA] bg-white p-3 sm:p-5"
+      >
         <p className="min-h-7 text-sm font-semibold leading-tight text-[#556B5C] sm:min-h-0">
           Kekurangan Dana
         </p>
         <p className="mt-2 whitespace-nowrap text-xl font-bold leading-tight text-[#0F3D2E] sm:text-2xl">
-  -{formatRupiah(shortageFund)}
-</p>
-      </div>
-    </div>
+          -{formatRupiah(shortageFund)}
+        </p>
+      </motion.div>
+    </motion.div>
 
     {/* Perbarui Dana Terkumpul */}
     <div className="w-full rounded-3xl border border-[#DCE6DA] bg-white p-5 shadow-sm sm:p-6">
@@ -945,73 +1222,103 @@ const startEditTx = (tx: PaymentTransaction) => {
         className="mt-4 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,385px)_auto]"
       >
         <input
-  type="text"
-  inputMode="numeric"
-  value={
-    fundInput
-      ? `Rp ${Number(fundInput).toLocaleString("id-ID")}`
-      : ""
-  }
-  onChange={(e) => {
-    const value = e.target.value.replace(/\D/g, "");
-    setFundInput(value);
-  }}
-  placeholder="Rp 0"
-  className="h-[46px] w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 text-sm font-medium text-[#0F3D2E] outline-none transition focus:border-[#0F3D2E] focus:ring-2 focus:ring-[#0F3D2E]/10"
-/>
+          type="text"
+          inputMode="numeric"
+          value={
+            fundInput
+              ? `Rp ${Number(fundInput).toLocaleString("id-ID")}`
+              : ""
+          }
+          onChange={(e) => {
+            const value = e.target.value.replace(/\D/g, "");
+            setFundInput(value);
+          }}
+          placeholder="Rp 0"
+          className="h-[46px] w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 text-sm font-medium text-[#0F3D2E] outline-none transition focus:border-[#0F3D2E] focus:ring-2 focus:ring-[#0F3D2E]/10"
+        />
 
-        <button
+        <motion.button
           type="submit"
-          className="h-[46px] w-fit rounded-xl bg-[#0F3D2E] px-5 text-sm font-bold text-white transition hover:bg-[#184F3C] active:scale-[0.98]"
+          whileTap={{ scale: 0.98 }}
+          transition={MOTION_TRANSITIONS.micro}
+          className="h-[46px] w-fit rounded-xl bg-[#0F3D2E] px-5 text-sm font-bold text-white transition hover:bg-[#184F3C]"
         >
           Simpan Dana
-        </button>
+        </motion.button>
       </form>
     </div>
-  </div>
+  </motion.div>
 )}
 
       {subTab === "pembayaran" && (
-        <div className="space-y-6">
+        <motion.div
+          key="tab-pembayaran"
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="space-y-6"
+        >
           
 {/* Summary Cards */}
-<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+<motion.div
+  variants={staggerContainerVariants}
+  initial="initial"
+  animate="animate"
+  className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+>
+  <motion.div
+    variants={staggerItemVariants}
+    whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+    className="rounded-2xl border border-[#DCE6DA] bg-white p-5"
+  >
     <p className="text-xs text-[#556B5C]">
       Total Pengeluaran ({payments.length} transaksi)
     </p>
     <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
       {formatRupiah(totalRealisasi)}
     </p>
-  </div>
+  </motion.div>
 
-  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+  <motion.div
+    variants={staggerItemVariants}
+    whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+    className="rounded-2xl border border-[#DCE6DA] bg-white p-5"
+  >
     <p className="text-xs text-[#556B5C]">
       Total Vendor
     </p>
     <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
       {formatRupiah(vendorRealisasi)}
     </p>
-  </div>
+  </motion.div>
 
-  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+  <motion.div
+    variants={staggerItemVariants}
+    whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+    className="rounded-2xl border border-[#DCE6DA] bg-white p-5"
+  >
     <p className="text-xs text-[#556B5C]">
       Total Seserahan
     </p>
     <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
       {formatRupiah(seserahanRealisasi)}
     </p>
-  </div>
+  </motion.div>
 
-  <div className="rounded-2xl border border-[#DCE6DA] bg-white p-5">
+  <motion.div
+    variants={staggerItemVariants}
+    whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
+    className="rounded-2xl border border-[#DCE6DA] bg-white p-5"
+  >
     <p className="text-xs text-[#556B5C]">
       Total Aktivitas
     </p>
     <p className="mt-2 text-xl font-bold text-[#0F3D2E]">
       {formatRupiah(activityRealisasi)}
     </p>
-  </div>
-</div>
+  </motion.div>
+</motion.div>
 
           {/* Centralized Payment Form */}
           <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
@@ -1024,11 +1331,11 @@ const startEditTx = (tx: PaymentTransaction) => {
               </p>
             </div>
 
-            {txError && (
+            <AnimatedCollapse isOpen={Boolean(txError)}>
               <div className="mb-4 rounded-xl border border-[#D4AF37] bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-[#0F3D2E]">
                 {txError}
               </div>
-            )}
+            </AnimatedCollapse>
 
             <form onSubmit={handleTxSubmit} className="grid gap-4 sm:grid-cols-2">
               {/* Baris 1: Sumber Transaksi & Kategori Terkait */}
@@ -1072,88 +1379,111 @@ const startEditTx = (tx: PaymentTransaction) => {
   </select>
 </div>
               {/* Baris 2: Pilih Data Terkait sesuai Kategori */}
-              {txSourceType === "vendor" && (
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
-                    Pilih Vendor Terkait <span className="text-[#D4AF37]">*</span>
-                  </label>
-                  <select
-                    value={txVendorId}
-                    disabled={!txRelatedCategory}
-                    onChange={(e) => handleSelectVendor(e.target.value)}
-                    className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E] disabled:opacity-60"
+              <AnimatePresence mode="wait" initial={false}>
+                {txSourceType === "vendor" && (
+                  <motion.div
+                    key="src-vendor"
+                    variants={fadeVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="sm:col-span-2"
                   >
-                    <option value="">
-                      {txRelatedCategory
-                        ? "-- Pilih vendor terdaftar --"
-                        : "-- Pilih kategori terlebih dahulu --"}
-                    </option>
-                    {vendors
-                      .filter((v) => v.category === txRelatedCategory)
-                      .map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name} — {formatRupiah(v.price)}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
+                    <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+                      Pilih Vendor Terkait <span className="text-[#D4AF37]">*</span>
+                    </label>
+                    <select
+                      value={txVendorId}
+                      disabled={!txRelatedCategory}
+                      onChange={(e) => handleSelectVendor(e.target.value)}
+                      className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E] disabled:opacity-60"
+                    >
+                      <option value="">
+                        {txRelatedCategory
+                          ? "-- Pilih vendor terdaftar --"
+                          : "-- Pilih kategori terlebih dahulu --"}
+                      </option>
+                      {vendors
+                        .filter((v) => v.category === txRelatedCategory)
+                        .map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name} — {formatRupiah(v.price)}
+                          </option>
+                        ))}
+                    </select>
+                  </motion.div>
+                )}
 
-              {txSourceType === "seserahan" && (
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
-                    Pilih Barang Seserahan{" "}
-                    <span className="text-[#D4AF37]">*</span>
-                  </label>
-                  <select
-                    value={txSeserahanId}
-                    disabled={!txRelatedCategory}
-                    onChange={(e) => handleSelectSeserahan(e.target.value)}
-                    className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E] disabled:opacity-60"
+                {txSourceType === "seserahan" && (
+                  <motion.div
+                    key="src-seserahan"
+                    variants={fadeVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="sm:col-span-2"
                   >
-                    <option value="">
-                      {txRelatedCategory
-                        ? "-- Pilih barang seserahan --"
-                        : "-- Pilih kategori terlebih dahulu --"}
-                    </option>
-                    {seserahanItems
-                      .filter((item) => item.category === txRelatedCategory)
-                      .map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.title} — {formatRupiah(item.estimate)}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
+                    <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+                      Pilih Barang Seserahan{" "}
+                      <span className="text-[#D4AF37]">*</span>
+                    </label>
+                    <select
+                      value={txSeserahanId}
+                      disabled={!txRelatedCategory}
+                      onChange={(e) => handleSelectSeserahan(e.target.value)}
+                      className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E] disabled:opacity-60"
+                    >
+                      <option value="">
+                        {txRelatedCategory
+                          ? "-- Pilih barang seserahan --"
+                          : "-- Pilih kategori terlebih dahulu --"}
+                      </option>
+                      {seserahanItems
+                        .filter((item) => item.category === txRelatedCategory)
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.title} — {formatRupiah(item.estimate)}
+                          </option>
+                        ))}
+                    </select>
+                  </motion.div>
+                )}
 
-              {txSourceType === "activity" && (
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
-                    Pilih Aktivitas Terkait{" "}
-                    <span className="text-[#D4AF37]">*</span>
-                  </label>
-                  <select
-                    value={txActivityId}
-                    disabled={!txRelatedCategory}
-                    onChange={(e) => handleSelectActivity(e.target.value)}
-                    className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E] disabled:opacity-60"
+                {txSourceType === "activity" && (
+                  <motion.div
+                    key="src-activity"
+                    variants={fadeVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="sm:col-span-2"
                   >
-                    <option value="">
-                      {txRelatedCategory
-                        ? "-- Pilih aktivitas --"
-                        : "-- Pilih kategori terlebih dahulu --"}
-                    </option>
-                    {tasks
-                      .filter((t) => t.category === txRelatedCategory)
-                      .map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.title}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
+                    <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+                      Pilih Aktivitas Terkait{" "}
+                      <span className="text-[#D4AF37]">*</span>
+                    </label>
+                    <select
+                      value={txActivityId}
+                      disabled={!txRelatedCategory}
+                      onChange={(e) => handleSelectActivity(e.target.value)}
+                      className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E] disabled:opacity-60"
+                    >
+                      <option value="">
+                        {txRelatedCategory
+                          ? "-- Pilih aktivitas --"
+                          : "-- Pilih kategori terlebih dahulu --"}
+                      </option>
+                      {tasks
+                        .filter((t) => t.category === txRelatedCategory)
+                        .map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.title}
+                          </option>
+                        ))}
+                    </select>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               {/* Baris 3: Nama Pembayaran & Nominal Pembayaran */}
               <div>
@@ -1204,12 +1534,15 @@ const startEditTx = (tx: PaymentTransaction) => {
                 />
               </div>
 
-              <div className="relative">
+              <div ref={txCalendarContainerRef} className="relative">
                 <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
                   Tanggal Pembayaran
                 </label>
-                <button
+                <motion.button
+                  ref={txCalendarTriggerRef}
                   type="button"
+                  whileTap={{ scale: 0.99 }}
+                  transition={MOTION_TRANSITIONS.micro}
                   onClick={() => {
                     const selectedDate = new Date(`${txDate}T00:00:00`);
                     const baseDate = Number.isNaN(selectedDate.getTime())
@@ -1241,195 +1574,220 @@ const startEditTx = (tx: PaymentTransaction) => {
                     className="h-5 w-5 shrink-0 text-[#6B8F71]"
                     strokeWidth={2}
                   />
-                </button>
+                </motion.button>
 
-                {showTxCalendar && (
-                  <div
-                    role="dialog"
-                    aria-label="Pilih tanggal pembayaran"
-                    className="absolute left-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xl"
-                  >
-                    <div className="mb-4 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTxCalendarMonth(
-                            (current) =>
-                              new Date(
-                                current.getFullYear(),
-                                current.getMonth() - 1,
-                                1
-                              )
-                          )
-                        }
-                        aria-label="Bulan sebelumnya"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
-                      >
-                        ‹
-                      </button>
-
-                      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-                        <select
-                          aria-label="Pilih bulan"
-                          value={txCalendarMonth.getMonth()}
-                          onChange={(event) =>
+                <AnimatePresence>
+                  {showTxCalendar && (
+                    <motion.div
+                      ref={txCalendarDialogRef}
+                      role="dialog"
+                      aria-label="Pilih tanggal pembayaran"
+                      tabIndex={-1}
+                      variants={modalPanelVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="absolute left-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xl outline-none"
+                    >
+                      <div className="mb-4 flex items-center justify-between gap-2">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.92 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          onClick={() =>
                             setTxCalendarMonth(
-                              new Date(
-                                txCalendarMonth.getFullYear(),
-                                Number(event.target.value),
-                                1
-                              )
-                            )
-                          }
-                          className="min-w-0 flex-1 rounded-lg border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-2 text-xs font-bold capitalize text-[#0F3D2E] outline-none focus:border-[#6B8F71]"
-                        >
-                          {[
-                            "Januari",
-                            "Februari",
-                            "Maret",
-                            "April",
-                            "Mei",
-                            "Juni",
-                            "Juli",
-                            "Agustus",
-                            "September",
-                            "Oktober",
-                            "November",
-                            "Desember",
-                          ].map((month, index) => (
-                            <option key={month} value={index}>
-                              {month}
-                            </option>
-                          ))}
-                        </select>
-
-                        <select
-                          aria-label="Pilih tahun"
-                          value={txCalendarMonth.getFullYear()}
-                          onChange={(event) =>
-                            setTxCalendarMonth(
-                              new Date(
-                                Number(event.target.value),
-                                txCalendarMonth.getMonth(),
-                                1
-                              )
-                            )
-                          }
-                          className="w-[5.5rem] shrink-0 rounded-lg border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-2 text-xs font-bold text-[#0F3D2E] outline-none focus:border-[#6B8F71]"
-                        >
-                          {Array.from(
-                            { length: 21 },
-                            (_, index) => new Date().getFullYear() - 10 + index
-                          ).map((year) => (
-                            <option key={year} value={year}>
-                              {year}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setTxCalendarMonth(
-                            (current) =>
-                              new Date(
-                                current.getFullYear(),
-                                current.getMonth() + 1,
-                                1
-                              )
-                          )
-                        }
-                        aria-label="Bulan berikutnya"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
-                      >
-                        ›
-                      </button>
-                    </div>
-
-                    <div className="mb-2 grid grid-cols-7 gap-1 text-center">
-                      {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
-                        (day) => (
-                          <span
-                            key={day}
-                            className="py-1 text-[10px] font-semibold text-[#6B8F71]"
-                          >
-                            {day}
-                          </span>
-                        )
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-7 gap-1">
-                      {getPaymentCalendarDays(txCalendarMonth).map((date) => {
-                        const dateValue = toDateInputValue(date);
-                        const isCurrentMonth =
-                          date.getMonth() === txCalendarMonth.getMonth();
-                        const isSelected = dateValue === txDate;
-                        const isToday = dateValue === getTodayDateString();
-
-                        return (
-                          <button
-                            key={dateValue}
-                            type="button"
-                            onClick={() => {
-                              setTxDate(dateValue);
-                              setTxCalendarMonth(
+                              (current) =>
                                 new Date(
-                                  date.getFullYear(),
-                                  date.getMonth(),
+                                  current.getFullYear(),
+                                  current.getMonth() - 1,
                                   1
                                 )
-                              );
-                              setShowTxCalendar(false);
-                            }}
-                            aria-label={date.toLocaleDateString("id-ID", {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            })}
-                            aria-pressed={isSelected}
-                            className={`flex aspect-square items-center justify-center rounded-lg text-xs font-medium transition ${
-                              isSelected
-                                ? "bg-[#0F3D2E] text-white"
-                                : isToday
-                                  ? "border border-[#6B8F71] bg-[#E8EFE6] font-bold text-[#0F3D2E]"
-                                  : isCurrentMonth
-                                    ? "text-[#0F3D2E] hover:bg-[#E8EFE6]"
-                                    : "text-[#B7C4B5] hover:bg-[#FAF9F6]"
-                            }`}
-                          >
-                            {date.getDate()}
-                          </button>
-                        );
-                      })}
-                    </div>
+                            )
+                          }
+                          aria-label="Bulan sebelumnya"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+                        >
+                          ‹
+                        </motion.button>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-[#E8EFE6] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const today = new Date();
-                          setTxDate(getTodayDateString());
-                          setTxCalendarMonth(
-                            new Date(today.getFullYear(), today.getMonth(), 1)
-                          );
-                          setShowTxCalendar(false);
-                        }}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
-                      >
-                        Hari Ini
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowTxCalendar(false)}
-                        className="rounded-lg px-3 py-2 text-xs font-semibold text-[#6B8F71] transition hover:bg-[#FAF9F6]"
-                      >
-                        Tutup
-                      </button>
-                    </div>
-                  </div>
-                )}
+                        <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+                          <select
+                            aria-label="Pilih bulan"
+                            value={txCalendarMonth.getMonth()}
+                            onChange={(event) =>
+                              setTxCalendarMonth(
+                                new Date(
+                                  txCalendarMonth.getFullYear(),
+                                  Number(event.target.value),
+                                  1
+                                )
+                              )
+                            }
+                            className="min-w-0 flex-1 rounded-lg border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-2 text-xs font-bold capitalize text-[#0F3D2E] outline-none focus:border-[#6B8F71]"
+                          >
+                            {[
+                              "Januari",
+                              "Februari",
+                              "Maret",
+                              "April",
+                              "Mei",
+                              "Juni",
+                              "Juli",
+                              "Agustus",
+                              "September",
+                              "Oktober",
+                              "November",
+                              "Desember",
+                            ].map((month, index) => (
+                              <option key={month} value={index}>
+                                {month}
+                              </option>
+                            ))}
+                          </select>
+
+                          <select
+                            aria-label="Pilih tahun"
+                            value={txCalendarMonth.getFullYear()}
+                            onChange={(event) =>
+                              setTxCalendarMonth(
+                                new Date(
+                                  Number(event.target.value),
+                                  txCalendarMonth.getMonth(),
+                                  1
+                                )
+                              )
+                            }
+                            className="w-[5.5rem] shrink-0 rounded-lg border border-[#DCE6DA] bg-[#FAF9F6] px-2 py-2 text-xs font-bold text-[#0F3D2E] outline-none focus:border-[#6B8F71]"
+                          >
+                            {Array.from(
+                              { length: 21 },
+                              (_, index) => new Date().getFullYear() - 10 + index
+                            ).map((year) => (
+                              <option key={year} value={year}>
+                                {year}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.92 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          onClick={() =>
+                            setTxCalendarMonth(
+                              (current) =>
+                                new Date(
+                                  current.getFullYear(),
+                                  current.getMonth() + 1,
+                                  1
+                                )
+                            )
+                          }
+                          aria-label="Bulan berikutnya"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+                        >
+                          ›
+                        </motion.button>
+                      </div>
+
+                      <div className="mb-2 grid grid-cols-7 gap-1 text-center">
+                        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
+                          (day) => (
+                            <span
+                              key={day}
+                              className="py-1 text-[10px] font-semibold text-[#6B8F71]"
+                            >
+                              {day}
+                            </span>
+                          )
+                        )}
+                      </div>
+
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={`${txCalendarMonth.getFullYear()}-${txCalendarMonth.getMonth()}`}
+                          initial={{ opacity: 0, y: 3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -3 }}
+                          transition={MOTION_TRANSITIONS.listItem}
+                          className="grid grid-cols-7 gap-1"
+                        >
+                          {getPaymentCalendarDays(txCalendarMonth).map((date) => {
+                            const dateValue = toDateInputValue(date);
+                            const isCurrentMonth =
+                              date.getMonth() === txCalendarMonth.getMonth();
+                            const isSelected = dateValue === txDate;
+                            const isToday = dateValue === getTodayDateString();
+
+                            return (
+                              <button
+                                key={dateValue}
+                                type="button"
+                                onClick={() => {
+                                  setTxDate(dateValue);
+                                  setTxCalendarMonth(
+                                    new Date(
+                                      date.getFullYear(),
+                                      date.getMonth(),
+                                      1
+                                    )
+                                  );
+                                  closeTxCalendar(true);
+                                }}
+                                aria-label={date.toLocaleDateString("id-ID", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric",
+                                })}
+                                aria-pressed={isSelected}
+                                className={`flex aspect-square items-center justify-center rounded-lg text-xs font-medium transition ${
+                                  isSelected
+                                    ? "bg-[#0F3D2E] text-white"
+                                    : isToday
+                                      ? "border border-[#6B8F71] bg-[#E8EFE6] font-bold text-[#0F3D2E]"
+                                      : isCurrentMonth
+                                        ? "text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                                        : "text-[#B7C4B5] hover:bg-[#FAF9F6]"
+                                }`}
+                              >
+                                {date.getDate()}
+                              </button>
+                            );
+                          })}
+                        </motion.div>
+                      </AnimatePresence>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[#E8EFE6] pt-3">
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          onClick={() => {
+                            const today = new Date();
+                            setTxDate(getTodayDateString());
+                            setTxCalendarMonth(
+                              new Date(today.getFullYear(), today.getMonth(), 1)
+                            );
+                            closeTxCalendar(true);
+                          }}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+                        >
+                          Hari Ini
+                        </motion.button>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          onClick={() => closeTxCalendar(true)}
+                          className="rounded-lg px-3 py-2 text-xs font-semibold text-[#6B8F71] transition hover:bg-[#FAF9F6]"
+                        >
+                          Tutup
+                        </motion.button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div>
@@ -1467,20 +1825,24 @@ const startEditTx = (tx: PaymentTransaction) => {
 
               <div className="flex justify-end gap-2 sm:col-span-2">
                 {editingTxId && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.97 }}
+                    transition={MOTION_TRANSITIONS.micro}
                     onClick={resetTxForm}
                     className="rounded-xl border border-[#DCE6DA] bg-white px-5 py-2.5 text-xs font-semibold text-[#556B5C] hover:bg-[#E8EFE6]"
                   >
                     Batal Edit
-                  </button>
+                  </motion.button>
                 )}
-                <button
+                <motion.button
                   type="submit"
+                  whileTap={{ scale: 0.97 }}
+                  transition={MOTION_TRANSITIONS.micro}
                   className="rounded-xl bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-[#FAF9F6] transition hover:bg-[#184F3C]"
                 >
                   {editingTxId ? "Simpan Perubahan" : "+ Simpan Pembayaran"}
-                </button>
+                </motion.button>
               </div>
             </form>
           </div>
@@ -1494,116 +1856,143 @@ const startEditTx = (tx: PaymentTransaction) => {
 
               {/* Segmented Control Filter */}
               <div className="flex flex-wrap gap-1 rounded-xl bg-[#E8EFE6] p-1">
-                {SOURCE_FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setSourceFilter(f.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      sourceFilter === f.id
-                        ? "bg-[#0F3D2E] text-white"
-                        : "text-[#556B5C] hover:text-[#0F3D2E]"
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+                {SOURCE_FILTERS.map((f) => {
+                  const isFilterActive = sourceFilter === f.id;
+                  return (
+                    <motion.button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setSourceFilter(f.id)}
+                      whileTap={{ scale: 0.97 }}
+                      transition={MOTION_TRANSITIONS.micro}
+                      className={`relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        isFilterActive
+                          ? "text-white"
+                          : "text-[#556B5C] hover:text-[#0F3D2E]"
+                      }`}
+                    >
+                      {isFilterActive && (
+                        <motion.span
+                          layoutId="anggaran-payment-filter-pill"
+                          transition={MOTION_SPRINGS.snappy}
+                          className="absolute inset-0 rounded-lg bg-[#0F3D2E]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{f.label}</span>
+                    </motion.button>
+                  );
+                })}
               </div>
             </div>
 
             {filteredPayments.length > 0 ? (
               <div className="space-y-2.5">
-                {filteredPayments.map((tx) => {
-                  const linkedVendor = tx.vendorId
-                    ? vendors.find((v) => v.id === tx.vendorId)
-                    : undefined;
-                  const linkedSeserahan = tx.seserahanItemId
-                    ? seserahanItems.find((s) => s.id === tx.seserahanItemId)
-                    : undefined;
-                  const linkedActivity = tx.activityId
-                    ? tasks.find((t) => t.id === tx.activityId)
-                    : undefined;
+                <AnimatePresence initial={false}>
+                  {filteredPayments.map((tx) => {
+                    const linkedVendor = tx.vendorId
+                      ? vendors.find((v) => v.id === tx.vendorId)
+                      : undefined;
+                    const linkedSeserahan = tx.seserahanItemId
+                      ? seserahanItems.find((s) => s.id === tx.seserahanItemId)
+                      : undefined;
+                    const linkedActivity = tx.activityId
+                      ? tasks.find((t) => t.id === tx.activityId)
+                      : undefined;
 
-                  const sourceLabel =
-  tx.sourceType === "vendor"
-    ? "Vendor"
-    : tx.sourceType === "seserahan"
-      ? "Seserahan"
-      : tx.sourceType === "activity"
-        ? "Aktivitas"
-        : "Transaksi lama";
+                    const sourceLabel =
+                      tx.sourceType === "vendor"
+                        ? "Vendor"
+                        : tx.sourceType === "seserahan"
+                          ? "Seserahan"
+                          : tx.sourceType === "activity"
+                            ? "Aktivitas"
+                            : "Transaksi lama";
 
-                  return (
-                    <div
-                      key={tx.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-[#0F3D2E]">
-                            {tx.title}
-                          </p>
-                          <span className="rounded-full bg-[#0F3D2E] px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF9F6]">
-                            {sourceLabel}
-                          </span>
-                          <span className="rounded-full bg-[#E8EFE6] px-2.5 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
-                            {tx.category}
-                          </span>
-
-                          {tx.sourceType === "vendor" && tx.vendorId && (
-                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#556B5C]">
-                              {linkedVendor
-                                ? `${linkedVendor.name} (${linkedVendor.status})`
-                                : "Vendor telah dihapus"}
+                    return (
+                      <motion.div
+                        key={tx.id}
+                        variants={listItemVariants}
+                        initial="initial"
+                        animate="animate"
+                        exit="exit"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-semibold text-[#0F3D2E]">
+                              {tx.title}
+                            </p>
+                            <span className="rounded-full bg-[#0F3D2E] px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF9F6]">
+                              {sourceLabel}
                             </span>
-                          )}
-                          {tx.sourceType === "seserahan" &&
-                            tx.seserahanItemId && (
+                            <span className="rounded-full bg-[#E8EFE6] px-2.5 py-0.5 text-[10px] font-semibold text-[#0F3D2E]">
+                              {tx.category}
+                            </span>
+
+                            {tx.sourceType === "vendor" && tx.vendorId && (
                               <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#556B5C]">
-                                {linkedSeserahan
-                                  ? `${linkedSeserahan.title} (${linkedSeserahan.category})`
-                                  : "Barang telah dihapus"}
+                                {linkedVendor
+                                  ? `${linkedVendor.name} (${linkedVendor.status})`
+                                  : "Vendor telah dihapus"}
                               </span>
                             )}
-                          {tx.sourceType === "activity" && tx.activityId && (
-                            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#556B5C]">
-                              {linkedActivity
-                                ? linkedActivity.title
-                                : "Aktivitas telah dihapus"}
-                            </span>
-                          )}
+                            {tx.sourceType === "seserahan" &&
+                              tx.seserahanItemId && (
+                                <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#556B5C]">
+                                  {linkedSeserahan
+                                    ? `${linkedSeserahan.title} (${linkedSeserahan.category})`
+                                    : "Barang telah dihapus"}
+                                </span>
+                              )}
+                            {tx.sourceType === "activity" && tx.activityId && (
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-[#556B5C]">
+                                {linkedActivity
+                                  ? linkedActivity.title
+                                  : "Aktivitas telah dihapus"}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-xs text-[#6B8F71]">
+                            {tx.date} • {tx.method}
+                            {tx.notes ? ` • ${tx.notes}` : ""}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs text-[#6B8F71]">
-                          {tx.date} • {tx.method}
-                          {tx.notes ? ` • ${tx.notes}` : ""}
-                        </p>
-                      </div>
 
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-[#0F3D2E]">
-                          {formatRupiah(tx.amount)}
-                        </span>
-                        <button
-  type="button"
-  disabled={!tx.sourceType || tx.sourceType === "other"}
-  onClick={() => startEditTx(tx)}
-                          aria-label="Edit pembayaran"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] hover:bg-white hover:text-[#0F3D2E] disabled:cursor-not-allowed disabled:opacity-30"
-                        >
-                          <EditIcon className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeletePayment(tx.id)}
-                          aria-label="Hapus pembayaran"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B8F71] hover:bg-red-50 hover:text-red-600"
-                        >
-                          <TrashIcon className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-bold text-[#0F3D2E]">
+                            {formatRupiah(tx.amount)}
+                          </span>
+                          <motion.button
+                            type="button"
+                            disabled={!tx.sourceType || tx.sourceType === "other"}
+                            onClick={() => startEditTx(tx)}
+                            whileTap={
+                              !tx.sourceType || tx.sourceType === "other"
+                                ? undefined
+                                : { scale: 0.92 }
+                            }
+                            transition={MOTION_TRANSITIONS.micro}
+                            aria-label="Edit pembayaran"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] hover:bg-white hover:text-[#0F3D2E] disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            <EditIcon className="h-3.5 w-3.5" />
+                          </motion.button>
+                          <motion.button
+                            type="button"
+                            onClick={() => onDeletePayment(tx.id)}
+                            whileTap={{ scale: 0.92 }}
+                            transition={MOTION_TRANSITIONS.micro}
+                            aria-label="Hapus pembayaran"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B8F71] hover:bg-red-50 hover:text-red-600"
+                          >
+                            <TrashIcon className="h-3.5 w-3.5" />
+                          </motion.button>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
             ) : (
               <p className="py-6 text-center text-xs text-[#6B8F71]">
@@ -1633,24 +2022,27 @@ const startEditTx = (tx: PaymentTransaction) => {
                     <span className="text-sm font-semibold text-[#0F3D2E]">
                       {formatRupiah(item.amount)}
                     </span>
-                    <button
+                    <motion.button
                       type="button"
                       onClick={() => onTogglePaid(item.id)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      whileTap={{ scale: 0.95 }}
+                      transition={MOTION_TRANSITIONS.micro}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                         item.paid
                           ? "bg-[#0F3D2E] text-white"
                           : "bg-[#E8EFE6] text-[#556B5C]"
                       }`}
                     >
                       {item.paid ? "Lunas" : "DP / Belum"}
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -1728,197 +2120,10 @@ export function SeserahanView({
       .filter((p) => p.seserahanItemId === itemId)
       .reduce((sum, p) => sum + p.amount, 0);
 
-  if (selectedCategory && (showDetailForm || editingItem)) {
-    return (
-      <SeserahanDetailForm
-        categoryName={selectedCategory}
-        initialData={editingItem}
-        computedRealisasi={editingItem ? getItemRealisasi(editingItem.id) : 0}
-        onCancel={() => {
-          setShowDetailForm(false);
-          setEditingItem(null);
-        }}
-        onSave={(item) => {
-          if (editingItem) {
-            onUpdateItem(editingItem.id, item);
-          } else {
-            onAddItem(item);
-          }
-          setShowDetailForm(false);
-          setEditingItem(null);
-        }}
-      />
-    );
-  }
-
   const boughtCount = items.filter((i) => i.bought).length;
   const totalCount = items.length;
   const pct =
     totalCount > 0 ? Math.round((boughtCount / totalCount) * 100) : 0;
-
-  if (selectedCategory) {
-    const catItems = items.filter(
-      (item) => item.category === selectedCategory
-    );
-    return (
-      <div className="space-y-6">
-        {/* Category Page Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-          <div>
-            <button
-              type="button"
-              onClick={() => setSelectedCategory(null)}
-              className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-[#6B8F71] transition hover:text-[#0F3D2E]"
-            >
-              ‹ Kembali ke Daftar Seserahan
-            </button>
-            <h2 className="text-xl font-bold text-[#0F3D2E]">
-              {selectedCategory}
-            </h2>
-            <p className="mt-1 text-xs text-[#556B5C]">
-              {catItems.length} item dalam kategori ini
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowDetailForm(true)}
-            className="rounded-xl bg-[#0F3D2E] px-4 py-2.5 text-xs font-semibold text-[#FAF9F6] transition hover:bg-[#184F3C]"
-          >
-            + Detail
-          </button>
-        </div>
-
-        {/* Category Product List */}
-        <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-          {catItems.length > 0 ? (
-            <div className="space-y-3">
-              {catItems.map((item) => {
-                const itemStatus: SeserahanStatus =
-                  item.status ??
-                  (item.bought ? "Siap Diserahkan" : "Belum Dibeli");
-                const isFinished = itemStatus === "Siap Diserahkan";
-                const realisasi = getItemRealisasi(item.id);
-
-                return (
-                  <div
-                    key={item.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3.5 sm:flex-row sm:items-start"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={`text-sm font-semibold ${
-                          isFinished
-                            ? "text-[#6B8F71] line-through"
-                            : "text-[#0F3D2E]"
-                        }`}
-                      >
-                        {item.title}
-                        {item.quantity && item.unit
-                          ? ` (${item.quantity} ${item.unit})`
-                          : ""}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-bold text-[#0F3D2E]">
-                          Budget: {formatRupiah(item.estimate)}
-                        </span>
-                        <span className="text-[#556B5C]">
-                          • Realisasi: {formatRupiah(realisasi)}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-[#556B5C]">
-                        Brand: {item.brand}
-                        {item.store ? ` • Toko: ${item.store}` : ""}
-                        {item.pic ? ` • PJ: ${item.pic}` : ""}
-                      </p>
-                      {item.description && (
-                        <p className="mt-1 text-xs text-[#6B8F71]">
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditingItem(item)}
-                          aria-label="Edit barang"
-                          title="Edit barang"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-                        >
-                          <EditIcon className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteItem(item.id)}
-                          aria-label="Hapus barang"
-                          title="Hapus barang"
-                          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B8F71] transition hover:bg-red-50 hover:text-red-600"
-                        >
-                          <TrashIcon className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-
-                      {item.productUrl && (
-                        <a
-                          href={item.productUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs font-semibold text-[#0F3D2E] underline hover:text-[#184F3C]"
-                        >
-                          Link Produk
-                        </a>
-                      )}
-
-                      {/* 5 Clickable Status Icons */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {STATUS_STEPS.map((step) => {
-                          const isActive = itemStatus === step.status;
-                          return (
-                            <button
-                              key={step.status}
-                              type="button"
-                              onClick={() => onChangeStatus(item.id, step.status)}
-                              title={step.status}
-                              aria-label={step.status}
-                              className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-                                isActive
-                                  ? step.activeClass
-                                  : "bg-white text-[#6B8F71]/60 hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
-                              }`}
-                            >
-                              {step.icon}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <span className="text-[11px] font-medium text-[#556B5C]">
-                        {itemStatus}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="py-10 text-center">
-              <p className="text-sm text-[#556B5C]">
-                Belum ada barang seserahan di kategori {selectedCategory}.
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowDetailForm(true)}
-                className="mt-4 rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-[#FAF9F6] hover:bg-[#184F3C]"
-              >
-                + Tambah Barang Pertama
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   const handleAddCategorySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1939,206 +2144,482 @@ export function SeserahanView({
     setEditingCategoryInput("");
   };
 
+  const catItems = selectedCategory
+    ? items.filter((item) => item.category === selectedCategory)
+    : [];
+
   return (
-    <div className="space-y-6">
-      {/* Progress Seserahan */}
-      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-[#6B8F71]">Progress Seserahan</p>
-            <p className="mt-1 text-3xl font-bold text-[#0F3D2E]">{pct}%</p>
-          </div>
-          <p className="text-xs font-medium text-[#556B5C]">
-            {boughtCount} dari {totalCount} item telah dibeli
-          </p>
-        </div>
-        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#E8EFE6]">
-          <div
-            className="h-full rounded-full bg-[#0F3D2E] transition-all duration-300"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Daftar Seserahan (Full Width) */}
-      <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-[#0F3D2E]">
-              Daftar Seserahan
-            </h2>
-            <p className="text-xs text-[#6B8F71]">
-              {categories.length} kolom kategori • {totalCount} item terdaftar
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowAddCategory((p) => !p)}
-            className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#184F3C]"
-          >
-            + Tambah Kolom
-          </button>
-        </div>
-
-        {showAddCategory && (
-          <form
-            onSubmit={handleAddCategorySubmit}
-            className="mt-4 flex flex-wrap gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4"
-          >
-            <input
-              type="text"
-              autoFocus
-              value={newCategoryName}
-              onChange={(e) => setNewCategoryName(e.target.value)}
-              placeholder="Nama kolom kategori baru (cth: Elektronik / Oleh-oleh)"
-              className="min-w-[220px] flex-1 rounded-xl border border-[#DCE6DA] bg-white px-3.5 py-2 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-            />
-            <button
-              type="submit"
-              className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#184F3C]"
-            >
-              Simpan Kolom
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowAddCategory(false);
-                setNewCategoryName("");
-              }}
-              className="rounded-xl border border-[#DCE6DA] bg-white px-4 py-2 text-xs font-semibold text-[#556B5C] hover:bg-[#E8EFE6]"
-            >
-              Batal
-            </button>
-          </form>
-        )}
-
-        {/* Multi-column Category Grid */}
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          {categories.map((cat) => {
-            const catItems = items.filter((item) => item.category === cat);
-            const isAllCompleted =
-              catItems.length > 0 &&
-              catItems.every(
-                (item) =>
-                  (item.status ??
-                    (item.bought ? "Siap Diserahkan" : "Belum Dibeli")) ===
-                  "Siap Diserahkan"
-              );
-            const isEditing = editingCategory === cat;
-
-            if (isEditing) {
-              return (
-                <form
-                  key={cat}
-                  onSubmit={(e) => handleRenameSubmit(e, cat)}
-                  className="flex items-center gap-2 rounded-2xl border border-[#0F3D2E] bg-[#FAF9F6] p-4"
-                >
-                  <input
-                    type="text"
-                    autoFocus
-                    value={editingCategoryInput}
-                    onChange={(e) => setEditingCategoryInput(e.target.value)}
-                    className="min-w-0 flex-1 rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#184F3C]"
-                  >
-                    ✓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingCategory(null);
-                      setEditingCategoryInput("");
-                    }}
-                    className="rounded-lg border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#556B5C]"
-                  >
-                    ✕
-                  </button>
-                </form>
-              );
+    <AnimatePresence mode="wait" initial={false}>
+      {selectedCategory && (showDetailForm || editingItem) ? (
+        <motion.div
+          key={
+            editingItem
+              ? `seserahan-form-${editingItem.id}`
+              : `seserahan-form-new-${selectedCategory}`
+          }
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          <SeserahanDetailForm
+            categoryName={selectedCategory}
+            initialData={editingItem}
+            computedRealisasi={
+              editingItem ? getItemRealisasi(editingItem.id) : 0
             }
-
-            return (
-              <div
-                key={cat}
-                role="button"
-                tabIndex={0}
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  setShowDetailForm(false);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedCategory(cat);
-                    setShowDetailForm(false);
-                  }
-                }}
-                className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60"
+            onCancel={() => {
+              setShowDetailForm(false);
+              setEditingItem(null);
+            }}
+            onSave={(item) => {
+              if (editingItem) {
+                onUpdateItem(editingItem.id, item);
+              } else {
+                onAddItem(item);
+              }
+              setShowDetailForm(false);
+              setEditingItem(null);
+            }}
+          />
+        </motion.div>
+      ) : selectedCategory ? (
+        <motion.div
+          key={`seserahan-cat-${selectedCategory}`}
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="space-y-6"
+        >
+          {/* Category Page Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+            <div>
+              <motion.button
+                type="button"
+                onClick={() => setSelectedCategory(null)}
+                whileTap={{ scale: 0.97 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-[#6B8F71] transition hover:text-[#0F3D2E]"
               >
-                <div className="min-w-0">
-                  <h3
-                    className={`truncate text-xs font-bold tracking-wide uppercase ${
-                      isAllCompleted
-                        ? "text-[#6B8F71] line-through"
-                        : "text-[#0F3D2E]"
-                    }`}
-                  >
-                    {cat}
-                  </h3>
-                  <p className="mt-1 text-[11px] text-[#6B8F71]">
-                    {isAllCompleted
-                      ? "Semua barang telah selesai"
-                      : "Klik untuk lihat daftar & tambah detail"}
-                  </p>
-                </div>
+                ‹ Kembali ke Daftar Seserahan
+              </motion.button>
+              <h2 className="text-xl font-bold text-[#0F3D2E]">
+                {selectedCategory}
+              </h2>
+              <p className="mt-1 text-xs text-[#556B5C]">
+                {catItems.length} item dalam kategori ini
+              </p>
+            </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      isAllCompleted
-                        ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                        : "bg-[#E8EFE6] text-[#0F3D2E]"
-                    }`}
-                  >
-                    {isAllCompleted
-                      ? `✓ ${catItems.length} item`
-                      : `${catItems.length} item`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingCategory(cat);
-                      setEditingCategoryInput(cat);
-                    }}
-                    aria-label={`Edit kolom ${cat}`}
-                    title="Edit nama kolom"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-white hover:text-[#0F3D2E]"
-                  >
-                    <EditIcon className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteCategory(cat);
-                    }}
-                    aria-label={`Hapus kolom ${cat}`}
-                    title="Hapus kolom"
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B8F71] transition hover:bg-red-50 hover:text-red-600"
-                  >
-                    <TrashIcon className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="pl-0.5 text-xs text-[#6B8F71]">›</span>
-                </div>
+            <motion.button
+              type="button"
+              onClick={() => setShowDetailForm(true)}
+              whileTap={{ scale: 0.97 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className="rounded-xl bg-[#0F3D2E] px-4 py-2.5 text-xs font-semibold text-[#FAF9F6] transition hover:bg-[#184F3C]"
+            >
+              + Detail
+            </motion.button>
+          </div>
+
+          {/* Category Product List */}
+          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+            {catItems.length > 0 ? (
+              <div className="space-y-3">
+                <AnimatePresence initial={false}>
+                  {catItems.map((item) => {
+                    const itemStatus: SeserahanStatus =
+                      item.status ??
+                      (item.bought ? "Siap Diserahkan" : "Belum Dibeli");
+                    const isFinished = itemStatus === "Siap Diserahkan";
+                    const realisasi = getItemRealisasi(item.id);
+
+                    return (
+                      <motion.div
+                        key={item.id}
+                        variants={listItemVariants}
+                        initial="initial"
+                        animate="animate"
+                        exit="exit"
+                        className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] px-4 py-3.5 sm:flex-row sm:items-start"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`text-sm font-semibold transition-colors ${
+                              isFinished
+                                ? "text-[#6B8F71] line-through"
+                                : "text-[#0F3D2E]"
+                            }`}
+                          >
+                            {item.title}
+                            {item.quantity && item.unit
+                              ? ` (${item.quantity} ${item.unit})`
+                              : ""}
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                            <span className="font-bold text-[#0F3D2E]">
+                              Budget: {formatRupiah(item.estimate)}
+                            </span>
+                            <span className="text-[#556B5C]">
+                              • Realisasi: {formatRupiah(realisasi)}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[#556B5C]">
+                            Brand: {item.brand}
+                            {item.store ? ` • Toko: ${item.store}` : ""}
+                            {item.pic ? ` • PJ: ${item.pic}` : ""}
+                          </p>
+                          {item.description && (
+                            <p className="mt-1 text-xs text-[#6B8F71]">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                          <div className="flex items-center gap-1">
+                            <motion.button
+                              type="button"
+                              onClick={() => setEditingItem(item)}
+                              whileTap={{ scale: 0.92 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              aria-label="Edit barang"
+                              title="Edit barang"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+                            >
+                              <EditIcon className="h-3.5 w-3.5" />
+                            </motion.button>
+                            <motion.button
+                              type="button"
+                              onClick={() => onDeleteItem(item.id)}
+                              whileTap={{ scale: 0.92 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              aria-label="Hapus barang"
+                              title="Hapus barang"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B8F71] transition hover:bg-red-50 hover:text-red-600"
+                            >
+                              <TrashIcon className="h-3.5 w-3.5" />
+                            </motion.button>
+                          </div>
+
+                          {item.productUrl && (
+                            <a
+                              href={item.productUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs font-semibold text-[#0F3D2E] underline hover:text-[#184F3C]"
+                            >
+                              Link Produk
+                            </a>
+                          )}
+
+                          {/* 5 Clickable Status Icons */}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {STATUS_STEPS.map((step) => {
+                              const isActive = itemStatus === step.status;
+                              return (
+                                <motion.button
+                                  key={step.status}
+                                  type="button"
+                                  onClick={() =>
+                                    onChangeStatus(item.id, step.status)
+                                  }
+                                  whileTap={{ scale: 0.88 }}
+                                  animate={{ scale: isActive ? 1.06 : 1 }}
+                                  transition={MOTION_SPRINGS.snappy}
+                                  title={step.status}
+                                  aria-label={step.status}
+                                  className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                                    isActive
+                                      ? step.activeClass
+                                      : "bg-white text-[#6B8F71]/60 hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+                                  }`}
+                                >
+                                  {step.icon}
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                          <AnimatePresence mode="wait" initial={false}>
+                            <motion.span
+                              key={itemStatus}
+                              initial={{ opacity: 0, y: 2 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -2 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              className="text-[11px] font-medium text-[#556B5C]"
+                            >
+                              {itemStatus}
+                            </motion.span>
+                          </AnimatePresence>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+            ) : (
+              <div className="py-10 text-center">
+                <p className="text-sm text-[#556B5C]">
+                  Belum ada barang seserahan di kategori {selectedCategory}.
+                </p>
+                <motion.button
+                  type="button"
+                  onClick={() => setShowDetailForm(true)}
+                  whileTap={{ scale: 0.97 }}
+                  transition={MOTION_TRANSITIONS.micro}
+                  className="mt-4 rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-[#FAF9F6] hover:bg-[#184F3C]"
+                >
+                  + Tambah Barang Pertama
+                </motion.button>
+              </div>
+            )}
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div
+          key="seserahan-level-1"
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="space-y-6"
+        >
+          {/* Progress Seserahan */}
+          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-[#6B8F71]">Progress Seserahan</p>
+                <p className="mt-1 text-3xl font-bold text-[#0F3D2E]">
+                  <AnimatedPercentage value={pct} />
+                </p>
+              </div>
+              <p className="text-xs font-medium text-[#556B5C]">
+                {boughtCount} dari {totalCount} item telah dibeli
+              </p>
+            </div>
+            <AnimatedProgressBar value={pct} />
+          </div>
+
+          {/* Daftar Seserahan (Full Width) */}
+          <div className="rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-[#0F3D2E]">
+                  Daftar Seserahan
+                </h2>
+                <p className="text-xs text-[#6B8F71]">
+                  {categories.length} kolom kategori • {totalCount} item
+                  terdaftar
+                </p>
+              </div>
+              <motion.button
+                type="button"
+                onClick={() => setShowAddCategory((p) => !p)}
+                whileTap={{ scale: 0.97 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#184F3C]"
+              >
+                + Tambah Kolom
+              </motion.button>
+            </div>
+
+            <AnimatedCollapse isOpen={showAddCategory}>
+              <form
+                onSubmit={handleAddCategorySubmit}
+                className="mt-4 flex flex-wrap gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4"
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="Nama kolom kategori baru (cth: Elektronik / Oleh-oleh)"
+                  className="min-w-[220px] flex-1 rounded-xl border border-[#DCE6DA] bg-white px-3.5 py-2 text-xs text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+                />
+                <motion.button
+                  type="submit"
+                  whileTap={{ scale: 0.97 }}
+                  transition={MOTION_TRANSITIONS.micro}
+                  className="rounded-xl bg-[#0F3D2E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#184F3C]"
+                >
+                  Simpan Kolom
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  transition={MOTION_TRANSITIONS.micro}
+                  onClick={() => {
+                    setShowAddCategory(false);
+                    setNewCategoryName("");
+                  }}
+                  className="rounded-xl border border-[#DCE6DA] bg-white px-4 py-2 text-xs font-semibold text-[#556B5C] hover:bg-[#E8EFE6]"
+                >
+                  Batal
+                </motion.button>
+              </form>
+            </AnimatedCollapse>
+
+            {/* Multi-column Category Grid */}
+            <div className="relative mt-5 grid gap-4 md:grid-cols-2">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {categories.map((cat) => {
+                  const catGroupItems = items.filter(
+                    (item) => item.category === cat
+                  );
+                  const isAllCompleted =
+                    catGroupItems.length > 0 &&
+                    catGroupItems.every(
+                      (item) =>
+                        (item.status ??
+                          (item.bought
+                            ? "Siap Diserahkan"
+                            : "Belum Dibeli")) === "Siap Diserahkan"
+                    );
+                  const isEditing = editingCategory === cat;
+
+                  return (
+                    <motion.div
+                      key={cat}
+                      layout="position"
+                      variants={listItemVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      transition={{ layout: MOTION_SPRINGS.snappy }}
+                    >
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => handleRenameSubmit(e, cat)}
+                          className="flex items-center gap-2 rounded-2xl border border-[#0F3D2E] bg-[#FAF9F6] p-4"
+                        >
+                          <input
+                            type="text"
+                            autoFocus
+                            value={editingCategoryInput}
+                            onChange={(e) =>
+                              setEditingCategoryInput(e.target.value)
+                            }
+                            className="min-w-0 flex-1 rounded-xl border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+                          />
+                          <motion.button
+                            type="submit"
+                            whileTap={{ scale: 0.94 }}
+                            transition={MOTION_TRANSITIONS.micro}
+                            className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#184F3C]"
+                          >
+                            ✓
+                          </motion.button>
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.94 }}
+                            transition={MOTION_TRANSITIONS.micro}
+                            onClick={() => {
+                              setEditingCategory(null);
+                              setEditingCategoryInput("");
+                            }}
+                            className="rounded-lg border border-[#DCE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#556B5C]"
+                          >
+                            ✕
+                          </motion.button>
+                        </form>
+                      ) : (
+                        <motion.div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            setSelectedCategory(cat);
+                            setShowDetailForm(false);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedCategory(cat);
+                              setShowDetailForm(false);
+                            }
+                          }}
+                          whileHover={{
+                            y: -2,
+                            transition: MOTION_TRANSITIONS.micro,
+                          }}
+                          whileTap={{ scale: 0.99 }}
+                          className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4 text-left transition hover:border-[#0F3D2E] hover:bg-[#E8EFE6]/60"
+                        >
+                          <div className="min-w-0">
+                            <h3
+                              className={`truncate text-xs font-bold tracking-wide uppercase ${
+                                isAllCompleted
+                                  ? "text-[#6B8F71] line-through"
+                                  : "text-[#0F3D2E]"
+                              }`}
+                            >
+                              {cat}
+                            </h3>
+                            <p className="mt-1 text-[11px] text-[#6B8F71]">
+                              {isAllCompleted
+                                ? "Semua barang telah selesai"
+                                : "Klik untuk lihat daftar & tambah detail"}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                isAllCompleted
+                                  ? "bg-[#0F3D2E] text-[#FAF9F6]"
+                                  : "bg-[#E8EFE6] text-[#0F3D2E]"
+                              }`}
+                            >
+                              {isAllCompleted
+                                ? `✓ ${catGroupItems.length} item`
+                                : `${catGroupItems.length} item`}
+                            </span>
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.92 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingCategory(cat);
+                                setEditingCategoryInput(cat);
+                              }}
+                              aria-label={`Edit kolom ${cat}`}
+                              title="Edit nama kolom"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-white hover:text-[#0F3D2E]"
+                            >
+                              <EditIcon className="h-3.5 w-3.5" />
+                            </motion.button>
+                            <motion.button
+                              type="button"
+                              whileTap={{ scale: 0.92 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteCategory(cat);
+                              }}
+                              aria-label={`Hapus kolom ${cat}`}
+                              title="Hapus kolom"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6B8F71] transition hover:bg-red-50 hover:text-red-600"
+                            >
+                              <TrashIcon className="h-3.5 w-3.5" />
+                            </motion.button>
+                            <span className="pl-0.5 text-xs text-[#6B8F71]">
+                              ›
+                            </span>
+                          </div>
+                        </motion.div>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
