@@ -1,54 +1,61 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityStatus,
   Assignee,
   BudgetItem,
   GuestItem,
   PaymentTransaction,
+  SavingsDeposit,
   SESERAHAN_CATEGORIES,
-  ScheduleItem,
   SeserahanItem,
   TASK_CATEGORIES,
   TaskItem,
   VENDOR_CATEGORIES,
   VendorItem,
-  formatRupiah,
+  formatCompactRupiah,
   initialBudgets,
   initialGuests,
   initialPayments,
+  initialSavingsDeposits,
   initialSeserahan,
   initialTasks,
   initialVendors,
-  isTaskScheduled,
 } from "./data/planner";
 
 import Sidebar, { MenuKey } from "./components/Sidebar";
-import StatsCards from "./components/StatsCards";
+import MobileBottomDock from "./components/MobileBottomDock";
+import QuickActionModal from "./components/QuickActionModal";
 import CountdownCard from "./components/CountdownCard";
-import CalendarWidget from "./components/CalendarWidget";
 import {
   AnimatedCollapse,
-  MOTION_SPRINGS,
+  AnimatePresence,
   MOTION_TRANSITIONS,
   PageTransition,
   motion,
-  staggerContainerVariants,
-  staggerItemVariants,
 } from "./components/motion";
 
 import {
+  CalendarIcon,
+  ChecklistIcon,
+  GiftIcon,
   HeartIcon,
-  UserIcon,
-  UsersIcon,
+  WalletIcon,
 } from "./components/IosIcons";
+import { BackButton, ProgressTrack, StatusPill } from "./components/ui";
 
 import {
+  Bell,
   CalendarDays,
+  Check,
   Clock,
+  LayoutGrid,
+  Mail,
   MapPin,
+  SlidersHorizontal,
+  Store,
 } from "lucide-react";
 
 import {
@@ -66,11 +73,16 @@ import {
   TamuView,
   VendorView,
 } from "./components/views/VendorTamuPengaturanViews";
+import MenuDashboardView from "./components/views/MenuDashboardView";
 
 const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
   beranda: {
     title: "Halo, Adam & Hawa",
     subtitle: "Berikut adalah ringkasan persiapan pernikahan Anda hari ini.",
+  },
+  menu: {
+    title: "Menu utama",
+    subtitle: "Jelajahi seluruh modul persiapan pernikahan Anda.",
   },
   aktivitas: {
     title: "Daftar Tugas Pernikahan",
@@ -102,6 +114,37 @@ const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
   },
 };
 
+const MENU_BACK_LABELS: Record<MenuKey, string> = {
+  beranda: "Beranda",
+  menu: "Lainnya",
+  aktivitas: "Aktivitas",
+  jadwal: "Jadwal",
+  anggaran: "Anggaran",
+  seserahan: "Seserahan",
+  vendor: "Vendor",
+  tamu: "Tamu",
+  pengaturan: "Pengaturan",
+};
+
+// Menghitung inisial monogram pasangan untuk badge top bar
+function getCoupleInitials(coupleName: string): string {
+  const parts = coupleName
+    .split(/\s*&\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0).toUpperCase()}&${parts[1].charAt(0).toUpperCase()}`;
+  }
+
+  const words = coupleName.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0].charAt(0).toUpperCase()}${words[1].charAt(0).toUpperCase()}`;
+  }
+
+  return coupleName.trim().slice(0, 2).toUpperCase() || "WP";
+}
+
 // Menghitung countdown berdasarkan tanggal pernikahan
 function getDaysRemaining(weddingDate: string) {
   if (!weddingDate) return 0;
@@ -124,13 +167,232 @@ function getDaysRemaining(weddingDate: string) {
 
 export default function Home() {
   const [activeMenu, setActiveMenu] = useState<MenuKey>("beranda");
+  const [navHistory, setNavHistory] = useState<MenuKey[]>([]);
+  const [anggaranSubTab, setAnggaranSubTab] = useState<
+    "budgeting" | "dana" | "pembayaran"
+  >("budgeting");
   const [progressReplayKey, setProgressReplayKey] = useState(0);
+  const [showQuickAction, setShowQuickAction] = useState(false);
+  const [aktivitasCategory, setAktivitasCategory] = useState<string | null>(null);
+  const [seserahanCategory, setSeserahanCategory] = useState<string | null>(null);
+  const [seserahanDetailOpen, setSeserahanDetailOpen] = useState(false);
+  const [vendorCategory, setVendorCategory] = useState<string | null>(null);
+  const [vendorDetailOpen, setVendorDetailOpen] = useState(false);
+  const [menuHariHOpen, setMenuHariHOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleSelectMenu = (menu: MenuKey) => {
-    if (menu !== activeMenu && (menu === "aktivitas" || menu === "jadwal")) {
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+    }, 1800);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSelectMenu = (
+    menu: MenuKey,
+    options?: {
+      anggaranTab?: "budgeting" | "dana" | "pembayaran";
+      navigationMode?: "push" | "root";
+    }
+  ) => {
+    const mode = options?.navigationMode ?? "push";
+
+    if (menu === "anggaran") {
+      setAnggaranSubTab(options?.anggaranTab ?? "budgeting");
+    }
+
+    if (menu === activeMenu) {
+      if (mode === "root") {
+        setAktivitasCategory(null);
+        setSeserahanCategory(null);
+        setSeserahanDetailOpen(false);
+        setVendorCategory(null);
+        setVendorDetailOpen(false);
+        setMenuHariHOpen(false);
+      }
+      return;
+    }
+
+    if (menu === "beranda") {
+      setNavHistory([]);
+      setAktivitasCategory(null);
+      setSeserahanCategory(null);
+      setSeserahanDetailOpen(false);
+      setVendorCategory(null);
+      setVendorDetailOpen(false);
+      setMenuHariHOpen(false);
+    } else if (mode === "root") {
+      setNavHistory(["beranda"]);
+      setAktivitasCategory(null);
+      setSeserahanCategory(null);
+      setSeserahanDetailOpen(false);
+      setVendorCategory(null);
+      setVendorDetailOpen(false);
+      setMenuHariHOpen(false);
+    } else {
+      setNavHistory((prev) => {
+        const last = prev[prev.length - 1];
+        if (last === activeMenu) return prev;
+        return [...prev.slice(-14), activeMenu];
+      });
+      if (menu === "seserahan") setSeserahanDetailOpen(false);
+      if (menu === "vendor") setVendorDetailOpen(false);
+      if (menu === "menu") setMenuHariHOpen(false);
+    }
+
+    if (menu === "aktivitas" || menu === "jadwal") {
       setProgressReplayKey((prev) => prev + 1);
     }
     setActiveMenu(menu);
+  };
+
+  const backTargetInfo = (() => {
+    if (activeMenu === "beranda") {
+      return { target: "beranda" as MenuKey, historyIndex: -1, label: "Kembali" };
+    }
+    if (activeMenu === "aktivitas" && aktivitasCategory !== null) {
+      return {
+        target: "aktivitas" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Aktivitas",
+      };
+    }
+    if (activeMenu === "seserahan" && seserahanDetailOpen) {
+      return {
+        target: "seserahan" as MenuKey,
+        historyIndex: -1,
+        label: `Kembali ke ${seserahanCategory ?? "Seserahan"}`,
+      };
+    }
+    if (activeMenu === "seserahan" && seserahanCategory !== null) {
+      return {
+        target: "seserahan" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Seserahan",
+      };
+    }
+    if (activeMenu === "vendor" && vendorDetailOpen) {
+      return {
+        target: "vendor" as MenuKey,
+        historyIndex: -1,
+        label: `Kembali ke ${vendorCategory ?? "Vendor"}`,
+      };
+    }
+    if (activeMenu === "vendor" && vendorCategory !== null) {
+      return {
+        target: "vendor" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Vendor",
+      };
+    }
+    if (activeMenu === "menu" && menuHariHOpen) {
+      return {
+        target: "menu" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Lainnya",
+      };
+    }
+
+    for (let i = navHistory.length - 1; i >= 0; i -= 1) {
+      const candidate = navHistory[i];
+      if (candidate in PAGE_TITLES && candidate !== activeMenu) {
+        return {
+          target: candidate,
+          historyIndex: i,
+          label: `Kembali ke ${MENU_BACK_LABELS[candidate]}`,
+        };
+      }
+    }
+
+    return {
+      target: "beranda" as MenuKey,
+      historyIndex: -1,
+      label: "Kembali ke Beranda",
+    };
+  })();
+
+  const handleBackNavigation = () => {
+    if (activeMenu === "beranda") return;
+
+    if (activeMenu === "aktivitas" && aktivitasCategory !== null) {
+      setAktivitasCategory(null);
+      return;
+    }
+    if (activeMenu === "seserahan" && seserahanDetailOpen) {
+      setSeserahanDetailOpen(false);
+      return;
+    }
+    if (activeMenu === "seserahan" && seserahanCategory !== null) {
+      setSeserahanCategory(null);
+      return;
+    }
+    if (activeMenu === "vendor" && vendorDetailOpen) {
+      setVendorDetailOpen(false);
+      return;
+    }
+    if (activeMenu === "vendor" && vendorCategory !== null) {
+      setVendorCategory(null);
+      return;
+    }
+    if (activeMenu === "menu" && menuHariHOpen) {
+      setMenuHariHOpen(false);
+      return;
+    }
+
+    const { target, historyIndex } = backTargetInfo;
+    setNavHistory(historyIndex >= 0 ? navHistory.slice(0, historyIndex) : []);
+    if (target === "aktivitas" || target === "jadwal") {
+      setProgressReplayKey((prev) => prev + 1);
+    }
+    setActiveMenu(target);
+  };
+
+  const addActionMeta = useMemo(() => {
+    switch (activeMenu) {
+      case "beranda":
+      case "menu":
+        return { disabled: false, label: "Tambah cepat" };
+      case "aktivitas":
+        return {
+          disabled: false,
+          label: aktivitasCategory ? "Tambah Tugas" : "Tambah Kolom",
+        };
+      case "jadwal":
+        return { disabled: false, label: "Tambah Agenda" };
+      case "anggaran":
+        if (anggaranSubTab === "dana") {
+          return { disabled: false, label: "Tambah Setoran Dana" };
+        }
+        if (anggaranSubTab === "pembayaran") {
+          return { disabled: false, label: "Catat Pembayaran" };
+        }
+        return { disabled: false, label: "Tambah Pengeluaran" };
+      case "seserahan":
+        return { disabled: false, label: "Tambah Barang" };
+      case "vendor":
+        return { disabled: false, label: "Tambah Vendor" };
+      case "tamu":
+        return { disabled: false, label: "Tambah Tamu" };
+      case "pengaturan":
+        return { disabled: true, label: "" };
+    }
+  }, [activeMenu, aktivitasCategory, anggaranSubTab]);
+
+  const handleContextualAdd = () => {
+    if (activeMenu === "pengaturan") return;
+    setShowQuickAction(true);
   };
 
   const [coupleName, setCoupleName] = useState("Adam & Hawa");
@@ -158,6 +420,9 @@ export default function Home() {
 
   const [payments, setPayments] =
     useState<PaymentTransaction[]>(initialPayments);
+  const [savingsDeposits, setSavingsDeposits] = useState<SavingsDeposit[]>(
+    initialSavingsDeposits
+  );
 
   const [seserahanCategories, setSeserahanCategories] = useState<string[]>([
     ...SESERAHAN_CATEGORIES,
@@ -255,6 +520,10 @@ export default function Home() {
             );
           }
 
+          if (Array.isArray(parsed.savingsDeposits)) {
+            setSavingsDeposits(parsed.savingsDeposits);
+          }
+
           if (Array.isArray(parsed.seserahanCategories)) {
             setSeserahanCategories(parsed.seserahanCategories);
           }
@@ -309,6 +578,7 @@ export default function Home() {
           tasks,
           budgets,
           payments,
+          savingsDeposits,
           seserahanCategories,
           seserahan,
           vendorCategories,
@@ -333,29 +603,13 @@ export default function Home() {
     tasks,
     budgets,
     payments,
+    savingsDeposits,
     seserahanCategories,
     seserahan,
     vendorCategories,
     vendors,
     guests,
   ]);
-
-  // Derived schedules from tasks untuk CalendarWidget
-  const schedules: ScheduleItem[] = useMemo(
-    () =>
-      tasks.filter(isTaskScheduled).map((t) => ({
-        id: t.id,
-        date: t.scheduledDate!,
-        title: t.title,
-        time: t.endTime
-          ? `${t.startTime}–${t.endTime} WIB`
-          : `${t.startTime} WIB`,
-        location: t.location ?? "",
-        assignee: t.assignee,
-        done: t.status === "Selesai",
-      })),
-    [tasks]
-  );
 
   const completedTasks = tasks.filter(
     (task) => task.status === "Selesai"
@@ -367,34 +621,104 @@ export default function Home() {
   const progress =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  const getCollaborationStats = (assignee: Assignee) => {
-    const groupTasks = tasks.filter((t) => t.assignee === assignee);
-    const doneCount = groupTasks.filter((t) => t.done).length;
-    const totalCount = groupTasks.length;
+  const fundPct =
+    targetBudget > 0
+      ? Math.min(100, Math.round((collectedFund / targetBudget) * 100))
+      : 0;
 
-    const pct =
-      totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+  const readinessScore = Math.round((progress + fundPct) / 2);
+  const readinessStatus =
+    readinessScore >= 80
+      ? "Sangat Siap"
+      : readinessScore >= 50
+        ? "Sehat"
+        : readinessScore >= 25
+          ? "Berjalan"
+          : "Tahap Awal";
 
-    return { doneCount, totalCount, pct };
-  };
+  const planABudgetManual = useMemo(
+    () =>
+      budgets
+        .filter((b) => b.plan === "Plan A")
+        .reduce((sum, b) => sum + b.amount, 0),
+    [budgets]
+  );
 
-  const adamStats = getCollaborationStats("Adam");
-  const hawaStats = getCollaborationStats("Hawa");
-  const bersamaStats = getCollaborationStats("Bersama");
+  const seserahanEstimateTotal = useMemo(
+    () => seserahan.reduce((sum, item) => sum + item.estimate, 0),
+    [seserahan]
+  );
 
-  const totalGuests = guests.reduce((sum, g) => sum + g.pax, 0);
+  const allocatedBudget = planABudgetManual + seserahanEstimateTotal;
 
-  const budgetShort =
-    targetBudget >= 1000000
-      ? `Rp ${Math.round(targetBudget / 1000000)} jt`
-      : formatRupiah(targetBudget);
+  const paidBudgetPlanA = useMemo(
+    () =>
+      budgets
+        .filter((b) => b.plan === "Plan A" && b.paid)
+        .reduce((sum, b) => sum + b.amount, 0),
+    [budgets]
+  );
 
-  // SVG Circular Progress calculation
-  const circleRadius = 64;
-  const circleCircumference = 2 * Math.PI * circleRadius;
+  const totalPaymentsRealisasi = useMemo(
+    () => payments.reduce((sum, p) => sum + p.amount, 0),
+    [payments]
+  );
 
-  const strokeDashoffset =
-    circleCircumference - (progress / 100) * circleCircumference;
+  const paidAmount =
+    totalPaymentsRealisasi > 0 ? totalPaymentsRealisasi : paidBudgetPlanA;
+  const unpaidAllocated = Math.max(0, allocatedBudget - paidAmount);
+  const budgetScaleBase = Math.max(targetBudget, allocatedBudget, paidAmount, 1);
+  const paidBarPct = Math.min(
+    100,
+    Math.round((paidAmount / budgetScaleBase) * 100)
+  );
+  const allocatedUnpaidPct = Math.min(
+    100 - paidBarPct,
+    Math.round((unpaidAllocated / budgetScaleBase) * 100)
+  );
+
+  const scheduledCount = useMemo(
+    () => tasks.filter((t) => Boolean(t.scheduledDate?.trim() && t.startTime?.trim())).length,
+    [tasks]
+  );
+
+  const surveyVendorCount = useMemo(
+    () => vendors.filter((v) => v.status === "Survey").length,
+    [vendors]
+  );
+
+  const bookedVendorCount = useMemo(
+    () => vendors.filter((v) => v.status === "Booked").length,
+    [vendors]
+  );
+
+  const seserahanBoughtCount = useMemo(
+    () => seserahan.filter((s) => s.bought).length,
+    [seserahan]
+  );
+
+  const attendingGuestsCount = useMemo(
+    () =>
+      guests
+        .filter((g) => g.rsvp === "Hadir")
+        .reduce((sum, g) => sum + g.pax, 0),
+    [guests]
+  );
+
+  const upcomingTasks = useMemo(() => {
+    const getSortDate = (t: TaskItem) =>
+      t.dueDate || t.scheduledDate || "9999-12-31";
+    return [...tasks]
+      .sort((a, b) => {
+        if (a.status === "Selesai" && b.status !== "Selesai") return 1;
+        if (a.status !== "Selesai" && b.status === "Selesai") return -1;
+        return getSortDate(a).localeCompare(getSortDate(b));
+      })
+      .slice(0, 5);
+  }, [tasks]);
+
+  const coupleInitials = getCoupleInitials(coupleName);
+  const venueLabel = [venueName, venueAddress].filter(Boolean).join(" — ");
 
   const handleLinkTaskBudget = (
     taskId: string,
@@ -432,6 +756,7 @@ export default function Home() {
     setTasks(initialTasks);
     setBudgets(initialBudgets);
     setPayments(initialPayments);
+    setSavingsDeposits(initialSavingsDeposits);
 
     setSeserahanCategories([...SESERAHAN_CATEGORIES]);
     setSeserahan(initialSeserahan);
@@ -441,6 +766,61 @@ export default function Home() {
     setGuests(initialGuests);
 
     handleSelectMenu("beranda");
+  };
+
+  const handleAddSavingsDeposit = (
+    amount: number,
+    actor: Assignee,
+    note?: string
+  ) => {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    setCollectedFund((prev) => Math.max(0, prev + amount));
+    setSavingsDeposits((prev) => [
+      {
+        id: `sav-${Date.now()}`,
+        amount,
+        actor,
+        date: todayStr,
+        note: note?.trim() || undefined,
+        kind: "deposit",
+        createdAt: now.toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleSetCollectedFundManual = (nextAmount: number) => {
+    const safeNext = Math.max(0, Math.round(nextAmount));
+    const delta = safeNext - collectedFund;
+    setCollectedFund(safeNext);
+
+    if (delta !== 0) {
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      setSavingsDeposits((prev) => [
+        {
+          id: `sav-${Date.now()}`,
+          amount: delta,
+          actor: "Penyesuaian",
+          date: todayStr,
+          note: "Penyesuaian saldo manual",
+          kind: "adjustment",
+          createdAt: now.toISOString(),
+        },
+        ...prev,
+      ]);
+    }
+  };
+
+  const handleDeleteSavingsDeposit = (id: string) => {
+    const target = savingsDeposits.find((item) => item.id === id);
+    if (!target) return;
+
+    setSavingsDeposits((prev) => prev.filter((item) => item.id !== id));
+    setCollectedFund((prev) => Math.max(0, prev - target.amount));
   };
 
   const handleChangeTaskStatus = (
@@ -566,60 +946,100 @@ export default function Home() {
         : PAGE_TITLES[activeMenu];
 
   return (
-    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#FAF9F6] text-[#0F3D2E] md:flex">
+    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-background text-foreground md:flex">
       <Sidebar
         activeMenu={activeMenu}
-        onSelectMenu={handleSelectMenu}
+        onSelectMenu={(key) => handleSelectMenu(key, { navigationMode: "root" })}
         onResetDemo={handleResetDemo}
       />
 
-      <section className="w-full min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-6 lg:px-8 xl:px-9">
-        {/* Dashboard Header */}
-        <header className="mb-6 flex flex-row items-center justify-between gap-3 sm:mb-7">
-          <div className="min-w-0 flex-1">
-            <h1 className="max-w-full break-words text-xl font-bold tracking-tight text-[#0F3D2E] sm:text-2xl md:text-3xl [overflow-wrap:anywhere]">
-              {headerInfo.title}
-            </h1>
-
-            <p className="mt-1.5 max-w-full break-words text-sm text-[#556B5C] [overflow-wrap:anywhere]">
-              {headerInfo.subtitle}
-            </p>
-          </div>
-
-          {activeMenu === "beranda" && (
+      <section
+        className={`w-full min-w-0 flex-1 pb-dock-safe md:pb-6 ${
+          activeMenu === "beranda" ||
+          activeMenu === "menu" ||
+          activeMenu === "jadwal"
+            ? "mx-auto max-w-[430px] px-[18px] pt-3 md:max-w-4xl md:px-8 md:pt-6 lg:px-9"
+            : "px-4 pt-4 sm:px-5 sm:pt-6 lg:px-8 xl:px-9"
+        }`}
+      >
+        {/* Top Bar Beranda (gaya Stitch) atau Header Halaman Lain */}
+        {activeMenu === "beranda" ? (
+          <header className="mb-[18px] flex items-center justify-between gap-3">
             <motion.button
               type="button"
               onClick={() => setIsWeddingInfoOpen((prev) => !prev)}
               aria-expanded={isWeddingInfoOpen}
-              aria-label="Info Pernikahan"
-              title="Info Pernikahan"
-              whileTap={{ scale: 0.94 }}
+              aria-label={`Info pernikahan ${coupleName}`}
+              title={`Info pernikahan ${coupleName}`}
+              whileTap={{ scale: 0.95 }}
               transition={MOTION_TRANSITIONS.micro}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DCE6DA] bg-[#F1F5EF] text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-accent-gold bg-accent-gold-soft font-serif text-[15px] font-semibold italic leading-none text-[#5C4212] transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage dark:text-[#F4E9D0]"
             >
-              <HeartIcon className="h-5 w-5" />
+              {coupleInitials}
             </motion.button>
-          )}
-        </header>
+
+            <motion.button
+              type="button"
+              onClick={() =>
+                showToast(
+                  remainingTasks > 0
+                    ? `${remainingTasks} tugas menunggu diselesaikan`
+                    : "Belum ada notifikasi baru"
+                )
+              }
+              aria-label="Notifikasi"
+              whileTap={{ scale: 0.95 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:border-accent-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
+            >
+              <Bell className="h-[19px] w-[19px]" strokeWidth={1.8} />
+            </motion.button>
+          </header>
+        ) : activeMenu !== "menu" && activeMenu !== "jadwal" ? (
+          <header className="mb-6 flex flex-row items-center gap-3 sm:mb-7">
+            <BackButton
+              onClick={handleBackNavigation}
+              label={backTargetInfo.label}
+            />
+            <div className="min-w-0 flex-1">
+              <h1 className="max-w-full break-words font-serif text-2xl font-normal tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">
+                {headerInfo.title}
+              </h1>
+
+              <p className="mt-1.5 max-w-full break-words text-sm text-secondary-foreground [overflow-wrap:anywhere]">
+                {headerInfo.subtitle}
+              </p>
+            </div>
+          </header>
+        ) : null}
 
         {/* Informasi Pernikahan - Hide / Show */}
         <AnimatedCollapse isOpen={activeMenu === "beranda" && isWeddingInfoOpen}>
-          <section className="mb-5 rounded-2xl border border-[#DCE6DA] bg-white p-4 shadow-xs">
+          <section className="mb-[18px] rounded-2xl border border-border bg-surface p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              {/* Foto Pasangan */}
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-[#E8EFE6]">
-                <HeartIcon className="h-8 w-8 text-[#6B8F71]" />
+              {/* Ikon Pasangan */}
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-surface-muted">
+                <HeartIcon className="h-7 w-7 text-accent-sage" />
               </div>
 
               {/* Detail Pernikahan */}
               <div className="min-w-0 flex-1">
-                <h3 className="mb-3 text-sm font-bold text-[#0F3D2E]">
-                  {coupleName}
-                </h3>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {coupleName}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectMenu("pengaturan")}
+                    className="text-xs font-medium text-primary transition hover:opacity-80"
+                  >
+                    Ubah info
+                  </button>
+                </div>
 
-                <div className="space-y-2 text-xs text-[#556B5C]">
+                <div className="space-y-1.5 text-xs text-secondary-foreground">
                   <p className="flex items-center gap-2">
-                    <CalendarDays className="h-4 w-4 shrink-0 text-[#6B8F71]" />
+                    <CalendarDays className="h-4 w-4 shrink-0 text-accent-sage" />
                     <span>
                       Tanggal Pernikahan:{" "}
                       {weddingDate
@@ -636,9 +1056,9 @@ export default function Home() {
                   </p>
 
                   <p className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 shrink-0 text-[#6B8F71]" />
+                    <Clock className="h-4 w-4 shrink-0 text-accent-sage" />
                     <span>
-                      Akad & Resepsi:{" "}
+                      Akad &amp; Resepsi:{" "}
                       {akadTime || receptionTime
                         ? [
                           akadTime ? `Akad ${akadTime} WIB` : null,
@@ -653,14 +1073,10 @@ export default function Home() {
                   </p>
 
                   <p className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 text-[#6B8F71]" />
+                    <MapPin className="h-4 w-4 shrink-0 text-accent-sage" />
                     <span>
                       Lokasi:{" "}
-                      {venueName || venueAddress
-                        ? [venueName, venueAddress]
-                          .filter(Boolean)
-                          .join(" — ")
-                        : "Belum diatur"}
+                      {venueLabel || "Belum diatur"}
                     </span>
                   </p>
                 </div>
@@ -672,211 +1088,379 @@ export default function Home() {
         {/* Active Submenu Content */}
         <PageTransition viewKey={activeMenu}>
           {activeMenu === "beranda" && (
-            <>
-              {/* Ringkasan utama: Countdown | Progres | Kalender */}
-              <div className="mb-5 grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1fr)]">
-                {/* COUNTDOWN */}
-                <CountdownCard totalDays={daysRemaining} />
+            <div className="flex flex-col gap-[18px]">
+              {/* Couple Hero & Countdown */}
+              <CountdownCard
+                totalDays={daysRemaining}
+                coupleName={coupleName}
+                weddingDate={weddingDate}
+                venueLabel={venueLabel}
+              />
 
-                {/* PROGRES KESELURUHAN */}
+              <div className="grid min-w-0 grid-cols-1 gap-[18px] md:grid-cols-2">
+                {/* Kesiapan Pernikahan Card */}
                 <motion.section
                   initial={hydrated ? { opacity: 0, y: 10 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={MOTION_TRANSITIONS.page}
-                  className="flex h-[320px] min-w-0 flex-col justify-between rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs"
+                  aria-label="Kesiapan pernikahan"
+                  className="order-1 flex w-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
                 >
-                  <h2 className="text-base font-bold text-[#0F3D2E]">
-                    Progres Keseluruhan
-                  </h2>
+                  <header className="flex items-center justify-between gap-3">
+                    <h2 className="font-serif text-[19px] font-medium leading-[24px] text-foreground">
+                      Kesiapan pernikahan
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMenu("aktivitas")}
+                      className="text-[13px] font-medium text-primary transition hover:opacity-80"
+                    >
+                      Lihat detail
+                    </button>
+                  </header>
 
-                  <div className="mt-5 flex flex-col items-center gap-4">
-                    <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
-                      <svg
-                        className="h-full w-full -rotate-90"
-                        viewBox="0 0 160 160"
-                        aria-label={`Progres ${progress}%`}
-                      >
-                        <circle
-                          cx="80"
-                          cy="80"
-                          r={circleRadius}
-                          fill="transparent"
-                          stroke="#E8EFE6"
-                          strokeWidth="12"
-                        />
-
-                        <motion.circle
-                          cx="80"
-                          cy="80"
-                          r={circleRadius}
-                          fill="transparent"
-                          stroke="#0F3D2E"
-                          strokeWidth="12"
-                          strokeLinecap="round"
-                          strokeDasharray={circleCircumference}
-                          initial={
-                            hydrated
-                              ? { strokeDashoffset: circleCircumference }
-                              : false
-                          }
-                          animate={{ strokeDashoffset }}
-                          transition={MOTION_SPRINGS.gentle}
-                        />
-                      </svg>
-
-                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-2xl font-bold text-[#0F3D2E]">
-                          {progress}%
-                        </span>
-
-                        <span className="mt-0.5 text-[10px] text-[#556B5C]">
-                          selesai
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="w-full min-w-0">
-                      <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
-                        <span className="text-[#556B5C]">Tugas selesai</span>
-
-                        <span className="font-semibold text-[#0F3D2E]">
-                          {completedTasks}/{totalTasks}
-                        </span>
-                      </div>
-
-                      <div className="h-2 overflow-hidden rounded-full bg-[#E8EFE6]">
-                        <motion.div
-                          className="h-full rounded-full bg-[#6B8F71]"
-                          initial={hydrated ? { width: "0%" } : false}
-                          animate={{ width: `${progress}%` }}
-                          transition={MOTION_SPRINGS.gentle}
-                        />
-                      </div>
-
-                      <p className="mt-3 text-xs font-semibold text-[#0F3D2E]">
-                        {remainingTasks === 0
-                          ? "Semua persiapan selesai!"
-                          : `${remainingTasks} tugas tersisa`}
-                      </p>
-                    </div>
+                  <div className="flex items-baseline gap-1">
+                    <span className="font-serif text-[30px] font-normal leading-[34px] tracking-[-0.3px] text-status-ok tabular-nums-wedding">
+                      {readinessScore}
+                    </span>
+                    <span className="text-[13px] text-secondary-foreground">
+                      /100
+                    </span>
+                    <StatusPill
+                      tone={
+                        readinessScore >= 50
+                          ? "ok"
+                          : readinessScore >= 25
+                            ? "warning"
+                            : "muted"
+                      }
+                      className="ml-auto"
+                    >
+                      {readinessStatus}
+                    </StatusPill>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleSelectMenu("aktivitas")}
-                    className="mt-4 pt-2 text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
-                  >
-                    Lihat tugas
-                  </button>
+                  <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+                    <div className="flex items-center justify-between text-[13px] leading-[19px]">
+                      <span className="text-foreground">Checklist</span>
+                      <span className="text-secondary-foreground tabular-nums-wedding">
+                        {completedTasks} dari {totalTasks}
+                      </span>
+                    </div>
+                    <ProgressTrack
+                      value={progress}
+                      variant="solid"
+                      size="sm"
+                      className="!bg-border"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
+                    <div className="flex items-center justify-between text-[13px] leading-[19px]">
+                      <span className="text-foreground">Tabungan</span>
+                      <span className="text-secondary-foreground tabular-nums-wedding">
+                        {formatCompactRupiah(collectedFund)} dari {formatCompactRupiah(targetBudget)}
+                      </span>
+                    </div>
+                    <ProgressTrack
+                      value={fundPct}
+                      variant="solid"
+                      size="sm"
+                      className="!bg-border"
+                      barClassName="!bg-accent-gold"
+                    />
+                  </div>
                 </motion.section>
 
-                {/* KALENDER */}
-                <div className="h-full min-w-0">
-                  <CalendarWidget
-                    schedules={schedules}
-                    onOpenFullSchedule={() => handleSelectMenu("jadwal")}
-                  />
-                </div>
-              </div>
+                {/* Akses Cepat Grid */}
+                <section
+                  className="order-2 flex min-w-0 flex-col gap-3 md:order-3 md:col-span-2"
+                  aria-label="Akses cepat"
+                >
+                  <h2 className="font-serif text-[19px] font-medium leading-[24px] text-foreground">
+                    Akses cepat
+                  </h2>
 
-              {/* Progres kolaborasi pasangan */}
-              <section className="mb-5 rounded-3xl border border-[#DCE6DA] bg-white p-4 shadow-xs sm:p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-bold text-[#0F3D2E]">
-                      Progres Kolaborasi Pasangan
-                    </h2>
+                  <div className="grid grid-cols-4 gap-x-1 gap-y-3 lg:grid-cols-8">
+                    {(
+                      [
+                        {
+                          label: "Aktivitas",
+                          onClick: () => handleSelectMenu("aktivitas"),
+                          circleClass:
+                            "bg-status-ok-soft text-foreground dark:text-foreground",
+                          icon: <ChecklistIcon className="h-5 w-5" />,
+                        },
+                        {
+                          label: "Jadwal",
+                          onClick: () => handleSelectMenu("jadwal"),
+                          circleClass:
+                            "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
+                          icon: <CalendarIcon className="h-5 w-5" />,
+                        },
+                        {
+                          label: "Anggaran",
+                          onClick: () => handleSelectMenu("anggaran"),
+                          circleClass:
+                            "bg-accent-rose-soft text-[#5E2B20] dark:text-[#F3E1DB]",
+                          icon: <WalletIcon className="h-5 w-5" />,
+                        },
+                        {
+                          label: "Seserahan",
+                          onClick: () => handleSelectMenu("seserahan"),
+                          circleClass:
+                            "bg-status-ok-soft text-foreground dark:text-foreground",
+                          icon: <GiftIcon className="h-5 w-5" />,
+                        },
+                        {
+                          label: "Vendor",
+                          onClick: () => handleSelectMenu("vendor"),
+                          circleClass:
+                            "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
+                          icon: <Store className="h-5 w-5" strokeWidth={1.8} />,
+                        },
+                        {
+                          label: "Tamu",
+                          onClick: () => handleSelectMenu("tamu"),
+                          circleClass:
+                            "bg-accent-rose-soft text-[#5E2B20] dark:text-[#F3E1DB]",
+                          icon: <Mail className="h-5 w-5" strokeWidth={1.8} />,
+                        },
+                        {
+                          label: "Pengaturan",
+                          onClick: () => handleSelectMenu("pengaturan"),
+                          circleClass:
+                            "bg-status-ok-soft text-foreground dark:text-foreground",
+                          icon: (
+                            <SlidersHorizontal
+                              className="h-5 w-5"
+                              strokeWidth={1.8}
+                            />
+                          ),
+                        },
+                        {
+                          label: "Lainnya",
+                          onClick: () => handleSelectMenu("menu"),
+                          badge: "Baru",
+                          circleClass:
+                            "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
+                          icon: (
+                            <LayoutGrid className="h-5 w-5" strokeWidth={1.8} />
+                          ),
+                        },
+                      ] as {
+                        label: string;
+                        onClick: () => void;
+                        circleClass: string;
+                        icon: React.ReactNode;
+                        badge?: string;
+                      }[]
+                    ).map((shortcut) => (
+                      <motion.button
+                        key={shortcut.label}
+                        type="button"
+                        onClick={shortcut.onClick}
+                        whileTap={{ scale: 0.95 }}
+                        transition={MOTION_TRANSITIONS.micro}
+                        className="group relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
+                      >
+                        {shortcut.badge && (
+                          <span className="absolute right-1.5 top-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
+                            {shortcut.badge}
+                          </span>
+                        )}
 
-                    <p className="mt-1 text-xs text-[#6B7D70]">
-                      Pembagian dan penyelesaian tugas Adam, Hawa, dan bersama.
-                    </p>
+                        <span
+                          className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border border-border transition-transform duration-150 group-active:scale-95 ${shortcut.circleClass}`}
+                        >
+                          {shortcut.icon}
+                        </span>
+
+                        <span className="block w-full truncate text-[11.5px] font-semibold leading-[14px] tracking-[0.1px] text-foreground">
+                          {shortcut.label}
+                        </span>
+                      </motion.button>
+                    ))}
+                  </div>
+                </section>
+
+                {/* Budget Summary Card */}
+                <section
+                  aria-label="Ringkasan budget"
+                  className="order-3 flex w-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 md:order-2"
+                >
+                  <div className="grid grid-cols-2 items-center gap-4">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-[13px] leading-[19px] text-secondary-foreground">
+                        Dialokasikan
+                      </span>
+                      <span className="font-serif text-[22px] font-normal leading-[26px] tracking-[-0.1px] text-foreground tabular-nums-wedding">
+                        {formatCompactRupiah(allocatedBudget)}
+                      </span>
+                      <span className="text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
+                        dari {formatCompactRupiah(targetBudget)}
+                      </span>
+                    </div>
+
+                    <div className="flex min-w-0 flex-col gap-0.5 border-l border-border pl-4">
+                      <span className="text-[13px] leading-[19px] text-secondary-foreground">
+                        Sudah dibayar
+                      </span>
+                      <span className="font-serif text-[22px] font-normal leading-[26px] tracking-[-0.1px] text-foreground tabular-nums-wedding">
+                        {formatCompactRupiah(paidAmount)}
+                      </span>
+                      <span className="text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
+                        sisa {formatCompactRupiah(unpaidAllocated)}
+                      </span>
+                    </div>
                   </div>
 
+                  <div
+                    className="flex h-1.5 overflow-hidden rounded-full bg-border"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="h-full bg-accent-gold transition-all duration-300"
+                      style={{ width: `${paidBarPct}%` }}
+                    />
+                    <div
+                      className="h-full bg-accent-gold-soft transition-all duration-300"
+                      style={{ width: `${allocatedUnpaidPct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-4 text-[13px] leading-[19px] text-secondary-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-accent-gold" />
+                        Terbayar
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full border border-accent-gold bg-accent-gold-soft" />
+                        Belum dibayar
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMenu("anggaran")}
+                      className="text-[13px] font-medium text-primary transition hover:opacity-80"
+                    >
+                      Kelola
+                    </button>
+                  </div>
+                </section>
+              </div>
+
+              {/* Tugas Terdekat List */}
+              <section className="flex flex-col gap-2" aria-label="Tugas terdekat">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-serif text-[19px] font-medium leading-[24px] text-foreground">
+                    Tugas terdekat
+                  </h2>
                   <button
                     type="button"
                     onClick={() => handleSelectMenu("aktivitas")}
-                    className="text-xs font-semibold text-[#0F3D2E] hover:text-[#184F3C]"
+                    className="text-[13px] font-medium text-primary transition hover:opacity-80"
                   >
-                    Kelola aktivitas
+                    Semua tugas
                   </button>
                 </div>
 
-                <motion.div
-                  variants={staggerContainerVariants}
-                  initial={hydrated ? "initial" : false}
-                  animate="animate"
-                  className="grid min-w-0 gap-3 sm:grid-cols-3"
-                >
-                  {[
-                    {
-                      label: "Tugas Adam",
-                      stats: adamStats,
-                      borderClass: "border-l-[#6B8F71]",
-                      barClass: "bg-[#6B8F71]",
-                      icon: "single" as const,
-                    },
-                    {
-                      label: "Tugas Hawa",
-                      stats: hawaStats,
-                      borderClass: "border-l-[#D4AF37]",
-                      barClass: "bg-[#D4AF37]",
-                      icon: "single" as const,
-                    },
-                    {
-                      label: "Tugas Bersama",
-                      stats: bersamaStats,
-                      borderClass: "border-l-[#0F3D2E]",
-                      barClass: "bg-[#0F3D2E]",
-                      icon: "group" as const,
-                    },
-                  ].map((card) => (
-                    <motion.div
-                      key={card.label}
-                      variants={staggerItemVariants}
-                      whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
-                      className={`rounded-2xl border border-[#DCE6DA] border-l-4 ${card.borderClass} bg-[#FCFDFB] p-3.5`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-xs font-semibold text-[#0F3D2E]">
-                          {card.icon === "group" ? (
-                            <UsersIcon className="h-4 w-4 text-[#6B8F71]" />
-                          ) : (
-                            <UserIcon className="h-4 w-4 text-[#6B8F71]" />
-                          )}
-                          {card.label}
-                        </span>
+                <ul className="divide-y divide-border border-y border-border">
+                  {upcomingTasks.map((task) => {
+                    const isDone = task.status === "Selesai";
+                    const dateRef = task.dueDate || task.scheduledDate;
+                    const formattedTaskDate = dateRef
+                      ? new Date(`${dateRef}T00:00:00`).toLocaleDateString(
+                        "id-ID",
+                        { day: "numeric", month: "short" }
+                      )
+                      : null;
 
-                        <span className="text-sm font-bold text-[#0F3D2E]">
-                          {card.stats.pct}%
-                        </span>
-                      </div>
+                    return (
+                      <li key={task.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleChangeTaskStatus(
+                              task.id,
+                              isDone ? "Belum Dimulai" : "Selesai"
+                            )
+                          }
+                          aria-pressed={isDone}
+                          className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-surface-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
+                        >
+                          <span
+                            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${
+                              isDone
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-muted-foreground text-transparent"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                          </span>
 
-                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E8EFE6]">
-                        <motion.div
-                          className={`h-full rounded-full ${card.barClass}`}
-                          initial={hydrated ? { width: "0%" } : false}
-                          animate={{ width: `${card.stats.pct}%` }}
-                          transition={MOTION_SPRINGS.gentle}
-                        />
-                      </div>
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={`block truncate text-[15px] leading-[22px] ${
+                                isDone
+                                  ? "font-normal text-secondary-foreground line-through"
+                                  : "font-semibold text-foreground"
+                              }`}
+                            >
+                              {task.title}
+                            </span>
+                            <span className="block text-[13px] leading-[19px] text-secondary-foreground">
+                              {isDone
+                                ? "Selesai"
+                                : formattedTaskDate
+                                  ? `Jatuh tempo ${formattedTaskDate}`
+                                  : task.category}
+                            </span>
+                          </span>
 
-                      <p className="mt-2 text-[11px] text-[#556B5C]">
-                        {card.stats.doneCount} dari {card.stats.totalCount} tugas
-                        selesai
-                      </p>
-                    </motion.div>
-                  ))}
-                </motion.div>
+                          <StatusPill tone={isDone ? "ok" : "muted"}>
+                            {task.assignee}
+                          </StatusPill>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
+            </div>
+          )}
 
-              <StatsCards
-                completedTasks={completedTasks}
-                totalTasks={totalTasks}
-                daysRemaining={daysRemaining}
-                budgetText={budgetShort}
-                guestCount={totalGuests}
-              />
-            </>
+          {activeMenu === "menu" && (
+            <MenuDashboardView
+              coupleName={coupleName}
+              coupleInitials={coupleInitials}
+              weddingDate={weddingDate}
+              akadTime={akadTime}
+              receptionTime={receptionTime}
+              venueLabel={venueLabel}
+              daysRemaining={daysRemaining}
+              readinessScore={readinessScore}
+              schedulesCount={scheduledCount}
+              collectedFund={collectedFund}
+              fundPct={fundPct}
+              seserahanBoughtCount={seserahanBoughtCount}
+              seserahanTotalCount={seserahan.length}
+              surveyVendorCount={surveyVendorCount}
+              bookedVendorCount={bookedVendorCount}
+              attendingGuestsCount={attendingGuestsCount}
+              completedTasks={completedTasks}
+              totalTasks={totalTasks}
+              hariHOpen={menuHariHOpen}
+              onHariHOpenChange={setMenuHariHOpen}
+              backLabel={backTargetInfo.label}
+              onBack={handleBackNavigation}
+              onBackToBeranda={() => handleSelectMenu("beranda")}
+              onSelectMenu={handleSelectMenu}
+              onShowToast={showToast}
+            />
           )}
 
           {activeMenu === "aktivitas" && (
@@ -941,27 +1525,62 @@ export default function Home() {
               onDeleteTask={(id) =>
                 setTasks((prev) => prev.filter((t) => t.id !== id))
               }
+              selectedCategory={aktivitasCategory}
+              onCategoryChange={setAktivitasCategory}
             />
           )}
 
           {activeMenu === "jadwal" && (
             <JadwalView
-              progressReplayKey={progressReplayKey}
               coupleName={coupleName}
+              weddingDate={weddingDate}
+              daysRemaining={daysRemaining}
+              progressReplayKey={progressReplayKey}
+              taskCategories={taskCategories}
               tasks={tasks}
-              schedules={schedules}
               onChangeStatus={handleChangeTaskStatus}
               onScheduleTask={handleScheduleTask}
               onClearSchedule={handleClearTaskSchedule}
+              onAddScheduledAgenda={(payload) => {
+                const now = new Date().toISOString();
+                setTasks((prev) => [
+                  {
+                    id: `task-${Date.now()}`,
+                    title: payload.title,
+                    category: payload.category,
+                    assignee: payload.assignee,
+                    status: "Belum Dimulai",
+                    done: false,
+                    scheduledDate: payload.scheduledDate,
+                    startTime: payload.startTime,
+                    endTime: payload.endTime,
+                    location: payload.location,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                  ...prev,
+                ]);
+              }}
+              onSelectMenu={handleSelectMenu}
+              onShowToast={showToast}
+              onBack={handleBackNavigation}
+              backLabel={backTargetInfo.label}
             />
           )}
 
           {activeMenu === "anggaran" && (
             <AnggaranView
+              activeSubTab={anggaranSubTab}
+              onSubTabChange={setAnggaranSubTab}
+              daysRemaining={daysRemaining}
+              hasWeddingDate={Boolean(weddingDate)}
+              savingsDeposits={savingsDeposits}
+              onQuickDeposit={handleAddSavingsDeposit}
+              onDeleteSavingsDeposit={handleDeleteSavingsDeposit}
               targetBudget={targetBudget}
               collectedFund={collectedFund}
               onUpdateTargetBudget={setTargetBudget}
-              onUpdateCollectedFund={setCollectedFund}
+              onUpdateCollectedFund={handleSetCollectedFundManual}
               budgets={budgets}
               seserahanItems={seserahan}
               payments={payments}
@@ -1089,6 +1708,10 @@ export default function Home() {
               onDeleteItem={(id) =>
                 setSeserahan((prev) => prev.filter((s) => s.id !== id))
               }
+              selectedCategory={seserahanCategory}
+              onCategoryChange={setSeserahanCategory}
+              isDetailOpen={seserahanDetailOpen}
+              onDetailOpenChange={setSeserahanDetailOpen}
             />
           )}
 
@@ -1199,6 +1822,10 @@ export default function Home() {
                   prev.filter((b) => b.id !== `bud-ven-${id}`)
                 );
               }}
+              selectedCategory={vendorCategory}
+              onCategoryChange={setVendorCategory}
+              isDetailOpen={vendorDetailOpen}
+              onDetailOpenChange={setVendorDetailOpen}
             />
           )}
 
@@ -1269,10 +1896,166 @@ export default function Home() {
         </PageTransition>
 
         {/* Footer */}
-        <footer className="mt-9 px-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-xs text-[#6B8F71]">
+        <footer className="mt-9 px-2 pb-2 text-center text-xs text-accent-sage md:pb-4">
           Made with love for your forever story ♡
         </footer>
       </section>
+
+      {!addActionMeta.disabled && (
+        <motion.button
+          type="button"
+          onClick={handleContextualAdd}
+          aria-label={addActionMeta.label}
+          title={addActionMeta.label}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.96 }}
+          transition={MOTION_TRANSITIONS.micro}
+          className="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-primary px-5 py-3 text-xs font-semibold text-primary-foreground shadow-lg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage md:inline-flex"
+        >
+          <span className="text-base leading-none" aria-hidden="true">
+            +
+          </span>
+          <span>{addActionMeta.label}</span>
+        </motion.button>
+      )}
+
+      <MobileBottomDock
+        activeMenu={activeMenu}
+        onSelectMenu={(key) => handleSelectMenu(key, { navigationMode: "root" })}
+        onOpenQuickAction={handleContextualAdd}
+        addLabel={addActionMeta.label}
+        addDisabled={addActionMeta.disabled}
+      />
+
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={MOTION_TRANSITIONS.micro}
+            className="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-foreground px-4 py-2 text-[13px] font-medium text-surface shadow-md"
+          >
+            {toastMessage}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <QuickActionModal
+        isOpen={showQuickAction}
+        onClose={() => setShowQuickAction(false)}
+        activeMenu={activeMenu}
+        anggaranSubTab={anggaranSubTab}
+        aktivitasCategory={aktivitasCategory}
+        seserahanCategory={seserahanCategory}
+        vendorCategory={vendorCategory}
+        taskCategories={taskCategories}
+        seserahanCategories={seserahanCategories}
+        vendorCategories={vendorCategories}
+        tasks={tasks}
+        budgets={budgets}
+        payments={payments}
+        seserahanItems={seserahan}
+        vendors={vendors}
+        onAddTask={(title, category, assignee, dueDate) => {
+          const now = new Date().toISOString();
+
+          setTasks((prev) => [
+            {
+              id: `task-${Date.now()}`,
+              title,
+              category,
+              assignee,
+              status: "Belum Dimulai",
+              done: false,
+              dueDate,
+              createdAt: now,
+              updatedAt: now,
+            },
+            ...prev,
+          ]);
+        }}
+        onAddTaskCategory={(name) =>
+          setTaskCategories((prev) =>
+            prev.includes(name) ? prev : [...prev, name]
+          )
+        }
+        onAddScheduledAgenda={(payload) => {
+          const now = new Date().toISOString();
+          setTasks((prev) => [
+            {
+              id: `task-${Date.now()}`,
+              title: payload.title,
+              category: payload.category,
+              assignee: payload.assignee,
+              status: "Belum Dimulai",
+              done: false,
+              scheduledDate: payload.scheduledDate,
+              startTime: payload.startTime,
+              endTime: payload.endTime,
+              location: payload.location,
+              createdAt: now,
+              updatedAt: now,
+            },
+            ...prev,
+          ]);
+        }}
+        onAddBudget={(item) =>
+          setBudgets((prev) => [{ id: `bud-${Date.now()}`, ...item }, ...prev])
+        }
+        onAddSavingsDeposit={handleAddSavingsDeposit}
+        onAddPayment={(tx) => {
+          const now = new Date().toISOString();
+
+          setPayments((prev) => [
+            {
+              id: `pay-${Date.now()}`,
+              createdAt: now,
+              updatedAt: now,
+              ...tx,
+            },
+            ...prev,
+          ]);
+        }}
+        onAddSeserahanCategory={(name) =>
+          setSeserahanCategories((prev) =>
+            prev.includes(name) ? prev : [...prev, name]
+          )
+        }
+        onAddSeserahanItem={(item) =>
+          setSeserahan((prev) => [{ id: `ses-${Date.now()}`, ...item }, ...prev])
+        }
+        onAddVendorCategory={(name) =>
+          setVendorCategories((prev) =>
+            prev.includes(name) ? prev : [...prev, name]
+          )
+        }
+        onAddVendor={(vendor) => {
+          const newId = `ven-${Date.now()}`;
+
+          setVendors((prev) => [{ id: newId, ...vendor }, ...prev]);
+
+          if (vendor.inBudget) {
+            setBudgets((prev) => [
+              ...prev,
+              {
+                id: `bud-ven-${newId}`,
+                title: vendor.category,
+                vendor: vendor.name,
+                category: vendor.category,
+                amount: vendor.price,
+                plan: "Plan A",
+                paid: false,
+              },
+            ]);
+          }
+        }}
+        onAddGuest={(guest) =>
+          setGuests((prev) => [{ id: `gst-${Date.now()}`, ...guest }, ...prev])
+        }
+        onShowToast={showToast}
+      />
     </main>
   );
 }

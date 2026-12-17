@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Wedding Planner – Prototype Dashboard</title>
+<meta name="claude:search" content="Prototype dashboard aplikasi wedding planner berbahasa Indonesia, tampilan mobile elegan dengan nama pasangan di tengah, cincin hitung mundur hari, skor persiapan, budget, menu fitur, dan daftar tugas. Palet hijau sage, emas, dan rose dengan gradasi halus.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F6F2;--surface:#FFFFFF;--line:#DCE3DA;--ink:#17302B;--muted:#6A7D74;
+  --brand:#1F4D43;--brand-soft:#DCE9E2;--gold:#B08435;--gold-soft:#F4E9D0;--rose:#A85C4B;--rose-soft:#F3E1DB;
+  --ok:#2E7D5B;--on-brand:#FFFFFF;color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E1A17;--surface:#162924;--line:#2A4039;--ink:#EAF1EC;--muted:#9BB0A6;
+  --brand:#8FD0B5;--brand-soft:#223A33;--gold:#D8B368;--gold-soft:#3A3120;--rose:#E3A394;--rose-soft:#3B2723;
+  --ok:#7FD1A6;--on-brand:#0E1A17;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1A17;--surface:#162924;--line:#2A4039;--ink:#EAF1EC;--muted:#9BB0A6;--brand:#8FD0B5;--brand-soft:#223A33;--gold:#D8B368;--gold-soft:#3A3120;--rose:#E3A394;--rose-soft:#3B2723;--ok:#7FD1A6;--on-brand:#0E1A17;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:radial-gradient(90% 38% at 50% 0%,color-mix(in srgb,var(--gold) 20%,transparent),transparent 70%),radial-gradient(80% 40% at 0% 100%,color-mix(in srgb,var(--brand) 14%,transparent),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:400 15px/1.5 "DM Sans",system-ui,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:430px;min-height:100vh;padding:12px 18px 104px}
+.serif,h1,h2,.num{font-family:"Fraunces",Georgia,serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:12px}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.bar{display:flex;justify-content:space-between;align-items:center}
+.mono{width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;font:italic 400 15px "Fraunces",serif;color:var(--gold)}
+.bell{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+
+.hero{text-align:center;padding:4px 0 0}
+h1{font-weight:400;font-size:40px;line-height:1.05;letter-spacing:-.015em}
+h1 em{color:var(--gold);font-weight:400;padding:0 4px}
+.when{margin-top:6px;color:var(--muted);font-size:14px;letter-spacing:.02em}
+.orn{display:flex;align-items:center;gap:12px;justify-content:center;margin:10px auto 0;color:var(--gold);width:60%}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.orn::after{transform:scaleX(-1)}
+.orn i{width:6px;height:6px;border:1px solid var(--gold);transform:rotate(45deg)}
+
+.ringwrap{position:relative;width:112px;height:112px;margin:4px auto 0}
+.ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ringwrap .tr{stroke:var(--line);fill:none;stroke-width:3}
+.ringwrap .pr{fill:none;stroke:url(#g);stroke-width:5;stroke-linecap:round;stroke-dasharray:502;stroke-dashoffset:502;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.7,.2,1)}
+.ringwrap .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.num{font-size:36px;line-height:1;font-weight:400;background:linear-gradient(135deg,var(--brand),var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.mid span{color:var(--muted);font-size:12px;margin-top:1px}
+
+.panel{margin-top:14px;padding:16px 18px;border-radius:30px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 12%,var(--surface)),var(--surface) 65%);box-shadow:0 18px 40px -26px color-mix(in srgb,var(--brand) 45%,transparent)}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.ph h2{font-size:19px;font-weight:500}
+.link{color:var(--brand);font-size:14px;font-weight:500}
+.score{display:flex;align-items:baseline;gap:6px;margin:4px 0 0}
+.score b{font:400 44px/1 "Fraunces",serif;color:var(--ok)}
+.score small{color:var(--muted)}
+.score p{margin-left:auto;color:var(--ok);font-size:13px;font-weight:600}
+.m{padding:8px 0 0}
+.m+.m{margin-top:10px;border-top:1px solid var(--line)}
+.mr{display:flex;justify-content:space-between;font-size:14px}
+.mr span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.tk{height:4px;border-radius:9px;background:var(--line);margin-top:9px;overflow:hidden}
+.tk i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--brand),var(--gold));transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+
+.sec{margin-top:18px}
+.cd{display:grid;grid-template-columns:repeat(3,1fr);margin:12px auto 0;max-width:300px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 12%,var(--surface)),var(--surface))}
+.cd div{padding:9px 0 8px;text-align:center}
+.cd div+div{border-left:1px solid var(--line)}
+.cd b{display:block;font:500 26px/1.1 "Fraunces",serif;color:var(--brand)}
+.cd span{font-size:12px;color:var(--muted)}
+.cdrow{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:12px}
+.cdrow .ringwrap{margin:0;flex:none}
+.cdrow .cd{grid-template-columns:1fr;margin:0;width:128px;max-width:none}
+.cdrow .cd div{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:9px 0;text-align:left}
+.cdrow .cd div+div{border-left:0;border-top:1px solid var(--line)}
+.cdrow .cd b{min-width:28px;text-align:right}
+.sec>h2{font-size:18px;font-weight:500;margin-bottom:10px}
+.menu{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px}
+.mi{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;position:relative}
+.mi .c{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:linear-gradient(150deg,var(--surface),color-mix(in srgb,var(--c) 16%,var(--surface)));color:var(--c);transition:transform .2s}
+.mi:active .c{transform:scale(.94)}
+.g{--c:var(--brand)}.y{--c:var(--gold)}.r{--c:var(--rose)}
+.mi sup{position:absolute;top:-6px;right:2px;font-size:10px;font-weight:600;background:var(--gold);color:var(--on-brand);padding:1px 7px;border-radius:99px}
+
+.bud{display:grid;grid-template-columns:1fr 1px 1fr;gap:18px;align-items:center}
+.bud hr{border:0;width:1px;height:46px;background:var(--line)}
+.bud p{font-size:13px;color:var(--muted)}
+.bud b{display:block;font:500 22px/1.25 "Fraunces",serif;margin:2px 0}
+.split{display:flex;height:6px;border-radius:9px;overflow:hidden;margin-top:12px;background:var(--line)}
+.split i:nth-child(1){background:var(--gold);width:25.7%}.split i:nth-child(2){background:color-mix(in srgb,var(--gold) 40%,var(--surface));width:29%}
+.leg{display:flex;gap:16px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.leg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--gold)}
+.leg span+span::before{background:color-mix(in srgb,var(--gold) 40%,var(--surface))}
+
+.tl{list-style:none;padding:0}
+.t{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}
+.t:last-child{border-bottom:1px solid var(--line)}
+.ck{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--muted);flex:none;display:grid;place-items:center;color:var(--on-brand)}
+.t .x{flex:1}.t small{display:block;color:var(--muted);font-size:12.5px}
+.t.done .ck{background:linear-gradient(135deg,var(--brand),var(--gold));border-color:transparent}
+.t.done .x b{text-decoration:line-through;color:var(--muted);font-weight:400}
+.t:not(.done) .ck svg{display:none}
+.t b{font-weight:500}
+
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:calc(100% - 32px);max-width:398px;display:flex;align-items:center;justify-content:space-around;padding:8px 6px;border-radius:99px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 16px 36px -14px rgba(23,48,43,.35)}
+.dock .n{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);min-width:56px;padding:6px 0}
+.dock .n.on{color:var(--brand);font-weight:600}
+.dock .n.on svg{stroke-width:2.1}
+.dock .add{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:var(--on-brand);background:linear-gradient(140deg,color-mix(in srgb,var(--brand) 65%,var(--gold)),var(--brand));margin-top:-26px;box-shadow:0 10px 22px -6px color-mix(in srgb,var(--brand) 60%,transparent);border:3px solid var(--bg)}
+.add svg{width:24px;height:24px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.pr,.tk i,.toast,.mi .c{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <div class="mono">R&amp;N</div>
+    <button class="bell" data-t="Belum ada notifikasi baru" aria-label="Notifikasi"><svg class="i" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/></svg></button>
+  </div>
+
+  <header class="hero">
+    <h1>Raka <em>&amp;</em> Nadia</h1>
+    <p class="when">10 Januari 2027 &nbsp;|&nbsp; Jakarta Selatan</p>
+    <div class="orn"><i></i></div>
+    <div class="cdrow"><div class="ringwrap" role="img" aria-label="32 hari lagi menuju hari pernikahan">
+      <svg viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F4D43"/><stop offset="1" stop-color="#B08435"/></linearGradient></defs>
+        <circle class="tr" cx="100" cy="100" r="80"/><circle class="pr" id="pr" cx="100" cy="100" r="80"/></svg>
+      <div class="mid"><div class="num">32</div><span>hari lagi</span></div>
+    </div>
+  </div>
+  </header>
+
+  <section class="panel" aria-label="Kesiapan">
+    <div class="ph"><h2>Kesiapan pernikahan</h2><button class="link" data-t="Membuka budget">Lihat detail</button></div>
+    <div class="score"><b>96</b><small>/100</small><p>Sehat</p></div>
+    <div class="m"><div class="mr"><span>Checklist</span><span>43 dari 87</span></div><div class="tk"><i data-w="49"></i></div></div>
+    <div class="m"><div class="mr"><span>Tabungan</span><span>Rp22jt dari Rp30jt</span></div><div class="tk"><i data-w="73"></i></div></div>
+  </section>
+
+  <section class="sec">
+    <h2>Akses cepat</h2>
+    <div class="menu">
+      <button class="mi g" data-t="Kalender"><span class="c"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>Kalender</button>
+      <button class="mi y" data-t="Tabungan"><span class="c"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h4a1.5 1.5 0 010 3h-3"/></svg></span>Tabungan</button>
+      <button class="mi r" data-t="Seserahan"><span class="c"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M12 9v11M3 6h18v3H3zM12 6c-2-3-5-2-4 0M12 6c2-3 5-2 4 0"/></svg></span>Seserahan</button>
+      <button class="mi g" data-t="Survey vendor"><span class="c"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span>Survey</button>
+      <button class="mi y" data-t="Vendor"><span class="c"><svg class="i" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0"/></svg></span>Vendor</button>
+      <button class="mi r" data-t="Undangan"><span class="c"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/></svg></span>Undangan</button>
+      <button class="mi g" data-t="Hari-H"><span class="c"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg></span>Hari-H</button>
+      <button class="mi y" data-t="Fitur lainnya"><sup>Baru</sup><span class="c"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></span>Lainnya</button>
+    </div>
+  </section>
+
+  <section class="sec panel" aria-label="Budget">
+    <div class="bud">
+      <div><p>Dialokasikan</p><b>Rp16,4jt</b><p>dari Rp30jt</p></div><hr>
+      <div><p>Sudah dibayar</p><b>Rp7,7jt</b><p>sisa Rp8,7jt</p></div>
+    </div>
+    <div class="split" aria-hidden="true"><i></i><i></i></div>
+    <div class="leg"><span>Terbayar</span><span>Belum dibayar</span></div>
+  </section>
+
+  <section class="sec">
+    <h2>Tugas terdekat</h2>
+    <ul class="tl">
+      <li><button class="t"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span class="x"><b>Konfirmasi katering</b><small>Jatuh tempo 12 Des</small></span></button></li>
+      <li><button class="t done"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span class="x"><b>Fitting kebaya dan jas</b><small>Selesai</small></span></button></li>
+      <li><button class="t"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span class="x"><b>Cetak undangan fisik</b><small>Jatuh tempo 18 Des</small></span></button></li>
+    </ul>
+  </section>
+</div>
+
+<nav class="dock" aria-label="Navigasi utama">
+  <button class="n on"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>Beranda</button>
+  <button class="n"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Tugas</button>
+  <button class="add" data-t="Tambah tugas atau pengeluaran" aria-label="Tambah"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="n"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Budget</button>
+  <button class="n"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-5.5 6-5.5s6 2 6 5.5M16 5a3.5 3.5 0 010 7M18 14.5c2 .6 3 2.2 3 5.5"/></svg>Tamu</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+setTimeout(function(){
+  document.getElementById('pr').style.strokeDashoffset=502*(1-0.73);
+  document.querySelectorAll('.tk i').forEach(function(e){e.style.width=e.dataset.w+'%'});
+},150);
+(function(){
+  var t=new Date(2027,0,10),n=new Date();n=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  var total=Math.max(0,Math.round((t-n)/864e5));
+  var m=(t.getFullYear()-n.getFullYear())*12+t.getMonth()-n.getMonth();
+  var a=new Date(n.getFullYear(),n.getMonth()+m,n.getDate());
+  if(a>t){m--;a=new Date(n.getFullYear(),n.getMonth()+m,n.getDate())}
+  var r=Math.max(0,Math.round((t-a)/864e5));if(total===0){m=0;r=0}
+  m=Math.max(0,m);
+  document.querySelector('.num').textContent=total;
+})();
+var toast=document.getElementById('toast'),tm;
+function say(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('show')},1600)}
+document.querySelectorAll('[data-t]').forEach(function(e){e.addEventListener('click',function(){say(e.dataset.t)})});
+document.querySelectorAll('.t').forEach(function(e){e.addEventListener('click',function(){e.classList.toggle('done')})});
+document.querySelectorAll('.dock .n').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.dock .n').forEach(function(x){x.classList.remove('on')});b.classList.add('on')})});
+</script>
+</body>
+</html>

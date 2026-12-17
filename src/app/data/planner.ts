@@ -76,6 +76,18 @@ export type PaymentTransaction = {
 
 export const initialPayments: PaymentTransaction[] = [];
 
+export type SavingsDeposit = {
+  id: string;
+  amount: number;
+  actor: Assignee | "Penyesuaian";
+  date: string; // YYYY-MM-DD
+  note?: string;
+  kind?: "deposit" | "adjustment";
+  createdAt: string;
+};
+
+export const initialSavingsDeposits: SavingsDeposit[] = [];
+
 export type SeserahanUnit =
   | "Pcs"
   | "Set"
@@ -547,4 +559,21 @@ export function formatRupiah(amount: number) {
     currency: "IDR",
     maximumFractionDigits: 0,
   }).format(amount);
+}
+
+/**
+ * Format nominal ringkas (mis. Rp 22,5 jt atau Rp 500 rb) untuk ringkasan dashboard dan Tabungan.
+ */
+export function formatCompactRupiah(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+
+  if (abs >= 1_000_000) {
+    const juta = Math.round((abs / 1_000_000) * 10) / 10;
+    return `${sign}Rp ${juta.toString().replace(".", ",")} jt`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}Rp ${Math.round(abs / 1_000)} rb`;
+  }
+  return formatRupiah(amount);
 }

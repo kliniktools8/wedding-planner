@@ -1,0 +1,1952 @@
+"use client";
+
+import type { Variants } from "motion/react";
+import { useEffect, useState } from "react";
+import {
+  type Assignee,
+  type BudgetItem,
+  type BudgetPlan,
+  type GuestItem,
+  type PaymentMethod,
+  type PaymentTransaction,
+  type SeserahanItem,
+  type SeserahanStatus,
+  type SeserahanUnit,
+  type TaskItem,
+  type VendorItem,
+  type VendorStatus,
+  formatRupiah,
+} from "../data/planner";
+import {
+  AnimatedModal,
+  MOTION_DURATIONS,
+  MOTION_EASINGS,
+  MOTION_TRANSITIONS,
+  motion,
+} from "./motion";
+import type { MenuKey } from "./Sidebar";
+
+export type AnggaranSubTabKey = "budgeting" | "dana" | "pembayaran";
+type HomeQuickMode = "task" | "savings";
+type PaymentSourceKey = "vendor" | "seserahan" | "activity";
+
+const CREATE_NEW_CATEGORY_VALUE = "__create_new_category__";
+
+const PAYMENT_METHODS: PaymentMethod[] = [
+  "Transfer Bank",
+  "QRIS",
+  "E-Wallet",
+  "Cash",
+  "Kartu Kredit",
+];
+
+const SESERAHAN_UNITS: SeserahanUnit[] = [
+  "Set",
+  "Pcs",
+  "Box",
+  "Pasang",
+  "Buah",
+  "Lusin",
+  "Lainnya",
+];
+
+const SESERAHAN_STATUSES: SeserahanStatus[] = [
+  "Belum Dibeli",
+  "Sudah Dibeli",
+  "Sedang Diproses",
+  "Sudah Dikemas",
+  "Siap Diserahkan",
+];
+
+const VENDOR_STATUSES: VendorStatus[] = ["Pending", "Survey", "Booked"];
+
+const bottomSheetVariants: Variants = {
+  initial: {
+    opacity: 0,
+    y: 44,
+  },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: MOTION_TRANSITIONS.modal,
+  },
+  exit: {
+    opacity: 0,
+    y: 32,
+    transition: {
+      duration: MOTION_DURATIONS.fast,
+      ease: MOTION_EASINGS.appleInOut,
+    },
+  },
+};
+
+const INPUT_CLASS =
+  "min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none transition focus:border-primary";
+
+const SELECT_CLASS =
+  "min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none transition focus:border-primary";
+
+const LABEL_CLASS = "mb-1.5 block text-xs font-medium text-foreground";
+
+const SUBMIT_BUTTON_CLASS =
+  "w-full min-h-11 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage";
+
+function getTodayDateString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function formatCurrencyDigits(rawDigits: string): string {
+  const digits = rawDigits.replace(/\D/g, "");
+  if (!digits) return "";
+  return `Rp ${new Intl.NumberFormat("id-ID").format(Number(digits))}`;
+}
+
+function parseCurrencyDigits(value: string): number {
+  const digits = value.replace(/\D/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+type QuickActionModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  activeMenu: MenuKey;
+  anggaranSubTab: AnggaranSubTabKey;
+  aktivitasCategory: string | null;
+  seserahanCategory: string | null;
+  vendorCategory: string | null;
+  taskCategories: string[];
+  seserahanCategories: string[];
+  vendorCategories: string[];
+  tasks: TaskItem[];
+  budgets: BudgetItem[];
+  payments: PaymentTransaction[];
+  seserahanItems: SeserahanItem[];
+  vendors: VendorItem[];
+  onAddTask: (
+    title: string,
+    category: string,
+    assignee: Assignee,
+    dueDate?: string
+  ) => void;
+  onAddTaskCategory: (name: string) => void;
+  onAddScheduledAgenda: (payload: {
+    title: string;
+    category: string;
+    assignee: Assignee;
+    scheduledDate: string;
+    startTime: string;
+    endTime?: string;
+    location?: string;
+  }) => void;
+  onAddBudget: (item: Omit<BudgetItem, "id">) => void;
+  onAddSavingsDeposit: (amount: number, actor: Assignee, note?: string) => void;
+  onAddPayment: (
+    tx: Omit<PaymentTransaction, "id" | "createdAt" | "updatedAt">
+  ) => void;
+  onAddSeserahanCategory: (name: string) => void;
+  onAddSeserahanItem: (item: Omit<SeserahanItem, "id">) => void;
+  onAddVendorCategory: (name: string) => void;
+  onAddVendor: (vendor: Omit<VendorItem, "id">) => void;
+  onAddGuest: (guest: Omit<GuestItem, "id">) => void;
+  onShowToast?: (message: string) => void;
+};
+
+/**
+ * Quick Add Bottom Sheet kontekstual dari tombol `+`.
+ * Mobile: bottom sheet menempel di bawah layar; Desktop: modal terpusat yang konsisten.
+ * Mengikuti Light / Dark / System Theme melalui token warna aplikasi.
+ */
+export default function QuickActionModal({
+  isOpen,
+  onClose,
+  activeMenu,
+  anggaranSubTab,
+  aktivitasCategory,
+  seserahanCategory,
+  vendorCategory,
+  taskCategories,
+  seserahanCategories,
+  vendorCategories,
+  tasks,
+  budgets,
+  payments,
+  seserahanItems,
+  vendors,
+  onAddTask,
+  onAddTaskCategory,
+  onAddScheduledAgenda,
+  onAddBudget,
+  onAddSavingsDeposit,
+  onAddPayment,
+  onAddSeserahanCategory,
+  onAddSeserahanItem,
+  onAddVendorCategory,
+  onAddVendor,
+  onAddGuest,
+  onShowToast,
+}: QuickActionModalProps) {
+  const [formSessionKey, setFormSessionKey] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setFormSessionKey((prev) => prev + 1);
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  const handleClose = () => {
+    setFormSessionKey((prev) => prev + 1);
+    onClose();
+  };
+
+  const contextKey = `${formSessionKey}-${activeMenu}-${anggaranSubTab}-${aktivitasCategory ?? ""}-${seserahanCategory ?? ""}-${vendorCategory ?? ""}`;
+
+  return (
+    <AnimatedModal
+      isOpen={isOpen}
+      onBackdropClick={handleClose}
+      ariaLabelledBy="quick-add-sheet-title"
+      backdropClassName="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm dark:bg-black/65 md:items-center md:p-4"
+      panelClassName="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border border-border bg-surface text-foreground shadow-2xl md:rounded-[28px]"
+      panelVariants={bottomSheetVariants}
+    >
+      <QuickAddSheetBody
+        key={contextKey}
+        activeMenu={activeMenu}
+        anggaranSubTab={anggaranSubTab}
+        aktivitasCategory={aktivitasCategory}
+        seserahanCategory={seserahanCategory}
+        vendorCategory={vendorCategory}
+        taskCategories={taskCategories}
+        seserahanCategories={seserahanCategories}
+        vendorCategories={vendorCategories}
+        tasks={tasks}
+        budgets={budgets}
+        payments={payments}
+        seserahanItems={seserahanItems}
+        vendors={vendors}
+        onAddTask={onAddTask}
+        onAddTaskCategory={onAddTaskCategory}
+        onAddScheduledAgenda={onAddScheduledAgenda}
+        onAddBudget={onAddBudget}
+        onAddSavingsDeposit={onAddSavingsDeposit}
+        onAddPayment={onAddPayment}
+        onAddSeserahanCategory={onAddSeserahanCategory}
+        onAddSeserahanItem={onAddSeserahanItem}
+        onAddVendorCategory={onAddVendorCategory}
+        onAddVendor={onAddVendor}
+        onAddGuest={onAddGuest}
+        onShowToast={onShowToast}
+        onRequestClose={handleClose}
+      />
+    </AnimatedModal>
+  );
+}
+
+type QuickAddSheetBodyProps = Omit<QuickActionModalProps, "isOpen" | "onClose"> & {
+  onRequestClose: () => void;
+};
+
+function QuickAddSheetBody({
+  activeMenu,
+  anggaranSubTab,
+  aktivitasCategory,
+  seserahanCategory,
+  vendorCategory,
+  taskCategories,
+  seserahanCategories,
+  vendorCategories,
+  tasks,
+  budgets,
+  payments,
+  seserahanItems,
+  vendors,
+  onAddTask,
+  onAddTaskCategory,
+  onAddScheduledAgenda,
+  onAddBudget,
+  onAddSavingsDeposit,
+  onAddPayment,
+  onAddSeserahanCategory,
+  onAddSeserahanItem,
+  onAddVendorCategory,
+  onAddVendor,
+  onAddGuest,
+  onShowToast,
+  onRequestClose,
+}: QuickAddSheetBodyProps) {
+  const defaultTaskCategory = taskCategories[0] ?? "Persiapan Awal";
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Beranda / Menu segmented switcher
+  const [homeMode, setHomeMode] = useState<HomeQuickMode>("task");
+
+  // Task fields (Beranda/Menu + Aktivitas Level 2)
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskCategory, setTaskCategory] = useState(
+    aktivitasCategory ?? defaultTaskCategory
+  );
+  const [taskAssignee, setTaskAssignee] = useState<Assignee>("Bersama");
+  const [taskDueDate, setTaskDueDate] = useState("");
+
+  // Aktivitas Level 1 (Kolom)
+  const [columnName, setColumnName] = useState("");
+
+  // Tabungan / Setor Dana (Beranda/Menu + Anggaran Dana)
+  const [depositAmount, setDepositAmount] = useState("");
+  const [depositActor, setDepositActor] = useState<Assignee>("Bersama");
+  const [depositNote, setDepositNote] = useState("");
+
+  // Jadwal (Agenda)
+  const [agendaTitle, setAgendaTitle] = useState("");
+  const [agendaCategory, setAgendaCategory] = useState(defaultTaskCategory);
+  const [agendaAssignee, setAgendaAssignee] = useState<Assignee>("Bersama");
+  const [agendaDate, setAgendaDate] = useState(getTodayDateString);
+  const [agendaStartTime, setAgendaStartTime] = useState("10:00");
+  const [agendaEndTime, setAgendaEndTime] = useState("");
+  const [agendaLocation, setAgendaLocation] = useState("");
+
+  // Anggaran — Budgeting
+  const [budgetTitle, setBudgetTitle] = useState("");
+  const [budgetVendor, setBudgetVendor] = useState("");
+  const [budgetAmount, setBudgetAmount] = useState("");
+  const [budgetPlan, setBudgetPlan] = useState<BudgetPlan>("Plan A");
+
+  // Anggaran — Pembayaran
+  const [txSourceType, setTxSourceType] = useState<PaymentSourceKey>("vendor");
+  const [txRelatedCategory, setTxRelatedCategory] = useState("");
+  const [txVendorId, setTxVendorId] = useState("");
+  const [txSeserahanId, setTxSeserahanId] = useState("");
+  const [txActivityId, setTxActivityId] = useState("");
+  const [txTitle, setTxTitle] = useState("");
+  const [txAmount, setTxAmount] = useState("");
+  const [txDate, setTxDate] = useState(getTodayDateString);
+  const [txMethod, setTxMethod] = useState<PaymentMethod>("Transfer Bank");
+  const [txNotes, setTxNotes] = useState("");
+  const [txAutoTitle, setTxAutoTitle] = useState(false);
+  const [txAutoAmount, setTxAutoAmount] = useState(false);
+
+  // Seserahan
+  const [sesCatSelect, setSesCatSelect] = useState(
+    seserahanCategory ??
+      (seserahanCategories[0] || CREATE_NEW_CATEGORY_VALUE)
+  );
+  const [sesNewCat, setSesNewCat] = useState("");
+  const [sesTitle, setSesTitle] = useState("");
+  const [sesBrand, setSesBrand] = useState("");
+  const [sesPrice, setSesPrice] = useState("");
+  const [sesQty, setSesQty] = useState("1");
+  const [sesUnit, setSesUnit] = useState<SeserahanUnit>("Set");
+  const [sesStatus, setSesStatus] = useState<SeserahanStatus>("Belum Dibeli");
+
+  // Vendor
+  const [venCatSelect, setVenCatSelect] = useState(
+    vendorCategory ?? (vendorCategories[0] || CREATE_NEW_CATEGORY_VALUE)
+  );
+  const [venNewCat, setVenNewCat] = useState("");
+  const [venName, setVenName] = useState("");
+  const [venContact, setVenContact] = useState("");
+  const [venPrice, setVenPrice] = useState("");
+  const [venStatus, setVenStatus] = useState<VendorStatus>("Pending");
+  const [venNotes, setVenNotes] = useState("");
+  const [venInBudget, setVenInBudget] = useState(false);
+
+  // Tamu
+  const [guestName, setGuestName] = useState("");
+  const [guestCategory, setGuestCategory] =
+    useState<GuestItem["category"]>("Tamu CPP");
+  const [guestType, setGuestType] = useState<GuestItem["type"]>("Regular");
+  const [guestPax, setGuestPax] = useState("2");
+
+  const contextSubtitle = (() => {
+    switch (activeMenu) {
+      case "beranda":
+      case "menu":
+        return "Aksi cepat dari ringkasan";
+      case "aktivitas":
+        return aktivitasCategory
+          ? `Tugas · ${aktivitasCategory}`
+          : "Kolom aktivitas baru";
+      case "jadwal":
+        return "Agenda kalender persiapan";
+      case "anggaran":
+        if (anggaranSubTab === "dana") return "Dana nikah · Setor tabungan";
+        if (anggaranSubTab === "pembayaran") return "Pembayaran terpusat";
+        return "Budgeting · Pos pengeluaran";
+      case "seserahan":
+        return seserahanCategory
+          ? `Seserahan · ${seserahanCategory}`
+          : "Barang seserahan baru";
+      case "vendor":
+        return vendorCategory
+          ? `Vendor · ${vendorCategory}`
+          : "Data vendor baru";
+      case "tamu":
+        return "Daftar tamu undangan";
+      default:
+        return "";
+    }
+  })();
+
+  const clearError = () => {
+    if (errorMessage) setErrorMessage(null);
+  };
+
+  /* ---------------- SUBMIT HANDLERS ---------------- */
+
+  const handleTaskSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = taskTitle.trim();
+    if (!trimmed) {
+      setErrorMessage("Judul tugas wajib diisi.");
+      return;
+    }
+    const targetCategory =
+      activeMenu === "aktivitas" && aktivitasCategory
+        ? aktivitasCategory
+        : taskCategory || defaultTaskCategory;
+
+    onAddTask(trimmed, targetCategory, taskAssignee, taskDueDate || undefined);
+    onShowToast?.(`Tugas "${trimmed}" ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleSavingsSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numeric = parseCurrencyDigits(depositAmount);
+    if (numeric <= 0) {
+      setErrorMessage("Nominal setoran harus lebih dari 0.");
+      return;
+    }
+    onAddSavingsDeposit(numeric, depositActor, depositNote.trim() || undefined);
+    onShowToast?.(`Setoran ${formatRupiah(numeric)} ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleColumnSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = columnName.trim();
+    if (!trimmed) {
+      setErrorMessage("Nama kolom kategori wajib diisi.");
+      return;
+    }
+    onAddTaskCategory(trimmed);
+    onShowToast?.(`Kolom "${trimmed}" ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleAgendaSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agendaTitle.trim() || !agendaDate.trim() || !agendaStartTime.trim()) {
+      setErrorMessage("Judul agenda, tanggal, dan jam mulai wajib diisi.");
+      return;
+    }
+    onAddScheduledAgenda({
+      title: agendaTitle.trim(),
+      category: agendaCategory || defaultTaskCategory,
+      assignee: agendaAssignee,
+      scheduledDate: agendaDate,
+      startTime: agendaStartTime,
+      endTime: agendaEndTime.trim() || undefined,
+      location: agendaLocation.trim() || undefined,
+    });
+    onShowToast?.(`Agenda "${agendaTitle.trim()}" dijadwalkan`);
+    onRequestClose();
+  };
+
+  const handleBudgetSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedTitle = budgetTitle.trim();
+    const numeric = parseCurrencyDigits(budgetAmount);
+    if (!trimmedTitle) {
+      setErrorMessage("Nama kebutuhan / pengeluaran wajib diisi.");
+      return;
+    }
+    if (numeric <= 0) {
+      setErrorMessage("Nominal pengeluaran harus lebih dari 0.");
+      return;
+    }
+    onAddBudget({
+      title: trimmedTitle,
+      vendor: budgetVendor.trim() || "-",
+      category: trimmedTitle,
+      amount: numeric,
+      plan: budgetPlan,
+      paid: false,
+    });
+    onShowToast?.(`Pos "${trimmedTitle}" ditambahkan ke ${budgetPlan}`);
+    onRequestClose();
+  };
+
+  /* ---------------- PAYMENT SOURCE HELPERS ---------------- */
+  const txCategoryOptions =
+    txSourceType === "vendor"
+      ? vendorCategories
+      : txSourceType === "seserahan"
+        ? seserahanCategories
+        : taskCategories;
+
+  const filteredVendorsForTx = txRelatedCategory
+    ? vendors.filter((v) => v.category === txRelatedCategory)
+    : [];
+  const filteredSeserahanForTx = txRelatedCategory
+    ? seserahanItems.filter((s) => s.category === txRelatedCategory)
+    : [];
+  const filteredTasksForTx = txRelatedCategory
+    ? tasks.filter((t) => t.category === txRelatedCategory)
+    : [];
+
+  const handleTxSourceChange = (next: PaymentSourceKey) => {
+    setTxSourceType(next);
+    setTxRelatedCategory("");
+    setTxVendorId("");
+    setTxSeserahanId("");
+    setTxActivityId("");
+    if (txAutoTitle) setTxTitle("");
+    if (txAutoAmount) setTxAmount("");
+    setTxAutoTitle(false);
+    setTxAutoAmount(false);
+    clearError();
+  };
+
+  const handleTxCategoryChange = (cat: string) => {
+    setTxRelatedCategory(cat);
+    setTxVendorId("");
+    setTxSeserahanId("");
+    setTxActivityId("");
+    if (txAutoTitle) setTxTitle("");
+    if (txAutoAmount) setTxAmount("");
+    setTxAutoTitle(false);
+    setTxAutoAmount(false);
+    clearError();
+  };
+
+  const handleSelectTxVendor = (vendorId: string) => {
+    setTxVendorId(vendorId);
+    const v = vendors.find((item) => item.id === vendorId);
+    if (!v) return;
+    const paidSoFar = payments
+      .filter((p) => p.vendorId === v.id)
+      .reduce((sum, p) => sum + p.amount, 0);
+    const remaining = Math.max(0, v.price - paidSoFar);
+    setTxTitle(v.name);
+    setTxAutoTitle(true);
+    if (remaining > 0) {
+      setTxAmount(formatCurrencyDigits(String(remaining)));
+      setTxAutoAmount(true);
+    } else {
+      setTxAmount("");
+      setTxAutoAmount(false);
+    }
+    clearError();
+  };
+
+  const handleSelectTxSeserahan = (itemId: string) => {
+    setTxSeserahanId(itemId);
+    const s = seserahanItems.find((item) => item.id === itemId);
+    if (!s) return;
+    const paidSoFar = payments
+      .filter((p) => p.seserahanItemId === s.id)
+      .reduce((sum, p) => sum + p.amount, 0);
+    const remaining = Math.max(0, s.estimate - paidSoFar);
+    setTxTitle(s.title);
+    setTxAutoTitle(true);
+    if (remaining > 0) {
+      setTxAmount(formatCurrencyDigits(String(remaining)));
+      setTxAutoAmount(true);
+    } else {
+      setTxAmount("");
+      setTxAutoAmount(false);
+    }
+    clearError();
+  };
+
+  const handleSelectTxActivity = (activityId: string) => {
+    setTxActivityId(activityId);
+    const t = tasks.find((item) => item.id === activityId);
+    if (!t) return;
+    setTxTitle(t.title);
+    setTxAutoTitle(true);
+
+    const linkedBudget = t.budgetItemId
+      ? budgets.find((b) => b.id === t.budgetItemId)
+      : undefined;
+    if (linkedBudget) {
+      const paidSoFar = payments
+        .filter((p) => p.budgetItemId === linkedBudget.id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      const remaining = Math.max(0, linkedBudget.amount - paidSoFar);
+      if (remaining > 0) {
+        setTxAmount(formatCurrencyDigits(String(remaining)));
+        setTxAutoAmount(true);
+      } else {
+        setTxAmount("");
+        setTxAutoAmount(false);
+      }
+    } else {
+      setTxAmount("");
+      setTxAutoAmount(false);
+    }
+    clearError();
+  };
+
+  const handlePaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numeric = parseCurrencyDigits(txAmount);
+    if (!txTitle.trim()) {
+      setErrorMessage("Nama pembayaran wajib diisi.");
+      return;
+    }
+    if (numeric <= 0) {
+      setErrorMessage("Nominal pembayaran harus lebih dari 0.");
+      return;
+    }
+    if (txSourceType === "vendor" && (!txRelatedCategory || !txVendorId)) {
+      setErrorMessage("Pilih kategori dan vendor terkait terlebih dahulu.");
+      return;
+    }
+    if (
+      txSourceType === "seserahan" &&
+      (!txRelatedCategory || !txSeserahanId)
+    ) {
+      setErrorMessage(
+        "Pilih kategori dan barang seserahan terkait terlebih dahulu."
+      );
+      return;
+    }
+    if (txSourceType === "activity" && (!txRelatedCategory || !txActivityId)) {
+      setErrorMessage("Pilih kategori dan aktivitas terkait terlebih dahulu.");
+      return;
+    }
+
+    let resolvedCategory = "Vendor";
+    let resolvedBudgetItemId: string | undefined;
+
+    if (txSourceType === "vendor") {
+      const v = vendors.find((item) => item.id === txVendorId);
+      resolvedCategory = v?.category ?? txRelatedCategory ?? "Vendor";
+      resolvedBudgetItemId = budgets.find(
+        (b) => b.id === `bud-ven-${txVendorId}`
+      )?.id;
+    } else if (txSourceType === "seserahan") {
+      resolvedCategory = "Seserahan";
+    } else {
+      const act = tasks.find((t) => t.id === txActivityId);
+      resolvedCategory = act?.category ?? txRelatedCategory ?? "Aktivitas";
+      resolvedBudgetItemId = act?.budgetItemId;
+    }
+
+    onAddPayment({
+      sourceType: txSourceType,
+      category: resolvedCategory,
+      vendorId: txSourceType === "vendor" ? txVendorId : undefined,
+      seserahanItemId:
+        txSourceType === "seserahan" ? txSeserahanId : undefined,
+      activityId: txSourceType === "activity" ? txActivityId : undefined,
+      budgetItemId: resolvedBudgetItemId,
+      title: txTitle.trim(),
+      amount: numeric,
+      date: txDate || getTodayDateString(),
+      method: txMethod,
+      notes: txNotes.trim() || undefined,
+    });
+    onShowToast?.(`Pembayaran ${formatRupiah(numeric)} dicatat`);
+    onRequestClose();
+  };
+
+  const handleSeserahanSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const isCreatingCategory =
+      !seserahanCategory && sesCatSelect === CREATE_NEW_CATEGORY_VALUE;
+    const resolvedCategory = seserahanCategory
+      ? seserahanCategory
+      : isCreatingCategory
+        ? sesNewCat.trim()
+        : sesCatSelect.trim();
+
+    if (!resolvedCategory) {
+      setErrorMessage("Kategori seserahan wajib dipilih atau dibuat.");
+      return;
+    }
+    if (!sesTitle.trim()) {
+      setErrorMessage("Nama barang seserahan wajib diisi.");
+      return;
+    }
+
+    if (
+      !seserahanCategories.some(
+        (cat) => cat.toLowerCase() === resolvedCategory.toLowerCase()
+      )
+    ) {
+      onAddSeserahanCategory(resolvedCategory);
+    }
+
+    const isBought =
+      sesStatus === "Sudah Dibeli" ||
+      sesStatus === "Sudah Dikemas" ||
+      sesStatus === "Siap Diserahkan";
+
+    onAddSeserahanItem({
+      title: sesTitle.trim(),
+      brand: sesBrand.trim() || "-",
+      category: resolvedCategory,
+      estimate: parseCurrencyDigits(sesPrice),
+      bought: isBought,
+      quantity: Math.max(1, Number(sesQty) || 1),
+      unit: sesUnit,
+      status: sesStatus,
+    });
+    onShowToast?.(`Barang "${sesTitle.trim()}" ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleVendorSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const isCreatingCategory =
+      !vendorCategory && venCatSelect === CREATE_NEW_CATEGORY_VALUE;
+    const resolvedCategory = vendorCategory
+      ? vendorCategory
+      : isCreatingCategory
+        ? venNewCat.trim()
+        : venCatSelect.trim();
+
+    if (!resolvedCategory) {
+      setErrorMessage("Kategori vendor wajib dipilih atau dibuat.");
+      return;
+    }
+    if (!venName.trim()) {
+      setErrorMessage("Nama vendor wajib diisi.");
+      return;
+    }
+
+    if (
+      !vendorCategories.some(
+        (cat) => cat.toLowerCase() === resolvedCategory.toLowerCase()
+      )
+    ) {
+      onAddVendorCategory(resolvedCategory);
+    }
+
+    onAddVendor({
+      name: venName.trim(),
+      category: resolvedCategory,
+      contact: venContact.trim() || "-",
+      rating: 4.8,
+      packageDetail: "Paket standar pernikahan",
+      notes: venNotes.trim() || "Belum ada catatan tambahan",
+      price: parseCurrencyDigits(venPrice),
+      status: venStatus,
+      favorite: false,
+      inBudget: venInBudget,
+    });
+    onShowToast?.(`Vendor "${venName.trim()}" ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleGuestSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestName.trim()) {
+      setErrorMessage("Nama tamu / keluarga wajib diisi.");
+      return;
+    }
+    onAddGuest({
+      name: guestName.trim(),
+      category: guestCategory,
+      type: guestType,
+      pax: Math.max(1, Number(guestPax) || 1),
+      rsvp: "Menunggu",
+    });
+    onShowToast?.(`Tamu "${guestName.trim()}" ditambahkan`);
+    onRequestClose();
+  };
+
+  /* ---------------- RENDER CONTEXTUAL BODY ---------------- */
+
+  const isHomeOrMenu = activeMenu === "beranda" || activeMenu === "menu";
+
+  const renderSavingsForm = (submitLabel: string) => (
+    <form onSubmit={handleSavingsSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="quick-savings-amount" className={LABEL_CLASS}>
+          Nominal setoran (Rp)
+        </label>
+        <input
+          id="quick-savings-amount"
+          type="text"
+          inputMode="numeric"
+          autoFocus
+          value={depositAmount}
+          onChange={(e) => {
+            setDepositAmount(formatCurrencyDigits(e.target.value));
+            clearError();
+          }}
+          placeholder="Rp 1.000.000"
+          className={INPUT_CLASS}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="quick-savings-actor" className={LABEL_CLASS}>
+            Penyetor
+          </label>
+          <select
+            id="quick-savings-actor"
+            value={depositActor}
+            onChange={(e) => setDepositActor(e.target.value as Assignee)}
+            className={SELECT_CLASS}
+          >
+            <option value="Bersama">Bersama</option>
+            <option value="Adam">Adam</option>
+            <option value="Hawa">Hawa</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="quick-savings-note" className={LABEL_CLASS}>
+            Catatan (opsional)
+          </label>
+          <input
+            id="quick-savings-note"
+            type="text"
+            value={depositNote}
+            onChange={(e) => setDepositNote(e.target.value)}
+            placeholder="Contoh: Tabungan bulanan"
+            className={INPUT_CLASS}
+          />
+        </div>
+      </div>
+
+      <div className="pt-1">
+        <motion.button
+          type="submit"
+          whileTap={{ scale: 0.98 }}
+          transition={MOTION_TRANSITIONS.micro}
+          className={SUBMIT_BUTTON_CLASS}
+        >
+          {submitLabel}
+        </motion.button>
+      </div>
+    </form>
+  );
+
+  const renderTaskForm = (fixedCategory: string | null) => (
+    <form onSubmit={handleTaskSubmit} className="space-y-4">
+      <div>
+        <label htmlFor="quick-task-title" className={LABEL_CLASS}>
+          Judul tugas
+        </label>
+        <input
+          id="quick-task-title"
+          type="text"
+          autoFocus
+          value={taskTitle}
+          onChange={(e) => {
+            setTaskTitle(e.target.value);
+            clearError();
+          }}
+          placeholder={
+            fixedCategory
+              ? `Contoh: Tugas untuk ${fixedCategory}`
+              : "Contoh: Konfirmasi katering"
+          }
+          className={INPUT_CLASS}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {fixedCategory ? (
+          <div>
+            <span className={LABEL_CLASS}>Kategori</span>
+            <div className="flex min-h-11 items-center rounded-xl border border-border bg-surface-subtle px-3.5 text-sm font-medium text-foreground">
+              {fixedCategory}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="quick-task-category" className={LABEL_CLASS}>
+              Kategori
+            </label>
+            <select
+              id="quick-task-category"
+              value={taskCategory}
+              onChange={(e) => setTaskCategory(e.target.value)}
+              className={SELECT_CLASS}
+            >
+              {taskCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div>
+          <label htmlFor="quick-task-assignee" className={LABEL_CLASS}>
+            Penanggung jawab
+          </label>
+          <select
+            id="quick-task-assignee"
+            value={taskAssignee}
+            onChange={(e) => setTaskAssignee(e.target.value as Assignee)}
+            className={SELECT_CLASS}
+          >
+            <option value="Bersama">Bersama</option>
+            <option value="Adam">Adam</option>
+            <option value="Hawa">Hawa</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="quick-task-due" className={LABEL_CLASS}>
+          Tenggat (opsional)
+        </label>
+        <input
+          id="quick-task-due"
+          type="date"
+          value={taskDueDate}
+          onChange={(e) => setTaskDueDate(e.target.value)}
+          className={INPUT_CLASS}
+        />
+      </div>
+
+      <div className="pt-1">
+        <motion.button
+          type="submit"
+          whileTap={{ scale: 0.98 }}
+          transition={MOTION_TRANSITIONS.micro}
+          className={SUBMIT_BUTTON_CLASS}
+        >
+          Simpan tugas
+        </motion.button>
+      </div>
+    </form>
+  );
+
+  const renderContextualForm = () => {
+    if (isHomeOrMenu) {
+      return homeMode === "task"
+        ? renderTaskForm(null)
+        : renderSavingsForm("Simpan setoran");
+    }
+
+    if (activeMenu === "aktivitas") {
+      if (aktivitasCategory) {
+        return renderTaskForm(aktivitasCategory);
+      }
+      return (
+        <form onSubmit={handleColumnSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="quick-column-name" className={LABEL_CLASS}>
+              Nama kolom kategori baru
+            </label>
+            <input
+              id="quick-column-name"
+              type="text"
+              autoFocus
+              value={columnName}
+              onChange={(e) => {
+                setColumnName(e.target.value);
+                clearError();
+              }}
+              placeholder="Contoh: Dokumen & KUA"
+              className={INPUT_CLASS}
+            />
+          </div>
+          <div className="pt-1">
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.98 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={SUBMIT_BUTTON_CLASS}
+            >
+              Simpan kolom
+            </motion.button>
+          </div>
+        </form>
+      );
+    }
+
+    if (activeMenu === "jadwal") {
+      return (
+        <form onSubmit={handleAgendaSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="quick-agenda-title" className={LABEL_CLASS}>
+              Nama agenda
+            </label>
+            <input
+              id="quick-agenda-title"
+              type="text"
+              autoFocus
+              value={agendaTitle}
+              onChange={(e) => {
+                setAgendaTitle(e.target.value);
+                clearError();
+              }}
+              placeholder="Contoh: Gladi resik akad"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="quick-agenda-category" className={LABEL_CLASS}>
+                Kategori
+              </label>
+              <select
+                id="quick-agenda-category"
+                value={agendaCategory}
+                onChange={(e) => setAgendaCategory(e.target.value)}
+                className={SELECT_CLASS}
+              >
+                {taskCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="quick-agenda-assignee" className={LABEL_CLASS}>
+                Penanggung jawab
+              </label>
+              <select
+                id="quick-agenda-assignee"
+                value={agendaAssignee}
+                onChange={(e) => setAgendaAssignee(e.target.value as Assignee)}
+                className={SELECT_CLASS}
+              >
+                <option value="Bersama">Bersama</option>
+                <option value="Adam">Adam</option>
+                <option value="Hawa">Hawa</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="quick-agenda-date" className={LABEL_CLASS}>
+                Tanggal
+              </label>
+              <input
+                id="quick-agenda-date"
+                type="date"
+                value={agendaDate}
+                onChange={(e) => {
+                  setAgendaDate(e.target.value);
+                  clearError();
+                }}
+                className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-2.5 text-xs text-foreground outline-none transition focus:border-primary"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-agenda-start" className={LABEL_CLASS}>
+                Mulai
+              </label>
+              <input
+                id="quick-agenda-start"
+                type="time"
+                value={agendaStartTime}
+                onChange={(e) => {
+                  setAgendaStartTime(e.target.value);
+                  clearError();
+                }}
+                className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-2.5 text-xs text-foreground outline-none transition focus:border-primary"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-agenda-end" className={LABEL_CLASS}>
+                Selesai
+              </label>
+              <input
+                id="quick-agenda-end"
+                type="time"
+                value={agendaEndTime}
+                onChange={(e) => setAgendaEndTime(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-2.5 text-xs text-foreground outline-none transition focus:border-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="quick-agenda-location" className={LABEL_CLASS}>
+              Lokasi (opsional)
+            </label>
+            <input
+              id="quick-agenda-location"
+              type="text"
+              value={agendaLocation}
+              onChange={(e) => setAgendaLocation(e.target.value)}
+              placeholder="Contoh: Venue Jakarta Selatan"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="pt-1">
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.98 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={SUBMIT_BUTTON_CLASS}
+            >
+              Simpan agenda
+            </motion.button>
+          </div>
+        </form>
+      );
+    }
+
+    if (activeMenu === "anggaran") {
+      if (anggaranSubTab === "dana") {
+        return renderSavingsForm("Simpan setoran");
+      }
+
+      if (anggaranSubTab === "pembayaran") {
+        return (
+          <form onSubmit={handlePaymentSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="quick-pay-source" className={LABEL_CLASS}>
+                  Sumber transaksi
+                </label>
+                <select
+                  id="quick-pay-source"
+                  autoFocus
+                  value={txSourceType}
+                  onChange={(e) =>
+                    handleTxSourceChange(e.target.value as PaymentSourceKey)
+                  }
+                  className={SELECT_CLASS}
+                >
+                  <option value="vendor">Vendor</option>
+                  <option value="seserahan">Seserahan</option>
+                  <option value="activity">Aktivitas</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="quick-pay-category" className={LABEL_CLASS}>
+                  Kategori terkait
+                </label>
+                <select
+                  id="quick-pay-category"
+                  value={txRelatedCategory}
+                  onChange={(e) => handleTxCategoryChange(e.target.value)}
+                  className={SELECT_CLASS}
+                >
+                  <option value="">Pilih kategori</option>
+                  {txCategoryOptions.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {txSourceType === "vendor" && (
+              <div>
+                <label htmlFor="quick-pay-vendor" className={LABEL_CLASS}>
+                  Pilih vendor
+                </label>
+                <select
+                  id="quick-pay-vendor"
+                  disabled={!txRelatedCategory}
+                  value={txVendorId}
+                  onChange={(e) => handleSelectTxVendor(e.target.value)}
+                  className={`${SELECT_CLASS} disabled:opacity-50`}
+                >
+                  <option value="">
+                    {txRelatedCategory
+                      ? "Pilih vendor"
+                      : "Pilih kategori dulu"}
+                  </option>
+                  {filteredVendorsForTx.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {txSourceType === "seserahan" && (
+              <div>
+                <label htmlFor="quick-pay-seserahan" className={LABEL_CLASS}>
+                  Pilih barang seserahan
+                </label>
+                <select
+                  id="quick-pay-seserahan"
+                  disabled={!txRelatedCategory}
+                  value={txSeserahanId}
+                  onChange={(e) => handleSelectTxSeserahan(e.target.value)}
+                  className={`${SELECT_CLASS} disabled:opacity-50`}
+                >
+                  <option value="">
+                    {txRelatedCategory
+                      ? "Pilih barang"
+                      : "Pilih kategori dulu"}
+                  </option>
+                  {filteredSeserahanForTx.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {txSourceType === "activity" && (
+              <div>
+                <label htmlFor="quick-pay-activity" className={LABEL_CLASS}>
+                  Pilih aktivitas
+                </label>
+                <select
+                  id="quick-pay-activity"
+                  disabled={!txRelatedCategory}
+                  value={txActivityId}
+                  onChange={(e) => handleSelectTxActivity(e.target.value)}
+                  className={`${SELECT_CLASS} disabled:opacity-50`}
+                >
+                  <option value="">
+                    {txRelatedCategory
+                      ? "Pilih aktivitas"
+                      : "Pilih kategori dulu"}
+                  </option>
+                  {filteredTasksForTx.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="quick-pay-title" className={LABEL_CLASS}>
+                Nama pembayaran
+              </label>
+              <input
+                id="quick-pay-title"
+                type="text"
+                value={txTitle}
+                onChange={(e) => {
+                  setTxTitle(e.target.value);
+                  setTxAutoTitle(false);
+                  clearError();
+                }}
+                placeholder="Contoh: DP 1 Katering"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="quick-pay-amount" className={LABEL_CLASS}>
+                  Nominal (Rp)
+                </label>
+                <input
+                  id="quick-pay-amount"
+                  type="text"
+                  inputMode="numeric"
+                  value={txAmount}
+                  onChange={(e) => {
+                    setTxAmount(formatCurrencyDigits(e.target.value));
+                    setTxAutoAmount(false);
+                    clearError();
+                  }}
+                  placeholder="Rp 5.000.000"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="quick-pay-date" className={LABEL_CLASS}>
+                  Tanggal
+                </label>
+                <input
+                  id="quick-pay-date"
+                  type="date"
+                  value={txDate}
+                  onChange={(e) => setTxDate(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="quick-pay-method" className={LABEL_CLASS}>
+                  Metode
+                </label>
+                <select
+                  id="quick-pay-method"
+                  value={txMethod}
+                  onChange={(e) =>
+                    setTxMethod(e.target.value as PaymentMethod)
+                  }
+                  className={SELECT_CLASS}
+                >
+                  {PAYMENT_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="quick-pay-notes" className={LABEL_CLASS}>
+                  Catatan (opsional)
+                </label>
+                <input
+                  id="quick-pay-notes"
+                  type="text"
+                  value={txNotes}
+                  onChange={(e) => setTxNotes(e.target.value)}
+                  placeholder="Contoh: Transfer BCA"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <motion.button
+                type="submit"
+                whileTap={{ scale: 0.98 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className={SUBMIT_BUTTON_CLASS}
+              >
+                Simpan pembayaran
+              </motion.button>
+            </div>
+          </form>
+        );
+      }
+
+      // Anggaran — Budgeting
+      return (
+        <form onSubmit={handleBudgetSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="quick-budget-title" className={LABEL_CLASS}>
+              Kebutuhan / pos pengeluaran
+            </label>
+            <input
+              id="quick-budget-title"
+              type="text"
+              autoFocus
+              value={budgetTitle}
+              onChange={(e) => {
+                setBudgetTitle(e.target.value);
+                clearError();
+              }}
+              placeholder="Contoh: Dokumentasi & Video"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="quick-budget-vendor" className={LABEL_CLASS}>
+                Nama vendor (opsional)
+              </label>
+              <input
+                id="quick-budget-vendor"
+                type="text"
+                value={budgetVendor}
+                onChange={(e) => setBudgetVendor(e.target.value)}
+                placeholder="Contoh: Studio Foto"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-budget-amount" className={LABEL_CLASS}>
+                Nominal estimasi (Rp)
+              </label>
+              <input
+                id="quick-budget-amount"
+                type="text"
+                inputMode="numeric"
+                value={budgetAmount}
+                onChange={(e) => {
+                  setBudgetAmount(formatCurrencyDigits(e.target.value));
+                  clearError();
+                }}
+                placeholder="Rp 8.500.000"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="quick-budget-plan" className={LABEL_CLASS}>
+              Rencana anggaran
+            </label>
+            <select
+              id="quick-budget-plan"
+              value={budgetPlan}
+              onChange={(e) => setBudgetPlan(e.target.value as BudgetPlan)}
+              className={SELECT_CLASS}
+            >
+              <option value="Plan A">Plan A</option>
+              <option value="Plan B">Plan B</option>
+            </select>
+          </div>
+
+          <div className="pt-1">
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.98 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={SUBMIT_BUTTON_CLASS}
+            >
+              Simpan pengeluaran
+            </motion.button>
+          </div>
+        </form>
+      );
+    }
+
+    if (activeMenu === "seserahan") {
+      const showNewCatInput =
+        !seserahanCategory && sesCatSelect === CREATE_NEW_CATEGORY_VALUE;
+
+      return (
+        <form onSubmit={handleSeserahanSubmit} className="space-y-4">
+          {!seserahanCategory && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="quick-ses-cat" className={LABEL_CLASS}>
+                  Kategori seserahan
+                </label>
+                <select
+                  id="quick-ses-cat"
+                  value={sesCatSelect}
+                  onChange={(e) => {
+                    setSesCatSelect(e.target.value);
+                    clearError();
+                  }}
+                  className={SELECT_CLASS}
+                >
+                  {seserahanCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                  <option value={CREATE_NEW_CATEGORY_VALUE}>
+                    + Buat Kategori Baru...
+                  </option>
+                </select>
+              </div>
+
+              {showNewCatInput && (
+                <div>
+                  <label htmlFor="quick-ses-new-cat" className={LABEL_CLASS}>
+                    Nama kategori baru
+                  </label>
+                  <input
+                    id="quick-ses-new-cat"
+                    type="text"
+                    value={sesNewCat}
+                    onChange={(e) => {
+                      setSesNewCat(e.target.value);
+                      clearError();
+                    }}
+                    placeholder="Contoh: Tas & Dompet"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="quick-ses-title" className={LABEL_CLASS}>
+              Nama barang
+            </label>
+            <input
+              id="quick-ses-title"
+              type="text"
+              autoFocus
+              value={sesTitle}
+              onChange={(e) => {
+                setSesTitle(e.target.value);
+                clearError();
+              }}
+              placeholder="Contoh: Mukena sutra premium"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="quick-ses-brand" className={LABEL_CLASS}>
+                Brand (opsional)
+              </label>
+              <input
+                id="quick-ses-brand"
+                type="text"
+                value={sesBrand}
+                onChange={(e) => setSesBrand(e.target.value)}
+                placeholder="Contoh: Wardah / Local brand"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-ses-price" className={LABEL_CLASS}>
+                Perkiraan harga (Rp)
+              </label>
+              <input
+                id="quick-ses-price"
+                type="text"
+                inputMode="numeric"
+                value={sesPrice}
+                onChange={(e) =>
+                  setSesPrice(formatCurrencyDigits(e.target.value))
+                }
+                placeholder="Rp 850.000"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="quick-ses-qty" className={LABEL_CLASS}>
+                Jumlah
+              </label>
+              <input
+                id="quick-ses-qty"
+                type="number"
+                min={1}
+                value={sesQty}
+                onChange={(e) => setSesQty(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-ses-unit" className={LABEL_CLASS}>
+                Satuan
+              </label>
+              <select
+                id="quick-ses-unit"
+                value={sesUnit}
+                onChange={(e) => setSesUnit(e.target.value as SeserahanUnit)}
+                className={SELECT_CLASS}
+              >
+                {SESERAHAN_UNITS.map((unit) => (
+                  <option key={unit} value={unit}>
+                    {unit}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="quick-ses-status" className={LABEL_CLASS}>
+                Status
+              </label>
+              <select
+                id="quick-ses-status"
+                value={sesStatus}
+                onChange={(e) =>
+                  setSesStatus(e.target.value as SeserahanStatus)
+                }
+                className={SELECT_CLASS}
+              >
+                {SESERAHAN_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="pt-1">
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.98 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={SUBMIT_BUTTON_CLASS}
+            >
+              Simpan barang
+            </motion.button>
+          </div>
+        </form>
+      );
+    }
+
+    if (activeMenu === "vendor") {
+      const showNewCatInput =
+        !vendorCategory && venCatSelect === CREATE_NEW_CATEGORY_VALUE;
+
+      return (
+        <form onSubmit={handleVendorSubmit} className="space-y-4">
+          {!vendorCategory && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="quick-ven-cat" className={LABEL_CLASS}>
+                  Kategori vendor
+                </label>
+                <select
+                  id="quick-ven-cat"
+                  value={venCatSelect}
+                  onChange={(e) => {
+                    setVenCatSelect(e.target.value);
+                    clearError();
+                  }}
+                  className={SELECT_CLASS}
+                >
+                  {vendorCategories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                  <option value={CREATE_NEW_CATEGORY_VALUE}>
+                    + Buat Kategori Baru...
+                  </option>
+                </select>
+              </div>
+
+              {showNewCatInput && (
+                <div>
+                  <label htmlFor="quick-ven-new-cat" className={LABEL_CLASS}>
+                    Nama kategori baru
+                  </label>
+                  <input
+                    id="quick-ven-new-cat"
+                    type="text"
+                    value={venNewCat}
+                    onChange={(e) => {
+                      setVenNewCat(e.target.value);
+                      clearError();
+                    }}
+                    placeholder="Contoh: Dekorasi & Lighting"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="quick-ven-name" className={LABEL_CLASS}>
+              Nama vendor
+            </label>
+            <input
+              id="quick-ven-name"
+              type="text"
+              autoFocus
+              value={venName}
+              onChange={(e) => {
+                setVenName(e.target.value);
+                clearError();
+              }}
+              placeholder="Contoh: Senja Catering"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="quick-ven-price" className={LABEL_CLASS}>
+                Estimasi harga (Rp)
+              </label>
+              <input
+                id="quick-ven-price"
+                type="text"
+                inputMode="numeric"
+                value={venPrice}
+                onChange={(e) =>
+                  setVenPrice(formatCurrencyDigits(e.target.value))
+                }
+                placeholder="Rp 15.000.000"
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-ven-status" className={LABEL_CLASS}>
+                Status
+              </label>
+              <select
+                id="quick-ven-status"
+                value={venStatus}
+                onChange={(e) => setVenStatus(e.target.value as VendorStatus)}
+                className={SELECT_CLASS}
+              >
+                {VENDOR_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="quick-ven-contact" className={LABEL_CLASS}>
+                Kontak / WA (opsional)
+              </label>
+              <input
+                id="quick-ven-contact"
+                type="text"
+                value={venContact}
+                onChange={(e) => setVenContact(e.target.value)}
+                placeholder="0812..."
+                className={INPUT_CLASS}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="quick-ven-notes" className={LABEL_CLASS}>
+                Catatan (opsional)
+              </label>
+              <input
+                id="quick-ven-notes"
+                type="text"
+                value={venNotes}
+                onChange={(e) => setVenNotes(e.target.value)}
+                placeholder="Paket all-in"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-xs font-medium text-foreground">
+            <input
+              type="checkbox"
+              checked={venInBudget}
+              onChange={(e) => setVenInBudget(e.target.checked)}
+              className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+            />
+            Masukkan estimasi ke Budgeting (Plan A)
+          </label>
+
+          <div className="pt-1">
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.98 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={SUBMIT_BUTTON_CLASS}
+            >
+              Simpan vendor
+            </motion.button>
+          </div>
+        </form>
+      );
+    }
+
+    if (activeMenu === "tamu") {
+      return (
+        <form onSubmit={handleGuestSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="quick-guest-name" className={LABEL_CLASS}>
+              Nama tamu / keluarga
+            </label>
+            <input
+              id="quick-guest-name"
+              type="text"
+              autoFocus
+              value={guestName}
+              onChange={(e) => {
+                setGuestName(e.target.value);
+                clearError();
+              }}
+              placeholder="Contoh: Keluarga Pak Hendra"
+              className={INPUT_CLASS}
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label htmlFor="quick-guest-cat" className={LABEL_CLASS}>
+                Kategori
+              </label>
+              <select
+                id="quick-guest-cat"
+                value={guestCategory}
+                onChange={(e) =>
+                  setGuestCategory(e.target.value as GuestItem["category"])
+                }
+                className={SELECT_CLASS}
+              >
+                <option value="Tamu CPP">Tamu CPP</option>
+                <option value="Tamu CPW">Tamu CPW</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="quick-guest-type" className={LABEL_CLASS}>
+                Tipe
+              </label>
+              <select
+                id="quick-guest-type"
+                value={guestType}
+                onChange={(e) =>
+                  setGuestType(e.target.value as GuestItem["type"])
+                }
+                className={SELECT_CLASS}
+              >
+                <option value="Regular">Regular</option>
+                <option value="VIP">VIP</option>
+                <option value="Keluarga">Keluarga</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="quick-guest-pax" className={LABEL_CLASS}>
+                Pax
+              </label>
+              <input
+                id="quick-guest-pax"
+                type="number"
+                min={1}
+                value={guestPax}
+                onChange={(e) => setGuestPax(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          <div className="pt-1">
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.98 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className={SUBMIT_BUTTON_CLASS}
+            >
+              Simpan tamu
+            </motion.button>
+          </div>
+        </form>
+      );
+    }
+
+    return null;
+  };
+
+  return (
+    <>
+      {/* Drag Handle Mobile */}
+      <div
+        className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border md:hidden"
+        aria-hidden="true"
+      />
+
+      {/* Header */}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-divider px-5 pb-3.5 pt-3 md:pt-5">
+        <div className="min-w-0">
+          <h2
+            id="quick-add-sheet-title"
+            className="font-serif text-[22px] font-normal leading-[26px] text-foreground"
+          >
+            Tambah cepat
+          </h2>
+          {contextSubtitle && (
+            <p className="mt-0.5 truncate text-xs text-secondary-foreground">
+              {contextSubtitle}
+            </p>
+          )}
+        </div>
+
+        <motion.button
+          type="button"
+          onClick={onRequestClose}
+          aria-label="Tutup panel tambah cepat"
+          whileTap={{ scale: 0.92 }}
+          transition={MOTION_TRANSITIONS.micro}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-subtle text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            className="h-4 w-4"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </motion.button>
+      </div>
+
+      {/* Scrollable Body */}
+      <div className="flex-1 overflow-y-auto px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] md:pb-6">
+        {/* Segmented Control khusus Beranda & Menu */}
+        {isHomeOrMenu && (
+          <div
+            role="tablist"
+            aria-label="Pilih aksi tambah cepat"
+            className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface-subtle p-1"
+          >
+            {(
+              [
+                { id: "task", label: "Tugas baru" },
+                { id: "savings", label: "Setor tabungan" },
+              ] as const
+            ).map((tab) => {
+              const active = homeMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setHomeMode(tab.id);
+                    setErrorMessage(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {errorMessage && (
+          <p className="mb-4 rounded-xl border border-accent-rose/30 bg-accent-rose-soft px-3.5 py-2.5 text-xs font-medium text-accent-rose">
+            {errorMessage}
+          </p>
+        )}
+
+        {renderContextualForm()}
+      </div>
+    </>
+  );
+}

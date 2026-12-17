@@ -65,20 +65,20 @@ export default function StatsCards({
           key={stat.label}
           variants={staggerItemVariants}
           whileHover={{ y: -2, transition: MOTION_TRANSITIONS.micro }}
-          className="min-w-0 rounded-2xl border border-[#DCE6DA] bg-white p-3 shadow-xs"
+          className="min-w-0 rounded-2xl border border-border bg-surface p-3.5 shadow-xs transition-colors hover:border-accent-sage/60"
         >
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-[#556B5C]">{stat.label}</p>
-            <span className="text-[#6B8F71]">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-secondary-foreground">{stat.label}</p>
+            <span className="text-accent-sage">
               {STAT_ICONS[stat.label] ?? stat.icon}
             </span>
           </div>
 
           <div className="mt-4 flex items-baseline gap-2">
-            <p className="text-2xl font-semibold text-[#0F3D2E]">
+            <p className="font-serif text-2xl font-medium text-foreground tabular-nums-wedding">
               {getValue(stat.label, stat.value)}
             </p>
-            <span className="text-xs text-[#6B8F71]">{stat.suffix}</span>
+            <span className="text-xs text-muted-foreground">{stat.suffix}</span>
           </div>
         </motion.div>
       ))}

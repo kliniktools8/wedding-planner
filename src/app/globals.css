@@ -1,23 +1,120 @@
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&display=swap");
 @import "tailwindcss";
 
 :root {
-  --background: #FAF9F6;
-  --foreground: #0F3D2E;
+  --background: #F4F6F2;
+  --foreground: #17302B;
+  --surface: #FFFFFF;
+  --surface-muted: #DCE9E2;
+  --surface-subtle: #F4F6F2;
+  --surface-sidebar: #F4F6F2;
+  --border: #DCE3DA;
+  --divider: #DCE3DA;
+  --muted-foreground: #576A61;
+  --secondary-foreground: #576A61;
+  --primary: #1F4D43;
+  --primary-hover: #173A32;
+  --primary-foreground: #FFFFFF;
+  --accent-sage: #576A61;
+  --accent-gold: #B08435;
+  --accent-gold-soft: #F4E9D0;
+  --accent-rose: #A85C4B;
+  --accent-rose-soft: #F3E1DB;
+  --status-ok: #2E7D5B;
+  --status-ok-soft: #DCE9E2;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --background: #0E1A17;
+  --foreground: #EAF1EC;
+  --surface: #162924;
+  --surface-muted: #1D342E;
+  --surface-subtle: #1D342E;
+  --surface-sidebar: #162924;
+  --border: #2A4039;
+  --divider: #2A4039;
+  --muted-foreground: #9BB0A6;
+  --secondary-foreground: #9BB0A6;
+  --primary: #8FD0B5;
+  --primary-hover: #A3DCC4;
+  --primary-foreground: #0E1A17;
+  --accent-sage: #9BB0A6;
+  --accent-gold: #D8B368;
+  --accent-gold-soft: #3A3120;
+  --accent-rose: #E3A394;
+  --accent-rose-soft: #3B2723;
+  --status-ok: #8FD0B5;
+  --status-ok-soft: #223A33;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-sidebar: var(--surface-sidebar);
+  --color-border: var(--border);
+  --color-divider: var(--divider);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent-sage: var(--accent-sage);
+  --color-accent-gold: var(--accent-gold);
+  --color-accent-gold-soft: var(--accent-gold-soft);
+  --color-accent-rose: var(--accent-rose);
+  --color-accent-rose-soft: var(--accent-rose-soft);
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-soft: var(--status-ok-soft);
+
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-serif: "Fraunces", "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-display: "Fraunces", "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html {
+  scrollbar-color: var(--border) transparent;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
 }
 
 h1,
@@ -31,4 +128,51 @@ input,
 select,
 textarea {
   font-family: var(--font-sans);
+}
+
+.panel-warm {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent-gold) 12%, var(--surface)),
+    var(--surface) 65%
+  );
+  box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+.panel-hero-warm {
+  background:
+    radial-gradient(
+      90% 90% at 100% 0%,
+      color-mix(in srgb, var(--accent-gold) 22%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--primary) 16%, var(--surface)),
+      var(--surface) 70%
+    );
+  box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.progress-gradient {
+  background: linear-gradient(90deg, var(--primary), var(--accent-gold));
+}
+
+.text-gradient-brand {
+  background: linear-gradient(135deg, var(--primary), var(--accent-gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-dock-safe {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.tabular-nums-wedding {
+  font-variant-numeric: tabular-nums;
 }

@@ -21,7 +21,7 @@ export const MOTION_EASINGS = {
 };
 
 /**
- * Konfigurasi physics spring terpusat untuk elemen interaktif, modal, dan drawer.
+ * Konfigurasi physics spring terpusat untuk elemen interaktif dan modal.
  */
 export const MOTION_SPRINGS = {
   snappy: {
@@ -34,12 +34,6 @@ export const MOTION_SPRINGS = {
     type: "spring",
     stiffness: 360,
     damping: 32,
-    mass: 0.9,
-  } satisfies Transition,
-  drawer: {
-    type: "spring",
-    stiffness: 380,
-    damping: 36,
     mass: 0.9,
   } satisfies Transition,
   gentle: {
@@ -119,7 +113,7 @@ export const fadeVariants: Variants = {
 };
 
 /**
- * Variants backdrop gelap untuk modal & drawer.
+ * Variants backdrop gelap untuk modal.
  */
 export const modalBackdropVariants: Variants = {
   initial: { opacity: 0 },

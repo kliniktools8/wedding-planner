@@ -6,77 +6,113 @@ import {
   MOTION_TRANSITIONS,
   motion,
 } from "./motion";
+import { CircularProgressRing } from "./ui";
 
 type CountdownCardProps = {
   totalDays: number;
+  coupleName?: string;
+  weddingDate?: string;
+  venueLabel?: string;
 };
 
-export default function CountdownCard({ totalDays }: CountdownCardProps) {
-  const safeDays = Math.max(0, totalDays);
+function formatWeddingDateLabel(weddingDate?: string): string {
+  if (!weddingDate) return "Tanggal pernikahan belum diatur";
+  const parsed = new Date(`${weddingDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return "Tanggal pernikahan belum diatur";
+  return parsed.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
-  const months = Math.floor(safeDays / 30);
-  const weeks = Math.floor(safeDays / 7);
-  const days = safeDays % 7;
-
-  const pad = (value: number) => String(value).padStart(2, "0");
+function renderCoupleTitle(coupleName: string) {
+  const parts = coupleName.split(/\s*&\s*/);
+  if (parts.length !== 2) {
+    return coupleName;
+  }
 
   return (
-    <motion.div
+    <>
+      {parts[0]}{" "}
+      <em className="font-normal not-italic text-accent-gold">&amp;</em>{" "}
+      {parts[1]}
+    </>
+  );
+}
+
+/**
+ * Hero pasangan & hitung mundur pernikahan bergaya editorial tanpa bingkai kartu berat.
+ */
+export default function CountdownCard({
+  totalDays,
+  coupleName = "Adam & Hawa",
+  weddingDate,
+  venueLabel,
+}: CountdownCardProps) {
+  const safeDays = Math.max(0, totalDays);
+  // Progres visual cincin countdown: penuh saat mendekati hari-H jika tanggal sudah diatur
+  const ringPercentage = weddingDate
+    ? Math.max(6, Math.min(100, Math.round((1 - Math.min(safeDays, 365) / 365) * 100)))
+    : 0;
+
+  const dateText = formatWeddingDateLabel(weddingDate);
+  const metaLine = venueLabel ? `${dateText} \u00A0|\u00A0 ${venueLabel}` : dateText;
+
+  return (
+    <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={MOTION_TRANSITIONS.page}
-      className="relative h-[230px] min-h-0 w-full min-w-0 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F3D2E] via-[#1B513E] to-[#3B6B54] p-3 text-[#FAF9F6] shadow-sm md:h-[320px] md:p-5"
+      aria-label="Hitung mundur pernikahan"
+      className="flex flex-col items-center gap-1.5 py-1 text-center"
     >
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#D4AF37]/15 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-12 -left-10 h-36 w-36 rounded-full bg-[#E8EFE6]/15 blur-2xl" />
+      <h1 className="max-w-full break-words font-serif text-[32px] font-normal leading-[36px] tracking-[-0.4px] text-foreground text-balance sm:text-[38px] sm:leading-[42px] [overflow-wrap:anywhere]">
+        {renderCoupleTitle(coupleName)}
+      </h1>
 
-      <div className="relative flex h-full flex-col items-center justify-center text-center">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p
-            key={safeDays}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={MOTION_TRANSITIONS.listItem}
-            className="text-2xl font-bold tracking-tight md:text-4xl"
-          >
-            {safeDays} Hari
-          </motion.p>
-        </AnimatePresence>
+      <p className="max-w-full break-words text-[13px] leading-[19px] text-secondary-foreground [overflow-wrap:anywhere]">
+        {metaLine}
+      </p>
 
-        <p className="mt-0.5 text-xs text-[#E8EFE6]/90 md:mt-1 md:text-sm">
-          menuju hari bahagia Anda.
-        </p>
-
-        <div className="mt-3 grid w-full max-w-md grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
-          {[
-            { value: months, label: "BULAN" },
-            { value: weeks, label: "MINGGU" },
-            { value: days, label: "HARI" },
-          ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-2xl border border-[#E8EFE6]/20 bg-white/10 px-2 py-2 backdrop-blur-sm sm:py-3"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.p
-                  key={`${item.label}-${item.value}`}
-                  initial={{ opacity: 0, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -3 }}
-                  transition={MOTION_TRANSITIONS.listItem}
-                  className="text-xl font-bold tracking-wide md:text-2xl"
-                >
-                  {pad(item.value)}
-                </motion.p>
-              </AnimatePresence>
-              <p className="mt-1 text-[10px] font-semibold tracking-[0.15em] text-[#D4AF37]">
-                {item.label}
-              </p>
-            </div>
-          ))}
-        </div>
+      {/* Ornamen pemisah berlian emas */}
+      <div
+        className="my-1 flex w-48 items-center justify-center gap-3"
+        aria-hidden="true"
+      >
+        <span className="h-px flex-1 bg-border" />
+        <span className="h-2 w-2 rotate-45 border border-accent-gold" />
+        <span className="h-px flex-1 bg-border" />
       </div>
-    </motion.div>
+
+      <div className="mt-1 flex items-center justify-center">
+        <CircularProgressRing
+          value={ringPercentage}
+          size={112}
+          strokeWidth={6}
+          trackStrokeWidth={3.5}
+          ariaLabel={`${safeDays} hari lagi menuju hari pernikahan`}
+          centerContent={
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={safeDays}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={MOTION_TRANSITIONS.listItem}
+                className="flex flex-col items-center"
+              >
+                <span className="font-serif text-[30px] font-normal leading-[34px] tracking-[-0.3px] text-primary tabular-nums-wedding">
+                  {safeDays}
+                </span>
+                <span className="text-[11.5px] font-semibold leading-[14px] tracking-[0.1px] text-secondary-foreground">
+                  hari lagi
+                </span>
+              </motion.div>
+            </AnimatePresence>
+          }
+        />
+      </div>
+    </motion.section>
   );
 }

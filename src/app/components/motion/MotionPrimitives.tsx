@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   animate,
@@ -8,6 +9,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useTransform,
+  type Variants,
 } from "motion/react";
 import {
   MOTION_EASINGS,
@@ -58,6 +60,7 @@ type AnimatedModalProps = {
   onBackdropClick?: () => void;
   backdropClassName?: string;
   panelClassName?: string;
+  panelVariants?: Variants;
   ariaLabel?: string;
   ariaLabelledBy?: string;
 };
@@ -70,8 +73,9 @@ export function AnimatedModal({
   isOpen,
   children,
   onBackdropClick,
-  backdropClassName = "fixed inset-0 z-50 flex items-center justify-center bg-[#0F3D2E]/40 p-4 backdrop-blur-[2px]",
+  backdropClassName = "fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px] dark:bg-black/65",
   panelClassName = "w-full max-w-lg",
+  panelVariants = modalPanelVariants,
   ariaLabel,
   ariaLabelledBy,
 }: AnimatedModalProps) {
@@ -162,7 +166,7 @@ export function AnimatedModal({
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledBy}
             tabIndex={-1}
-            variants={modalPanelVariants}
+            variants={panelVariants}
             initial="initial"
             animate="animate"
             exit="exit"
@@ -275,8 +279,8 @@ type AnimatedProgressBarProps = {
  */
 export function AnimatedProgressBar({
   value,
-  className = "mt-4 h-2.5 overflow-hidden rounded-full bg-[#E8EFE6]",
-  barClassName = "h-full rounded-full bg-[#0F3D2E]",
+  className = "mt-4 h-2.5 overflow-hidden rounded-full bg-surface-muted",
+  barClassName = "h-full rounded-full bg-primary",
 }: AnimatedProgressBarProps) {
   const safeValue = clampPercentage(value);
   const prefersReducedMotion = useReducedMotion();

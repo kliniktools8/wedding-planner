@@ -127,12 +127,14 @@ export default function CalendarWidget({
         : `years-${startYear}`;
 
   return (
-    <div className="flex h-[320px] w-full min-w-0 flex-col overflow-hidden self-start rounded-3xl border border-[#DCE6DA] bg-white p-3 shadow-xs">
+    <div className="flex h-full min-h-[320px] w-full min-w-0 flex-col overflow-hidden self-start rounded-3xl border border-border bg-surface p-4 shadow-xs">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#E8EFE6] pb-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-[#0F3D2E]">
-          <CalendarIcon className="h-4 w-4 text-[#6B8F71]" />
-          <h3>Kalender Jadwal</h3>
+      <div className="flex items-center justify-between border-b border-divider pb-3">
+        <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+          <CalendarIcon className="h-4 w-4 text-accent-sage" />
+          <h3 className="font-serif text-base font-medium text-foreground">
+            Kalender Jadwal
+          </h3>
         </div>
 
         <motion.button
@@ -140,7 +142,7 @@ export default function CalendarWidget({
           onClick={handleJumpToday}
           whileTap={{ scale: 0.96 }}
           transition={MOTION_TRANSITIONS.micro}
-          className="rounded-lg bg-[#E8EFE6] px-2.5 py-1 text-[11px] font-semibold text-[#0F3D2E] transition hover:bg-[#DCE6DA]"
+          className="rounded-full border border-border bg-surface-muted px-3 py-1 text-[11px] font-semibold text-foreground transition hover:border-accent-sage"
         >
           Hari Ini
         </motion.button>
@@ -152,10 +154,10 @@ export default function CalendarWidget({
           type="button"
           onClick={handleHeaderClick}
           title="Klik untuk pilih bulan atau tahun"
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-[#0F3D2E] transition hover:bg-[#E8EFE6]"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-foreground transition hover:bg-surface-muted"
         >
           {headerLabel}
-          <span className="text-[10px] text-[#6B8F71]">
+          <span className="text-[10px] text-accent-sage">
             {view === "days" ? "▾" : "▴"}
           </span>
         </button>
@@ -167,7 +169,7 @@ export default function CalendarWidget({
             aria-label="Sebelumnya"
             whileTap={{ scale: 0.92 }}
             transition={MOTION_TRANSITIONS.micro}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
           >
             <ChevronLeftIcon className="h-4 w-4" />
           </motion.button>
@@ -178,7 +180,7 @@ export default function CalendarWidget({
             aria-label="Berikutnya"
             whileTap={{ scale: 0.92 }}
             transition={MOTION_TRANSITIONS.micro}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
           >
             <ChevronRightIcon className="h-4 w-4" />
           </motion.button>
@@ -201,7 +203,7 @@ export default function CalendarWidget({
                 {DAY_HEADERS.map((day) => (
                   <div
                     key={day}
-                    className="py-0.5 text-[9px] font-semibold text-[#6B8F71]"
+                    className="py-0.5 text-[9px] font-semibold text-muted-foreground"
                   >
                     {day}
                   </div>
@@ -226,8 +228,8 @@ export default function CalendarWidget({
                       <span
                         className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] transition ${
                           isSelected
-                            ? "bg-[#0F3D2E] font-bold text-[#FAF9F6]"
-                            : "text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                            ? "bg-primary font-bold text-primary-foreground"
+                            : "text-foreground hover:bg-surface-muted"
                         }`}
                       >
                         {day}
@@ -235,7 +237,7 @@ export default function CalendarWidget({
 
                       <span
                         className={`mt-0.5 h-1 w-1 rounded-full ${
-                          hasEvent ? "bg-[#D4AF37]" : "bg-transparent"
+                          hasEvent ? "bg-accent-gold" : "bg-transparent"
                         }`}
                       />
                     </button>
@@ -258,8 +260,8 @@ export default function CalendarWidget({
                     }}
                     className={`rounded-xl py-2.5 text-xs font-semibold transition ${
                       idx === currentMonth
-                        ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                        : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-subtle text-foreground hover:bg-surface-muted"
                     }`}
                   >
                     {month}
@@ -281,8 +283,8 @@ export default function CalendarWidget({
                     }}
                     className={`rounded-xl py-2.5 text-xs font-semibold transition ${
                       year === currentYear
-                        ? "bg-[#0F3D2E] text-[#FAF9F6]"
-                        : "bg-[#FAF9F6] text-[#0F3D2E] hover:bg-[#E8EFE6]"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-subtle text-foreground hover:bg-surface-muted"
                     }`}
                   >
                     {year}
@@ -295,9 +297,9 @@ export default function CalendarWidget({
       </div>
 
       {/* Selected Date & Events */}
-      <div className="mt-auto shrink-0 border-t border-dashed border-[#DCE6DA] pt-1.5">
+      <div className="mt-auto shrink-0 border-t border-dashed border-border pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold text-[#0F3D2E]">
+          <span className="text-[11px] font-semibold text-foreground">
             {selectedDay} {SHORT_MONTHS[currentMonth]} {currentYear}
           </span>
 
@@ -305,7 +307,7 @@ export default function CalendarWidget({
             <button
               type="button"
               onClick={onOpenFullSchedule}
-              className="text-[11px] font-semibold text-[#0F3D2E] hover:text-[#6B8F71]"
+              className="text-[11px] font-semibold text-primary transition hover:text-accent-sage"
             >
               Buka Jadwal Lengkap →
             </button>
@@ -325,21 +327,21 @@ export default function CalendarWidget({
                 {selectedEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-2 text-[11px]"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-surface-subtle px-3 py-2 text-[11px]"
                   >
-                    <span className="flex min-w-0 items-center gap-2 font-medium text-[#0F3D2E]">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" />
+                    <span className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-gold" />
                       <span className="truncate">{event.title}</span>
                     </span>
 
-                    <span className="shrink-0 text-[10px] text-[#6B8F71]">
+                    <span className="shrink-0 text-[10px] text-secondary-foreground">
                       {event.assignee}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="mt-2 text-[11px] text-[#6B8F71]">
+              <p className="mt-2 text-[11px] text-muted-foreground">
                 Tidak ada agenda di tanggal ini.
               </p>
             )}

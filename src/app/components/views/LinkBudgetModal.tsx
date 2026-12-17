@@ -63,28 +63,28 @@ function LinkBudgetModalContent({
 
   return (
     <>
-      <div className="mb-4 border-b border-[#E8EFE6] pb-3">
+      <div className="mb-4 border-b border-divider pb-3">
         <h3
           id="link-budget-modal-title"
-          className="text-lg font-bold text-[#0F3D2E]"
+          className="font-serif text-lg font-medium text-foreground"
         >
           Hubungkan ke Anggaran
         </h3>
-        <p className="mt-0.5 text-xs text-[#6B8F71]">
+        <p className="mt-0.5 text-xs text-secondary-foreground">
           Pilih kebutuhan anggaran untuk dihubungkan secara manual dengan{" "}
-          <span className="font-semibold text-[#0F3D2E]">{task.title}</span>.
+          <span className="font-semibold text-foreground">{task.title}</span>.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+          <label className="mb-1.5 block text-xs font-semibold text-foreground">
             1. Pilih Kategori Anggaran
           </label>
           <select
             value={selectedCategory}
             onChange={(e) => handleCategoryChange(e.target.value)}
-            className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+            className="w-full rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
           >
             <option value="Semua">Semua Kategori ({budgets.length})</option>
             {categories.map((cat) => (
@@ -96,13 +96,13 @@ function LinkBudgetModalContent({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#0F3D2E]">
+          <label className="mb-1.5 block text-xs font-semibold text-foreground">
             2. Pilih Kebutuhan Anggaran yang Tersedia
           </label>
           <select
             value={selectedBudgetId}
             onChange={(e) => setSelectedBudgetId(e.target.value)}
-            className="w-full rounded-xl border border-[#DCE6DA] bg-[#FAF9F6] px-3.5 py-2.5 text-sm text-[#0F3D2E] outline-none focus:border-[#0F3D2E]"
+            className="w-full rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary"
           >
             {filteredBudgets.length === 0 ? (
               <option value="">Belum ada kebutuhan anggaran tersedia</option>
@@ -117,20 +117,20 @@ function LinkBudgetModalContent({
         </div>
 
         <AnimatedCollapse isOpen={Boolean(activeBudget)}>
-          <div className="rounded-2xl border border-[#DCE6DA] bg-[#FAF9F6] p-4">
-            <p className="text-[11px] font-semibold tracking-wider text-[#6B8F71] uppercase">
+          <div className="rounded-2xl border border-border bg-surface-subtle p-4">
+            <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               Informasi Budget Terpilih
             </p>
             <div className="mt-2 flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-[#0F3D2E]">
+                <p className="text-sm font-bold text-foreground">
                   {activeBudget?.title}
                 </p>
-                <p className="text-xs text-[#556B5C]">
+                <p className="text-xs text-secondary-foreground">
                   Vendor: {activeBudget?.vendor} • {activeBudget?.plan}
                 </p>
               </div>
-              <p className="text-base font-bold text-[#0F3D2E]">
+              <p className="font-serif text-base font-medium text-foreground tabular-nums-wedding">
                 {formatRupiah(activeBudget?.amount ?? 0)}
               </p>
             </div>
@@ -143,7 +143,7 @@ function LinkBudgetModalContent({
             onClick={onCancel}
             whileTap={{ scale: 0.97 }}
             transition={MOTION_TRANSITIONS.micro}
-            className="rounded-xl border border-[#DCE6DA] bg-white px-5 py-2.5 text-xs font-semibold text-[#556B5C] transition hover:bg-[#E8EFE6] hover:text-[#0F3D2E]"
+            className="rounded-full border border-border bg-surface px-5 py-2 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
           >
             Batal
           </motion.button>
@@ -152,7 +152,7 @@ function LinkBudgetModalContent({
             disabled={!selectedBudgetId}
             whileTap={selectedBudgetId ? { scale: 0.97 } : undefined}
             transition={MOTION_TRANSITIONS.micro}
-            className="rounded-xl bg-[#0F3D2E] px-5 py-2.5 text-xs font-semibold text-[#FAF9F6] transition hover:bg-[#184F3C] disabled:opacity-50"
+            className="rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:opacity-50"
           >
             Hubungkan
           </motion.button>
@@ -198,8 +198,8 @@ export function LinkBudgetModal({
     <AnimatedModal
       isOpen={isOpen}
       ariaLabelledBy="link-budget-modal-title"
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[#0F3D2E]/40 p-4 backdrop-blur-[2px]"
-      panelClassName="w-full max-w-lg rounded-3xl border border-[#DCE6DA] bg-white p-6 shadow-xl outline-none"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
+      panelClassName="w-full max-w-lg rounded-3xl border border-border bg-surface p-6 text-foreground shadow-xl outline-none"
     >
       {task && (
         <LinkBudgetModalContent
