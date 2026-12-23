@@ -919,7 +919,7 @@ function QuickAddSheetBody({
 
       <div>
         <label htmlFor="quick-task-due" className={LABEL_CLASS}>
-          Tenggat (opsional)
+          Tanggal (opsional)
         </label>
         <input
           id="quick-task-due"

@@ -1,7 +1,15 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { LayoutGrid } from "lucide-react";
+import {
+  FileText,
+  Gem,
+  Image as ImageIcon,
+  LayoutGrid,
+  Plane,
+  StickyNote,
+  UsersRound,
+} from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import {
   MOTION_SPRINGS,
@@ -29,7 +37,13 @@ export type MenuKey =
   | "seserahan"
   | "vendor"
   | "tamu"
-  | "pengaturan";
+  | "pengaturan"
+  | "mahar"
+  | "moodboard"
+  | "catatan"
+  | "dokumen"
+  | "keluarga"
+  | "bulan-madu";
 
 export const menuItems: { key: MenuKey; label: string }[] = [
   { key: "beranda", label: "Dashboard" },
@@ -53,6 +67,12 @@ const MENU_ICONS: Record<MenuKey, ReactNode> = {
   vendor: <HeartIcon className="h-[18px] w-[18px]" />,
   tamu: <UsersIcon className="h-[18px] w-[18px]" />,
   pengaturan: <GearIcon className="h-[18px] w-[18px]" />,
+  mahar: <Gem className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  moodboard: <ImageIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  catatan: <StickyNote className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  dokumen: <FileText className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  keluarga: <UsersRound className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+  "bulan-madu": <Plane className="h-[18px] w-[18px]" strokeWidth={1.8} />,
 };
 
 type SidebarProps = {

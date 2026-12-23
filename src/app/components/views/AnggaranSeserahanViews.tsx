@@ -102,11 +102,11 @@ const SOURCE_FILTERS: {
   id: "all" | ActiveTransactionSourceType;
   label: string;
 }[] = [
-  { id: "all", label: "Semua" },
-  { id: "vendor", label: "Vendor" },
-  { id: "seserahan", label: "Seserahan" },
-  { id: "activity", label: "Aktivitas" },
-];
+    { id: "all", label: "Semua" },
+    { id: "vendor", label: "Vendor" },
+    { id: "seserahan", label: "Seserahan" },
+    { id: "activity", label: "Aktivitas" },
+  ];
 
 type AnggaranSubTab = "budgeting" | "dana" | "pembayaran";
 
@@ -201,11 +201,11 @@ export function AnggaranView({
 
   // Payment Transaction Form & Filter State
   const [sourceFilter, setSourceFilter] = useState<
-  "all" | ActiveTransactionSourceType
->("all");
+    "all" | ActiveTransactionSourceType
+  >("all");
   const [editingTxId, setEditingTxId] = useState<string | null>(null);
-const [txSourceType, setTxSourceType] =
-  useState<ActiveTransactionSourceType>("vendor");
+  const [txSourceType, setTxSourceType] =
+    useState<ActiveTransactionSourceType>("vendor");
   const [txRelatedCategory, setTxRelatedCategory] = useState("");
   const [txVendorId, setTxVendorId] = useState("");
   const [txSeserahanId, setTxSeserahanId] = useState("");
@@ -405,13 +405,13 @@ const [txSourceType, setTxSourceType] =
     },
     ...(otherRealisasi > 0
       ? [
-          {
-            key: "other",
-            label: "Lainnya",
-            amount: otherRealisasi,
-            barClass: "bg-accent-sage",
-          },
-        ]
+        {
+          key: "other",
+          label: "Lainnya",
+          amount: otherRealisasi,
+          barClass: "bg-accent-sage",
+        },
+      ]
       : []),
   ];
   const maxPaymentSourceAmount = Math.max(
@@ -426,12 +426,6 @@ const [txSourceType, setTxSourceType] =
       amount: methodPayments.reduce((sum, p) => sum + p.amount, 0),
     };
   }).filter((item) => item.count > 0);
-
-  const handleSaveTarget = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdateTargetBudget(Math.max(0, Number(targetInput) || 0));
-    setEditingTarget(false);
-  };
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -471,20 +465,20 @@ const [txSourceType, setTxSourceType] =
     setTxError(null);
   };
 
-const handleSourceChange = (next: ActiveTransactionSourceType) => {
-  setTxSourceType(next);
-  setTxRelatedCategory("");
-  setTxVendorId("");
-  setTxSeserahanId("");
-  setTxActivityId("");
+  const handleSourceChange = (next: ActiveTransactionSourceType) => {
+    setTxSourceType(next);
+    setTxRelatedCategory("");
+    setTxVendorId("");
+    setTxSeserahanId("");
+    setTxActivityId("");
 
-  if (autoFilledTitle) setTxTitle("");
-  if (autoFilledAmount) setTxAmount("");
+    if (autoFilledTitle) setTxTitle("");
+    if (autoFilledAmount) setTxAmount("");
 
-  setAutoFilledTitle(false);
-  setAutoFilledAmount(false);
-  setTxError(null);
-};
+    setAutoFilledTitle(false);
+    setAutoFilledAmount(false);
+    setTxError(null);
+  };
 
   const handleRelatedCategoryChange = (cat: string) => {
     setTxRelatedCategory(cat);
@@ -613,20 +607,20 @@ const handleSourceChange = (next: ActiveTransactionSourceType) => {
     }
 
     const payload: Omit<PaymentTransaction, "id" | "createdAt" | "updatedAt"> =
-      {
-        sourceType: txSourceType,
-        category: resolvedCategory,
-        vendorId: txSourceType === "vendor" ? txVendorId : undefined,
-        seserahanItemId:
-          txSourceType === "seserahan" ? txSeserahanId : undefined,
-        activityId: txSourceType === "activity" ? txActivityId : undefined,
-        budgetItemId: resolvedBudgetItemId,
-        title: txTitle.trim(),
-        amount: num,
-        date: txDate || getTodayDateString(),
-        method: txMethod,
-        notes: txNotes.trim() || undefined,
-      };
+    {
+      sourceType: txSourceType,
+      category: resolvedCategory,
+      vendorId: txSourceType === "vendor" ? txVendorId : undefined,
+      seserahanItemId:
+        txSourceType === "seserahan" ? txSeserahanId : undefined,
+      activityId: txSourceType === "activity" ? txActivityId : undefined,
+      budgetItemId: resolvedBudgetItemId,
+      title: txTitle.trim(),
+      amount: num,
+      date: txDate || getTodayDateString(),
+      method: txMethod,
+      notes: txNotes.trim() || undefined,
+    };
 
     if (editingTxId) {
       onUpdatePayment(editingTxId, payload);
@@ -636,14 +630,14 @@ const handleSourceChange = (next: ActiveTransactionSourceType) => {
     resetTxForm();
   };
 
-const startEditTx = (tx: PaymentTransaction) => {
-  const src = tx.sourceType ?? "other";
+  const startEditTx = (tx: PaymentTransaction) => {
+    const src = tx.sourceType ?? "other";
 
-  // Transaksi lama dari sumber "other" tidak dapat diedit melalui form baru.
-  if (src === "other") return;
+    // Transaksi lama dari sumber "other" tidak dapat diedit melalui form baru.
+    if (src === "other") return;
 
-  setEditingTxId(tx.id);
-  setTxSourceType(src);
+    setEditingTxId(tx.id);
+    setTxSourceType(src);
 
     if (src === "vendor") {
       const v = vendors.find((item) => item.id === tx.vendorId);
@@ -703,11 +697,10 @@ const startEditTx = (tx: PaymentTransaction) => {
               onClick={() => setSubTab(tab.id)}
               whileTap={{ scale: 0.97 }}
               transition={MOTION_TRANSITIONS.micro}
-              className={`relative min-w-0 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${
-                isActive
-                  ? "text-primary-foreground"
-                  : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
-              }`}
+              className={`relative min-w-0 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${isActive
+                ? "text-primary-foreground"
+                : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                }`}
             >
               {isActive && (
                 <motion.span
@@ -741,75 +734,7 @@ const startEditTx = (tx: PaymentTransaction) => {
                   ? { label: "Kembali ke beranda", onClick: onBackToDashboard }
                   : undefined
               }
-              action={
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    setTargetInput(String(targetBudget));
-                    setEditingTarget((p) => !p);
-                  }}
-                  aria-expanded={editingTarget}
-                  whileTap={{ scale: 0.96 }}
-                  transition={MOTION_TRANSITIONS.micro}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-xs font-semibold text-primary transition hover:border-accent-sage hover:bg-surface-muted"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" />
-                  Atur Target
-                </motion.button>
-              }
             />
-
-            {/* Inline Editor Target Anggaran */}
-            <AnimatedCollapse isOpen={editingTarget}>
-              <SectionPanel className="bg-surface-subtle">
-                <form
-                  onSubmit={handleSaveTarget}
-                  className="flex flex-col gap-3 sm:flex-row sm:items-end"
-                >
-                  <div className="min-w-0 flex-1">
-                    <label
-                      htmlFor="budgeting-target-input"
-                      className="mb-1.5 block text-xs font-semibold text-foreground"
-                    >
-                      Target Anggaran Pernikahan (Rp)
-                    </label>
-                    <input
-                      id="budgeting-target-input"
-                      type="text"
-                      inputMode="numeric"
-                      value={
-                        targetInput
-                          ? `Rp ${Number(targetInput).toLocaleString("id-ID")}`
-                          : ""
-                      }
-                      onChange={(e) =>
-                        setTargetInput(e.target.value.replace(/\D/g, ""))
-                      }
-                      placeholder="Rp 0"
-                      className="min-h-11 w-full rounded-xl border border-border bg-surface px-4 text-sm font-medium text-foreground outline-none transition focus:border-primary"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingTarget(false)}
-                      className="min-h-11 rounded-xl border border-border px-4 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
-                    >
-                      Batal
-                    </button>
-                    <motion.button
-                      type="submit"
-                      whileTap={{ scale: 0.97 }}
-                      transition={MOTION_TRANSITIONS.micro}
-                      className="min-h-11 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover"
-                    >
-                      Simpan Target
-                    </motion.button>
-                  </div>
-                </form>
-              </SectionPanel>
-            </AnimatedCollapse>
 
             {/* Hero Ringkasan Budgeting + Circular Progress + Progress Bar + 3 Stats */}
             <SectionPanel variant="hero" ariaLabel="Ringkasan budgeting">
@@ -904,11 +829,10 @@ const startEditTx = (tx: PaymentTransaction) => {
 
                 <div className="min-w-0 pl-2">
                   <p
-                    className={`font-serif text-sm font-medium leading-tight tabular-nums-wedding sm:text-lg ${
-                      remainingTarget >= 0
-                        ? "text-status-ok"
-                        : "text-accent-rose"
-                    }`}
+                    className={`font-serif text-sm font-medium leading-tight tabular-nums-wedding sm:text-lg ${remainingTarget >= 0
+                      ? "text-status-ok"
+                      : "text-accent-rose"
+                      }`}
                   >
                     {remainingTarget >= 0
                       ? formatCompactRupiah(remainingTarget)
@@ -969,10 +893,10 @@ const startEditTx = (tx: PaymentTransaction) => {
                           prefersReducedMotion
                             ? { duration: 0 }
                             : {
-                                duration: 0.25,
-                                delay: Math.min(idx * 0.04, 0.24),
-                                ease: MOTION_EASINGS.appleOut,
-                              }
+                              duration: 0.25,
+                              delay: Math.min(idx * 0.04, 0.24),
+                              ease: MOTION_EASINGS.appleOut,
+                            }
                         }
                         className="space-y-1"
                       >
@@ -1007,10 +931,10 @@ const startEditTx = (tx: PaymentTransaction) => {
                               prefersReducedMotion
                                 ? { duration: 0 }
                                 : {
-                                    duration: 0.65,
-                                    delay: Math.min(idx * 0.05, 0.28),
-                                    ease: MOTION_EASINGS.appleOut,
-                                  }
+                                  duration: 0.65,
+                                  delay: Math.min(idx * 0.05, 0.28),
+                                  ease: MOTION_EASINGS.appleOut,
+                                }
                             }
                           />
                         </div>
@@ -1033,11 +957,10 @@ const startEditTx = (tx: PaymentTransaction) => {
                       onClick={() => setActivePlan(plan)}
                       whileTap={{ scale: 0.97 }}
                       transition={MOTION_TRANSITIONS.micro}
-                      className={`min-h-9 rounded-full border px-3.5 text-xs font-medium transition ${
-                        isPlanActive
-                          ? "border-primary bg-primary font-semibold text-primary-foreground"
-                          : "border-border bg-surface text-secondary-foreground hover:border-accent-sage hover:text-foreground"
-                      }`}
+                      className={`min-h-9 rounded-full border px-3.5 text-xs font-medium transition ${isPlanActive
+                        ? "border-primary bg-primary font-semibold text-primary-foreground"
+                        : "border-border bg-surface text-secondary-foreground hover:border-accent-sage hover:text-foreground"
+                        }`}
                     >
                       {plan === "Plan B" ? "Plan B (Grand Ballroom)" : "Plan A"}
                     </motion.button>
@@ -1625,958 +1548,954 @@ const startEditTx = (tx: PaymentTransaction) => {
           </motion.div>
         )}
 
-      
 
 
-{subTab === "dana" && (
-  <motion.div
-    key="tab-dana"
-    variants={pageVariants}
-    initial="initial"
-    animate="animate"
-    exit="exit"
-  >
-    <TabunganSection
-      targetBudget={targetBudget}
-      collectedFund={collectedFund}
-      daysRemaining={daysRemaining}
-      hasWeddingDate={hasWeddingDate}
-      savingsDeposits={savingsDeposits}
-      onQuickDeposit={(amount, actor, note) =>
-        onQuickDeposit
-          ? onQuickDeposit(amount, actor, note)
-          : onUpdateCollectedFund(Math.max(0, collectedFund + amount))
-      }
-      onSetCollectedFund={onUpdateCollectedFund}
-      onUpdateTargetBudget={onUpdateTargetBudget}
-      onDeleteDeposit={(id) => onDeleteSavingsDeposit?.(id)}
-      onBackToDashboard={onBackToDashboard}
-    />
-  </motion.div>
-)}
 
-      {subTab === "pembayaran" && (
-        <motion.div
-          key="tab-pembayaran"
-          variants={pageVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-          className="space-y-4"
-        >
-          <PageHeader
-            title="Pembayaran"
-            subtitle="Catat pengeluaran terpusat dan pantau realisasi anggaran"
-            backAction={
-              onBackToDashboard
-                ? { label: "Kembali ke beranda", onClick: onBackToDashboard }
-                : undefined
-            }
-          />
+        {subTab === "dana" && (
+          <motion.div
+            key="tab-dana"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <TabunganSection
+              targetBudget={targetBudget}
+              collectedFund={collectedFund}
+              daysRemaining={daysRemaining}
+              hasWeddingDate={hasWeddingDate}
+              savingsDeposits={savingsDeposits}
+              onQuickDeposit={(amount, actor, note) =>
+                onQuickDeposit
+                  ? onQuickDeposit(amount, actor, note)
+                  : onUpdateCollectedFund(Math.max(0, collectedFund + amount))
+              }
+              onSetCollectedFund={onUpdateCollectedFund}
+              onDeleteDeposit={(id) => onDeleteSavingsDeposit?.(id)}
+              onBackToDashboard={onBackToDashboard}
+            />
+          </motion.div>
+        )}
 
-          {/* Hero Total Realisasi Pembayaran + Circular Progress + Progress Bar + 3 Stats */}
-          <SectionPanel variant="hero" ariaLabel="Ringkasan realisasi pembayaran">
-            <div className="flex items-center justify-between gap-3 sm:gap-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Total Pembayaran ({payments.length} transaksi)
-                </p>
-                <p className="mt-1 font-serif text-2xl font-normal leading-tight text-foreground tabular-nums-wedding sm:text-4xl">
-                  {formatCompactRupiah(totalRealisasi)}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums-wedding">
-                  {formatRupiah(totalRealisasi)}
-                </p>
-                <p className="mt-1.5 text-xs text-secondary-foreground">
-                  dari target {formatCompactRupiah(targetBudget)},{" "}
-                  {remainingAfterRealisasi >= 0 ? (
-                    <>
-                      sisa{" "}
-                      <b className="font-semibold text-status-ok tabular-nums-wedding">
-                        {formatCompactRupiah(remainingAfterRealisasi)}
-                      </b>
-                    </>
-                  ) : (
-                    <>
-                      lebih{" "}
-                      <b className="font-semibold text-accent-rose tabular-nums-wedding">
-                        {formatCompactRupiah(Math.abs(remainingAfterRealisasi))}
-                      </b>
-                    </>
-                  )}
-                </p>
+        {subTab === "pembayaran" && (
+          <motion.div
+            key="tab-pembayaran"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="space-y-4"
+          >
+            <PageHeader
+              title="Pembayaran"
+              subtitle="Catat pengeluaran terpusat dan pantau realisasi anggaran"
+              backAction={
+                onBackToDashboard
+                  ? { label: "Kembali ke beranda", onClick: onBackToDashboard }
+                  : undefined
+              }
+            />
+
+            {/* Hero Total Realisasi Pembayaran + Circular Progress + Progress Bar + 3 Stats */}
+            <SectionPanel variant="hero" ariaLabel="Ringkasan realisasi pembayaran">
+              <div className="flex items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Total Pembayaran ({payments.length} transaksi)
+                  </p>
+                  <p className="mt-1 font-serif text-2xl font-normal leading-tight text-foreground tabular-nums-wedding sm:text-4xl">
+                    {formatCompactRupiah(totalRealisasi)}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums-wedding">
+                    {formatRupiah(totalRealisasi)}
+                  </p>
+                  <p className="mt-1.5 text-xs text-secondary-foreground">
+                    dari target {formatCompactRupiah(targetBudget)},{" "}
+                    {remainingAfterRealisasi >= 0 ? (
+                      <>
+                        sisa{" "}
+                        <b className="font-semibold text-status-ok tabular-nums-wedding">
+                          {formatCompactRupiah(remainingAfterRealisasi)}
+                        </b>
+                      </>
+                    ) : (
+                      <>
+                        lebih{" "}
+                        <b className="font-semibold text-accent-rose tabular-nums-wedding">
+                          {formatCompactRupiah(Math.abs(remainingAfterRealisasi))}
+                        </b>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <CircularProgressRing
+                  value={realisasiPct}
+                  size={94}
+                  strokeWidth={7}
+                  trackStrokeWidth={5}
+                  ariaLabel={`Realisasi anggaran ${realisasiPct}%`}
+                  centerContent={
+                    <span className="font-serif text-xl font-normal text-primary tabular-nums-wedding sm:text-2xl">
+                      <AnimatedPercentage value={realisasiPct} />
+                    </span>
+                  }
+                />
               </div>
 
-              <CircularProgressRing
-                value={realisasiPct}
-                size={94}
-                strokeWidth={7}
-                trackStrokeWidth={5}
-                ariaLabel={`Realisasi anggaran ${realisasiPct}%`}
-                centerContent={
-                  <span className="font-serif text-xl font-normal text-primary tabular-nums-wedding sm:text-2xl">
+              <div className="mt-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-medium text-muted-foreground">
+                    Realisasi terhadap target anggaran
+                  </span>
+                  <span className="font-semibold text-foreground tabular-nums-wedding">
                     <AnimatedPercentage value={realisasiPct} />
                   </span>
-                }
-              />
-            </div>
-
-            <div className="mt-3.5 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="font-medium text-muted-foreground">
-                  Realisasi terhadap target anggaran
-                </span>
-                <span className="font-semibold text-foreground tabular-nums-wedding">
-                  <AnimatedPercentage value={realisasiPct} />
-                </span>
-              </div>
-              <ProgressTrack value={realisasiPct} size="md" variant="gradient" />
-            </div>
-
-            <div className="mt-3.5 grid grid-cols-3 divide-x divide-border border-t border-divider pt-3">
-              <div className="min-w-0 pr-2">
-                <p className="font-serif text-sm font-medium leading-tight text-status-ok tabular-nums-wedding sm:text-lg">
-                  {formatCompactRupiah(paidBudgetTotal)}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-                  Lunas ({paidBudgets.length})
-                </p>
+                </div>
+                <ProgressTrack value={realisasiPct} size="md" variant="gradient" />
               </div>
 
-              <div className="min-w-0 px-2">
-                <p className="font-serif text-sm font-medium leading-tight text-accent-gold tabular-nums-wedding sm:text-lg">
-                  {formatCompactRupiah(unpaidBudgetTotal)}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-                  Tertunda ({unpaidBudgets.length})
-                </p>
+              <div className="mt-3.5 grid grid-cols-3 divide-x divide-border border-t border-divider pt-3">
+                <div className="min-w-0 pr-2">
+                  <p className="font-serif text-sm font-medium leading-tight text-status-ok tabular-nums-wedding sm:text-lg">
+                    {formatCompactRupiah(paidBudgetTotal)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+                    Lunas ({paidBudgets.length})
+                  </p>
+                </div>
+
+                <div className="min-w-0 px-2">
+                  <p className="font-serif text-sm font-medium leading-tight text-accent-gold tabular-nums-wedding sm:text-lg">
+                    {formatCompactRupiah(unpaidBudgetTotal)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+                    Tertunda ({unpaidBudgets.length})
+                  </p>
+                </div>
+
+                <div className="min-w-0 pl-2">
+                  <p className="font-serif text-sm font-medium leading-tight text-foreground tabular-nums-wedding sm:text-lg">
+                    {formatCompactRupiah(totalRealisasi)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
+                    Terbayar
+                  </p>
+                </div>
+              </div>
+            </SectionPanel>
+
+            {/* Distribusi Sumber & Metode Pembayaran Aktual */}
+            <SectionPanel
+              className="!p-4"
+              ariaLabel="Ringkasan sumber dan metode pembayaran"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-serif text-base font-medium text-foreground sm:text-lg">
+                    Sumber &amp; Metode Pembayaran
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Proporsi realisasi per sumber dana
+                  </p>
+                </div>
+                <StatusPill tone="muted">{payments.length} transaksi</StatusPill>
               </div>
 
-              <div className="min-w-0 pl-2">
-                <p className="font-serif text-sm font-medium leading-tight text-foreground tabular-nums-wedding sm:text-lg">
-                  {formatCompactRupiah(totalRealisasi)}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-                  Terbayar
-                </p>
-              </div>
-            </div>
-          </SectionPanel>
-
-          {/* Distribusi Sumber & Metode Pembayaran Aktual */}
-          <SectionPanel
-            className="!p-4"
-            ariaLabel="Ringkasan sumber dan metode pembayaran"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="font-serif text-base font-medium text-foreground sm:text-lg">
-                  Sumber &amp; Metode Pembayaran
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  Proporsi realisasi per sumber dana
-                </p>
-              </div>
-              <StatusPill tone="muted">{payments.length} transaksi</StatusPill>
-            </div>
-
-            <div className="space-y-2.5">
-              {paymentSourceBreakdown.map((src, idx) => {
-                const sharePct =
-                  totalRealisasi > 0
-                    ? Math.round((src.amount / totalRealisasi) * 100)
-                    : 0;
-                const widthPct =
-                  src.amount > 0
-                    ? Math.max(
+              <div className="space-y-2.5">
+                {paymentSourceBreakdown.map((src, idx) => {
+                  const sharePct =
+                    totalRealisasi > 0
+                      ? Math.round((src.amount / totalRealisasi) * 100)
+                      : 0;
+                  const widthPct =
+                    src.amount > 0
+                      ? Math.max(
                         4,
                         Math.round((src.amount / maxPaymentSourceAmount) * 100)
                       )
-                    : 0;
+                      : 0;
 
-                return (
-                  <div key={src.key} className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-foreground">
-                        {src.label}
-                      </span>
-                      <span className="font-semibold text-foreground tabular-nums-wedding">
-                        {formatCompactRupiah(src.amount)}{" "}
-                        <span className="font-normal text-muted-foreground">
-                          ({sharePct}%)
+                  return (
+                    <div key={src.key} className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-foreground">
+                          {src.label}
                         </span>
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
-                      <motion.div
-                        className={`h-full rounded-full ${src.barClass}`}
-                        initial={prefersReducedMotion ? false : { width: "0%" }}
-                        animate={{ width: `${widthPct}%` }}
-                        transition={
-                          prefersReducedMotion
-                            ? { duration: 0 }
-                            : {
+                        <span className="font-semibold text-foreground tabular-nums-wedding">
+                          {formatCompactRupiah(src.amount)}{" "}
+                          <span className="font-normal text-muted-foreground">
+                            ({sharePct}%)
+                          </span>
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                        <motion.div
+                          className={`h-full rounded-full ${src.barClass}`}
+                          initial={prefersReducedMotion ? false : { width: "0%" }}
+                          animate={{ width: `${widthPct}%` }}
+                          transition={
+                            prefersReducedMotion
+                              ? { duration: 0 }
+                              : {
                                 duration: 0.65,
                                 delay: Math.min(idx * 0.05, 0.2),
                                 ease: MOTION_EASINGS.appleOut,
                               }
-                        }
-                      />
+                          }
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {paymentMethodStats.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-divider pt-3">
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  Metode:
-                </span>
-                {paymentMethodStats.map((item) => (
-                  <StatusPill key={item.method} tone="muted">
-                    {item.method} ({item.count})
-                  </StatusPill>
-                ))}
-              </div>
-            )}
-          </SectionPanel>
-
-          {/* Centralized Payment Form */}
-          <AnimatedCollapse isOpen={Boolean(editingTxId)}>
-            <div>
-              <SectionPanel>
-                <div className="mb-4 border-b border-divider pb-3">
-                  <h3 className="font-serif text-lg font-medium text-foreground">
-                    Edit Transaksi Pembayaran
-                  </h3>
-                  <p className="mt-0.5 text-xs text-secondary-foreground">
-                    Pilih sumber transaksi (Vendor, Seserahan, atau Aktivitas) agar seluruh pengeluaran tercatat terpusat.
-                  </p>
-                </div>
-
-                <AnimatedCollapse isOpen={Boolean(txError)}>
-                  <div className="mb-4 rounded-xl border border-accent-gold/40 bg-accent-gold-soft px-4 py-2.5 text-xs font-semibold text-foreground">
-                    {txError}
-                  </div>
-                </AnimatedCollapse>
-
-                <form onSubmit={handleTxSubmit} className="grid gap-4 sm:grid-cols-2">
-                  {/* Baris 1: Sumber Transaksi & Kategori Terkait */}
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                      Sumber Transaksi
-                    </label>
-                    <select
-                      value={txSourceType}
-                  onChange={(e) =>
-                    handleSourceChange(e.target.value as ActiveTransactionSourceType)
-                  }
-                  className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
-                >
-                  <option value="vendor">Vendor</option>
-                  <option value="seserahan">Seserahan</option>
-                  <option value="activity">Aktivitas</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Kategori Terkait <span className="text-accent-gold">*</span>
-                </label>
-                <select
-                  value={txRelatedCategory}
-                  onChange={(e) => handleRelatedCategoryChange(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
-                >
-                  <option value="">-- Pilih kategori --</option>
-                  {(txSourceType === "vendor"
-                    ? vendorCategories
-                    : txSourceType === "seserahan"
-                      ? seserahanCategories
-                      : taskCategories
-                  ).map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Baris 2: Pilih Data Terkait sesuai Kategori */}
-              <AnimatePresence mode="wait" initial={false}>
-                {txSourceType === "vendor" && (
-                  <motion.div
-                    key="src-vendor"
-                    variants={fadeVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="sm:col-span-2"
-                  >
-                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                      Pilih Vendor Terkait <span className="text-accent-gold">*</span>
-                    </label>
-                    <select
-                      value={txVendorId}
-                      disabled={!txRelatedCategory}
-                      onChange={(e) => handleSelectVendor(e.target.value)}
-                      className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
-                    >
-                      <option value="">
-                        {txRelatedCategory
-                          ? "-- Pilih vendor terdaftar --"
-                          : "-- Pilih kategori terlebih dahulu --"}
-                      </option>
-                      {vendors
-                        .filter((v) => v.category === txRelatedCategory)
-                        .map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name} — {formatRupiah(v.price)}
-                          </option>
-                        ))}
-                    </select>
-                  </motion.div>
-                )}
-
-                {txSourceType === "seserahan" && (
-                  <motion.div
-                    key="src-seserahan"
-                    variants={fadeVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="sm:col-span-2"
-                  >
-                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                      Pilih Barang Seserahan{" "}
-                      <span className="text-accent-gold">*</span>
-                    </label>
-                    <select
-                      value={txSeserahanId}
-                      disabled={!txRelatedCategory}
-                      onChange={(e) => handleSelectSeserahan(e.target.value)}
-                      className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
-                    >
-                      <option value="">
-                        {txRelatedCategory
-                          ? "-- Pilih barang seserahan --"
-                          : "-- Pilih kategori terlebih dahulu --"}
-                      </option>
-                      {seserahanItems
-                        .filter((item) => item.category === txRelatedCategory)
-                        .map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.title} — {formatRupiah(item.estimate)}
-                          </option>
-                        ))}
-                    </select>
-                  </motion.div>
-                )}
-
-                {txSourceType === "activity" && (
-                  <motion.div
-                    key="src-activity"
-                    variants={fadeVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                    className="sm:col-span-2"
-                  >
-                    <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                      Pilih Aktivitas Terkait{" "}
-                      <span className="text-accent-gold">*</span>
-                    </label>
-                    <select
-                      value={txActivityId}
-                      disabled={!txRelatedCategory}
-                      onChange={(e) => handleSelectActivity(e.target.value)}
-                      className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
-                    >
-                      <option value="">
-                        {txRelatedCategory
-                          ? "-- Pilih aktivitas --"
-                          : "-- Pilih kategori terlebih dahulu --"}
-                      </option>
-                      {tasks
-                        .filter((t) => t.category === txRelatedCategory)
-                        .map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.title}
-                          </option>
-                        ))}
-                    </select>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Baris 3: Nama Pembayaran & Nominal Pembayaran */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-foreground">
-                    Nama Pembayaran <span className="text-accent-gold">*</span>
-                  </label>
-                  {autoFilledTitle && (
-                    <StatusPill tone="ok">Terisi otomatis</StatusPill>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={txTitle}
-                  onChange={(e) => {
-                    setTxTitle(e.target.value);
-                    setAutoFilledTitle(false);
-                  }}
-                  placeholder="Contoh: DP Gedung / Pelunasan Mukena"
-                  className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary"
-                />
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-foreground">
-                    Nominal Pembayaran (Rp){" "}
-                    <span className="text-accent-gold">*</span>
-                  </label>
-                  {autoFilledAmount && (
-                    <StatusPill tone="ok">Terisi otomatis</StatusPill>
-                  )}
-                </div>
-                <input
-                  type="number"
-                  min={1}
-                  value={txAmount}
-                  onChange={(e) => {
-                    setTxAmount(e.target.value);
-                    setAutoFilledAmount(false);
-                  }}
-                  placeholder="Contoh: 500000"
-                  className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary tabular-nums-wedding"
-                />
-              </div>
-
-              <div ref={txCalendarContainerRef} className="relative">
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Tanggal Pembayaran
-                </label>
-                <motion.button
-                  ref={txCalendarTriggerRef}
-                  type="button"
-                  whileTap={{ scale: 0.99 }}
-                  transition={MOTION_TRANSITIONS.micro}
-                  onClick={() => {
-                    const selectedDate = new Date(`${txDate}T00:00:00`);
-                    const baseDate = Number.isNaN(selectedDate.getTime())
-                      ? new Date()
-                      : selectedDate;
-                    setTxCalendarMonth(
-                      new Date(baseDate.getFullYear(), baseDate.getMonth(), 1)
-                    );
-                    setShowTxCalendar((current) => !current);
-                  }}
-                  aria-haspopup="dialog"
-                  aria-expanded={showTxCalendar}
-                  className="flex min-h-11 w-full items-center justify-between rounded-xl border border-border bg-surface-subtle px-3.5 text-left text-sm text-foreground outline-none transition hover:border-accent-sage focus:border-primary"
-                >
-                  <span>
-                    {txDate
-                      ? new Date(`${txDate}T00:00:00`).toLocaleDateString(
-                          "id-ID",
-                          {
-                            day: "numeric",
-                            month: "long",
-                            year: "numeric",
-                          }
-                        )
-                      : "Pilih tanggal"}
-                  </span>
-                  <CalendarDays
-                    aria-hidden="true"
-                    className="h-5 w-5 shrink-0 text-accent-sage"
-                    strokeWidth={2}
-                  />
-                </motion.button>
-
-                <AnimatePresence>
-                  {showTxCalendar && (
-                    <motion.div
-                      ref={txCalendarDialogRef}
-                      role="dialog"
-                      aria-label="Pilih tanggal pembayaran"
-                      tabIndex={-1}
-                      variants={modalPanelVariants}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      className="absolute left-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-2xl border border-border bg-surface p-4 shadow-xl outline-none"
-                    >
-                      <div className="mb-4 flex items-center justify-between gap-2">
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.92 }}
-                          transition={MOTION_TRANSITIONS.micro}
-                          onClick={() =>
-                            setTxCalendarMonth(
-                              (current) =>
-                                new Date(
-                                  current.getFullYear(),
-                                  current.getMonth() - 1,
-                                  1
-                                )
-                            )
-                          }
-                          aria-label="Bulan sebelumnya"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-foreground transition hover:bg-surface-muted"
-                        >
-                          ‹
-                        </motion.button>
-
-                        <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-                          <select
-                            aria-label="Pilih bulan"
-                            value={txCalendarMonth.getMonth()}
-                            onChange={(event) =>
-                              setTxCalendarMonth(
-                                new Date(
-                                  txCalendarMonth.getFullYear(),
-                                  Number(event.target.value),
-                                  1
-                                )
-                              )
-                            }
-                            className="min-w-0 flex-1 rounded-lg border border-border bg-surface-subtle px-2 py-2 text-xs font-bold capitalize text-foreground outline-none focus:border-primary"
-                          >
-                            {[
-                              "Januari",
-                              "Februari",
-                              "Maret",
-                              "April",
-                              "Mei",
-                              "Juni",
-                              "Juli",
-                              "Agustus",
-                              "September",
-                              "Oktober",
-                              "November",
-                              "Desember",
-                            ].map((month, index) => (
-                              <option key={month} value={index}>
-                                {month}
-                              </option>
-                            ))}
-                          </select>
-
-                          <select
-                            aria-label="Pilih tahun"
-                            value={txCalendarMonth.getFullYear()}
-                            onChange={(event) =>
-                              setTxCalendarMonth(
-                                new Date(
-                                  Number(event.target.value),
-                                  txCalendarMonth.getMonth(),
-                                  1
-                                )
-                              )
-                            }
-                            className="w-[5.5rem] shrink-0 rounded-lg border border-border bg-surface-subtle px-2 py-2 text-xs font-bold text-foreground outline-none focus:border-primary"
-                          >
-                            {Array.from(
-                              { length: 21 },
-                              (_, index) => new Date().getFullYear() - 10 + index
-                            ).map((year) => (
-                              <option key={year} value={year}>
-                                {year}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.92 }}
-                          transition={MOTION_TRANSITIONS.micro}
-                          onClick={() =>
-                            setTxCalendarMonth(
-                              (current) =>
-                                new Date(
-                                  current.getFullYear(),
-                                  current.getMonth() + 1,
-                                  1
-                                )
-                            )
-                          }
-                          aria-label="Bulan berikutnya"
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-foreground transition hover:bg-surface-muted"
-                        >
-                          ›
-                        </motion.button>
-                      </div>
-
-                      <div className="mb-2 grid grid-cols-7 gap-1 text-center">
-                        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
-                          (day) => (
-                            <span
-                              key={day}
-                              className="py-1 text-[10px] font-semibold text-secondary-foreground"
-                            >
-                              {day}
-                            </span>
-                          )
-                        )}
-                      </div>
-
-                      <AnimatePresence mode="wait" initial={false}>
-                        <motion.div
-                          key={`${txCalendarMonth.getFullYear()}-${txCalendarMonth.getMonth()}`}
-                          initial={{ opacity: 0, y: 3 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -3 }}
-                          transition={MOTION_TRANSITIONS.listItem}
-                          className="grid grid-cols-7 gap-1"
-                        >
-                          {getPaymentCalendarDays(txCalendarMonth).map((date) => {
-                            const dateValue = toDateInputValue(date);
-                            const isCurrentMonth =
-                              date.getMonth() === txCalendarMonth.getMonth();
-                            const isSelected = dateValue === txDate;
-                            const isToday = dateValue === getTodayDateString();
-
-                            return (
-                              <button
-                                key={dateValue}
-                                type="button"
-                                onClick={() => {
-                                  setTxDate(dateValue);
-                                  setTxCalendarMonth(
-                                    new Date(
-                                      date.getFullYear(),
-                                      date.getMonth(),
-                                      1
-                                    )
-                                  );
-                                  closeTxCalendar(true);
-                                }}
-                                aria-label={date.toLocaleDateString("id-ID", {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric",
-                                })}
-                                aria-pressed={isSelected}
-                                className={`flex aspect-square items-center justify-center rounded-lg text-xs font-medium transition ${
-                                  isSelected
-                                    ? "bg-primary text-primary-foreground"
-                                    : isToday
-                                      ? "border border-accent-sage bg-surface-muted font-bold text-foreground"
-                                      : isCurrentMonth
-                                        ? "text-foreground hover:bg-surface-muted"
-                                        : "text-muted-foreground/50 hover:bg-surface-subtle"
-                                }`}
-                              >
-                                {date.getDate()}
-                              </button>
-                            );
-                          })}
-                        </motion.div>
-                      </AnimatePresence>
-
-                      <div className="mt-4 flex items-center justify-between border-t border-divider pt-3">
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.96 }}
-                          transition={MOTION_TRANSITIONS.micro}
-                          onClick={() => {
-                            const today = new Date();
-                            setTxDate(getTodayDateString());
-                            setTxCalendarMonth(
-                              new Date(today.getFullYear(), today.getMonth(), 1)
-                            );
-                            closeTxCalendar(true);
-                          }}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-primary transition hover:bg-surface-muted"
-                        >
-                          Hari Ini
-                        </motion.button>
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.96 }}
-                          transition={MOTION_TRANSITIONS.micro}
-                          onClick={() => closeTxCalendar(true)}
-                          className="rounded-lg px-3 py-2 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-subtle"
-                        >
-                          Tutup
-                        </motion.button>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Metode Pembayaran
-                </label>
-                <select
-                  value={txMethod}
-                  onChange={(e) =>
-                    setTxMethod(e.target.value as PaymentMethod)
-                  }
-                  className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
-                >
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                  Catatan{" "}
-                  <span className="font-normal text-muted-foreground">(opsional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={txNotes}
-                  onChange={(e) => setTxNotes(e.target.value)}
-                  placeholder="Contoh: Transfer via BCA / Bukti nota tersimpan"
-                  className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 sm:col-span-2">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.97 }}
-                  transition={MOTION_TRANSITIONS.micro}
-                  onClick={resetTxForm}
-                  className="min-h-11 rounded-xl border border-border bg-surface px-5 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
-                >
-                  {editingTxId ? "Batal Edit" : "Batal"}
-                </motion.button>
-                <motion.button
-                  type="submit"
-                  whileTap={{ scale: 0.97 }}
-                  transition={MOTION_TRANSITIONS.micro}
-                  className="min-h-11 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover"
-                >
-                  {editingTxId ? "Simpan Perubahan" : "Simpan Pembayaran"}
-                </motion.button>
-              </div>
-            </form>
-          </SectionPanel>
-            </div>
-          </AnimatedCollapse>
-
-          {/* Transaction History + Source Filter Tabs */}
-          <section aria-label="Riwayat transaksi pembayaran">
-            <div className="mb-3 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-2 sm:space-y-0">
-              <h3 className="font-serif text-lg font-medium text-foreground">
-                Daftar Transaksi ({filteredPayments.length})
-              </h3>
-
-              {/* Filter Chips: muat utuh di 320px tanpa clipping */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {SOURCE_FILTERS.map((f) => {
-                  const isFilterActive = sourceFilter === f.id;
-                  return (
-                    <motion.button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setSourceFilter(f.id)}
-                      whileTap={{ scale: 0.97 }}
-                      transition={MOTION_TRANSITIONS.micro}
-                      className={`min-h-8 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium transition sm:px-3 sm:text-xs ${
-                        isFilterActive
-                          ? "border-primary bg-surface-muted font-semibold text-foreground"
-                          : "border-border bg-surface text-secondary-foreground hover:border-accent-sage"
-                      }`}
-                    >
-                      {f.label}
-                    </motion.button>
                   );
                 })}
               </div>
-            </div>
 
-            {filteredPayments.length > 0 ? (
-              <ul className="divide-y divide-divider border-y border-divider">
-                <AnimatePresence initial={false}>
-                  {filteredPayments.map((tx) => {
-                    const linkedVendor = tx.vendorId
-                      ? vendors.find((v) => v.id === tx.vendorId)
-                      : undefined;
-                    const linkedSeserahan = tx.seserahanItemId
-                      ? seserahanItems.find((s) => s.id === tx.seserahanItemId)
-                      : undefined;
-                    const linkedActivity = tx.activityId
-                      ? tasks.find((t) => t.id === tx.activityId)
-                      : undefined;
+              {paymentMethodStats.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-divider pt-3">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    Metode:
+                  </span>
+                  {paymentMethodStats.map((item) => (
+                    <StatusPill key={item.method} tone="muted">
+                      {item.method} ({item.count})
+                    </StatusPill>
+                  ))}
+                </div>
+              )}
+            </SectionPanel>
 
-                    const sourceLabel =
-                      tx.sourceType === "vendor"
-                        ? "Vendor"
-                        : tx.sourceType === "seserahan"
-                          ? "Seserahan"
-                          : tx.sourceType === "activity"
-                            ? "Aktivitas"
-                            : "Transaksi lama";
+            {/* Centralized Payment Form */}
+            <AnimatedCollapse isOpen={Boolean(editingTxId)}>
+              <div>
+                <SectionPanel>
+                  <div className="mb-4 border-b border-divider pb-3">
+                    <h3 className="font-serif text-lg font-medium text-foreground">
+                      Edit Transaksi Pembayaran
+                    </h3>
+                    <p className="mt-0.5 text-xs text-secondary-foreground">
+                      Pilih sumber transaksi (Vendor, Seserahan, atau Aktivitas) agar seluruh pengeluaran tercatat terpusat.
+                    </p>
+                  </div>
 
-                    const linkedDetail =
-                      tx.sourceType === "vendor" && tx.vendorId
-                        ? linkedVendor
-                          ? `${linkedVendor.name} (${linkedVendor.status})`
-                          : "Vendor telah dihapus"
-                        : tx.sourceType === "seserahan" && tx.seserahanItemId
-                          ? linkedSeserahan
-                            ? `${linkedSeserahan.title} (${linkedSeserahan.category})`
-                            : "Barang telah dihapus"
-                          : tx.sourceType === "activity" && tx.activityId
-                            ? linkedActivity
-                              ? linkedActivity.title
-                              : "Aktivitas telah dihapus"
-                            : null;
+                  <AnimatedCollapse isOpen={Boolean(txError)}>
+                    <div className="mb-4 rounded-xl border border-accent-gold/40 bg-accent-gold-soft px-4 py-2.5 text-xs font-semibold text-foreground">
+                      {txError}
+                    </div>
+                  </AnimatedCollapse>
 
-                    return (
-                      <motion.li
-                        key={tx.id}
-                        variants={listItemVariants}
-                        initial="initial"
-                        animate="animate"
-                        exit="exit"
-                        className="flex items-start gap-2.5 py-3 sm:items-center sm:gap-3"
+                  <form onSubmit={handleTxSubmit} className="grid gap-4 sm:grid-cols-2">
+                    {/* Baris 1: Sumber Transaksi & Kategori Terkait */}
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Sumber Transaksi
+                      </label>
+                      <select
+                        value={txSourceType}
+                        onChange={(e) =>
+                          handleSourceChange(e.target.value as ActiveTransactionSourceType)
+                        }
+                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
                       >
-                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-accent-gold bg-accent-gold-soft font-serif text-sm italic text-accent-gold sm:mt-0">
-                          {sourceLabel.slice(0, 1)}
+                        <option value="vendor">Vendor</option>
+                        <option value="seserahan">Seserahan</option>
+                        <option value="activity">Aktivitas</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Kategori Terkait <span className="text-accent-gold">*</span>
+                      </label>
+                      <select
+                        value={txRelatedCategory}
+                        onChange={(e) => handleRelatedCategoryChange(e.target.value)}
+                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
+                      >
+                        <option value="">-- Pilih kategori --</option>
+                        {(txSourceType === "vendor"
+                          ? vendorCategories
+                          : txSourceType === "seserahan"
+                            ? seserahanCategories
+                            : taskCategories
+                        ).map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Baris 2: Pilih Data Terkait sesuai Kategori */}
+                    <AnimatePresence mode="wait" initial={false}>
+                      {txSourceType === "vendor" && (
+                        <motion.div
+                          key="src-vendor"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="sm:col-span-2"
+                        >
+                          <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                            Pilih Vendor Terkait <span className="text-accent-gold">*</span>
+                          </label>
+                          <select
+                            value={txVendorId}
+                            disabled={!txRelatedCategory}
+                            onChange={(e) => handleSelectVendor(e.target.value)}
+                            className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
+                          >
+                            <option value="">
+                              {txRelatedCategory
+                                ? "-- Pilih vendor terdaftar --"
+                                : "-- Pilih kategori terlebih dahulu --"}
+                            </option>
+                            {vendors
+                              .filter((v) => v.category === txRelatedCategory)
+                              .map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.name} — {formatRupiah(v.price)}
+                                </option>
+                              ))}
+                          </select>
+                        </motion.div>
+                      )}
+
+                      {txSourceType === "seserahan" && (
+                        <motion.div
+                          key="src-seserahan"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="sm:col-span-2"
+                        >
+                          <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                            Pilih Barang Seserahan{" "}
+                            <span className="text-accent-gold">*</span>
+                          </label>
+                          <select
+                            value={txSeserahanId}
+                            disabled={!txRelatedCategory}
+                            onChange={(e) => handleSelectSeserahan(e.target.value)}
+                            className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
+                          >
+                            <option value="">
+                              {txRelatedCategory
+                                ? "-- Pilih barang seserahan --"
+                                : "-- Pilih kategori terlebih dahulu --"}
+                            </option>
+                            {seserahanItems
+                              .filter((item) => item.category === txRelatedCategory)
+                              .map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.title} — {formatRupiah(item.estimate)}
+                                </option>
+                              ))}
+                          </select>
+                        </motion.div>
+                      )}
+
+                      {txSourceType === "activity" && (
+                        <motion.div
+                          key="src-activity"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="sm:col-span-2"
+                        >
+                          <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                            Pilih Aktivitas Terkait{" "}
+                            <span className="text-accent-gold">*</span>
+                          </label>
+                          <select
+                            value={txActivityId}
+                            disabled={!txRelatedCategory}
+                            onChange={(e) => handleSelectActivity(e.target.value)}
+                            className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
+                          >
+                            <option value="">
+                              {txRelatedCategory
+                                ? "-- Pilih aktivitas --"
+                                : "-- Pilih kategori terlebih dahulu --"}
+                            </option>
+                            {tasks
+                              .filter((t) => t.category === txRelatedCategory)
+                              .map((t) => (
+                                <option key={t.id} value={t.id}>
+                                  {t.title}
+                                </option>
+                              ))}
+                          </select>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    {/* Baris 3: Nama Pembayaran & Nominal Pembayaran */}
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-foreground">
+                          Nama Pembayaran <span className="text-accent-gold">*</span>
+                        </label>
+                        {autoFilledTitle && (
+                          <StatusPill tone="ok">Terisi otomatis</StatusPill>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={txTitle}
+                        onChange={(e) => {
+                          setTxTitle(e.target.value);
+                          setAutoFilledTitle(false);
+                        }}
+                        placeholder="Contoh: DP Gedung / Pelunasan Mukena"
+                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-foreground">
+                          Nominal Pembayaran (Rp){" "}
+                          <span className="text-accent-gold">*</span>
+                        </label>
+                        {autoFilledAmount && (
+                          <StatusPill tone="ok">Terisi otomatis</StatusPill>
+                        )}
+                      </div>
+                      <input
+                        type="number"
+                        min={1}
+                        value={txAmount}
+                        onChange={(e) => {
+                          setTxAmount(e.target.value);
+                          setAutoFilledAmount(false);
+                        }}
+                        placeholder="Contoh: 500000"
+                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary tabular-nums-wedding"
+                      />
+                    </div>
+
+                    <div ref={txCalendarContainerRef} className="relative">
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Tanggal Pembayaran
+                      </label>
+                      <motion.button
+                        ref={txCalendarTriggerRef}
+                        type="button"
+                        whileTap={{ scale: 0.99 }}
+                        transition={MOTION_TRANSITIONS.micro}
+                        onClick={() => {
+                          const selectedDate = new Date(`${txDate}T00:00:00`);
+                          const baseDate = Number.isNaN(selectedDate.getTime())
+                            ? new Date()
+                            : selectedDate;
+                          setTxCalendarMonth(
+                            new Date(baseDate.getFullYear(), baseDate.getMonth(), 1)
+                          );
+                          setShowTxCalendar((current) => !current);
+                        }}
+                        aria-haspopup="dialog"
+                        aria-expanded={showTxCalendar}
+                        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-border bg-surface-subtle px-3.5 text-left text-sm text-foreground outline-none transition hover:border-accent-sage focus:border-primary"
+                      >
+                        <span>
+                          {txDate
+                            ? new Date(`${txDate}T00:00:00`).toLocaleDateString(
+                              "id-ID",
+                              {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric",
+                              }
+                            )
+                            : "Pilih tanggal"}
                         </span>
+                        <CalendarDays
+                          aria-hidden="true"
+                          className="h-5 w-5 shrink-0 text-accent-sage"
+                          strokeWidth={2}
+                        />
+                      </motion.button>
 
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">
-                              {tx.title}
-                            </p>
-                            <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums-wedding">
-                              {formatCompactRupiah(tx.amount)}
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusPill tone="primary">{sourceLabel}</StatusPill>
-                            <StatusPill tone="muted">{tx.category}</StatusPill>
-                            <StatusPill tone="ok">{tx.method}</StatusPill>
-                            {linkedDetail && (
-                              <StatusPill
-                                tone="warning"
-                                className="max-w-full !whitespace-normal break-words text-left leading-tight"
-                              >
-                                {linkedDetail}
-                              </StatusPill>
-                            )}
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                              {tx.date}
-                              {tx.notes ? ` • ${tx.notes}` : ""}
-                            </p>
-
-                            <div className="flex shrink-0 items-center gap-1">
+                      <AnimatePresence>
+                        {showTxCalendar && (
+                          <motion.div
+                            ref={txCalendarDialogRef}
+                            role="dialog"
+                            aria-label="Pilih tanggal pembayaran"
+                            tabIndex={-1}
+                            variants={modalPanelVariants}
+                            initial="initial"
+                            animate="animate"
+                            exit="exit"
+                            className="absolute left-0 top-full z-30 mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-2xl border border-border bg-surface p-4 shadow-xl outline-none"
+                          >
+                            <div className="mb-4 flex items-center justify-between gap-2">
                               <motion.button
                                 type="button"
-                                disabled={!tx.sourceType || tx.sourceType === "other"}
-                                onClick={() => startEditTx(tx)}
-                                whileTap={
-                                  !tx.sourceType || tx.sourceType === "other"
-                                    ? undefined
-                                    : { scale: 0.92 }
-                                }
-                                transition={MOTION_TRANSITIONS.micro}
-                                aria-label="Edit pembayaran"
-                                className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                              >
-                                <EditIcon className="h-3.5 w-3.5" />
-                              </motion.button>
-                              <motion.button
-                                type="button"
-                                onClick={() => onDeletePayment(tx.id)}
                                 whileTap={{ scale: 0.92 }}
                                 transition={MOTION_TRANSITIONS.micro}
-                                aria-label="Hapus pembayaran"
-                                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent-rose-soft hover:text-accent-rose"
+                                onClick={() =>
+                                  setTxCalendarMonth(
+                                    (current) =>
+                                      new Date(
+                                        current.getFullYear(),
+                                        current.getMonth() - 1,
+                                        1
+                                      )
+                                  )
+                                }
+                                aria-label="Bulan sebelumnya"
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-foreground transition hover:bg-surface-muted"
                               >
-                                <TrashIcon className="h-3.5 w-3.5" />
+                                ‹
+                              </motion.button>
+
+                              <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+                                <select
+                                  aria-label="Pilih bulan"
+                                  value={txCalendarMonth.getMonth()}
+                                  onChange={(event) =>
+                                    setTxCalendarMonth(
+                                      new Date(
+                                        txCalendarMonth.getFullYear(),
+                                        Number(event.target.value),
+                                        1
+                                      )
+                                    )
+                                  }
+                                  className="min-w-0 flex-1 rounded-lg border border-border bg-surface-subtle px-2 py-2 text-xs font-bold capitalize text-foreground outline-none focus:border-primary"
+                                >
+                                  {[
+                                    "Januari",
+                                    "Februari",
+                                    "Maret",
+                                    "April",
+                                    "Mei",
+                                    "Juni",
+                                    "Juli",
+                                    "Agustus",
+                                    "September",
+                                    "Oktober",
+                                    "November",
+                                    "Desember",
+                                  ].map((month, index) => (
+                                    <option key={month} value={index}>
+                                      {month}
+                                    </option>
+                                  ))}
+                                </select>
+
+                                <select
+                                  aria-label="Pilih tahun"
+                                  value={txCalendarMonth.getFullYear()}
+                                  onChange={(event) =>
+                                    setTxCalendarMonth(
+                                      new Date(
+                                        Number(event.target.value),
+                                        txCalendarMonth.getMonth(),
+                                        1
+                                      )
+                                    )
+                                  }
+                                  className="w-[5.5rem] shrink-0 rounded-lg border border-border bg-surface-subtle px-2 py-2 text-xs font-bold text-foreground outline-none focus:border-primary"
+                                >
+                                  {Array.from(
+                                    { length: 21 },
+                                    (_, index) => new Date().getFullYear() - 10 + index
+                                  ).map((year) => (
+                                    <option key={year} value={year}>
+                                      {year}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.92 }}
+                                transition={MOTION_TRANSITIONS.micro}
+                                onClick={() =>
+                                  setTxCalendarMonth(
+                                    (current) =>
+                                      new Date(
+                                        current.getFullYear(),
+                                        current.getMonth() + 1,
+                                        1
+                                      )
+                                  )
+                                }
+                                aria-label="Bulan berikutnya"
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-foreground transition hover:bg-surface-muted"
+                              >
+                                ›
                               </motion.button>
                             </div>
-                          </div>
-                        </div>
-                      </motion.li>
-                    );
-                  })}
-                </AnimatePresence>
-              </ul>
-            ) : (
-              <EmptyState
-                icon={<ReceiptText className="h-5 w-5" />}
-                title="Belum ada transaksi pembayaran pada filter ini"
-                description="Gunakan tombol tambah (+) untuk mencatat pembayaran vendor, seserahan, atau aktivitas."
-              />
-            )}
-          </section>
 
-          {/* Existing Pos Budgeting Payment Status */}
-          <SectionPanel className="!p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="font-serif text-lg font-medium text-foreground">
-                Status Pembayaran Pos
-              </h3>
-              <span className="text-xs text-muted-foreground tabular-nums-wedding">
-                {paidBudgets.length}/{budgets.length} lunas
-              </span>
-            </div>
-            {budgets.length === 0 ? (
-              <p className="py-4 text-center text-xs text-muted-foreground">
-                Belum ada pos budgeting terdaftar.
-              </p>
-            ) : (
-              <ul className="divide-y divide-divider border-y border-divider">
-                {budgets.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-3 sm:flex-nowrap"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {item.title}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.vendor} • {item.plan}
-                      </p>
+                            <div className="mb-2 grid grid-cols-7 gap-1 text-center">
+                              {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
+                                (day) => (
+                                  <span
+                                    key={day}
+                                    className="py-1 text-[10px] font-semibold text-secondary-foreground"
+                                  >
+                                    {day}
+                                  </span>
+                                )
+                              )}
+                            </div>
+
+                            <AnimatePresence mode="wait" initial={false}>
+                              <motion.div
+                                key={`${txCalendarMonth.getFullYear()}-${txCalendarMonth.getMonth()}`}
+                                initial={{ opacity: 0, y: 3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={MOTION_TRANSITIONS.listItem}
+                                className="grid grid-cols-7 gap-1"
+                              >
+                                {getPaymentCalendarDays(txCalendarMonth).map((date) => {
+                                  const dateValue = toDateInputValue(date);
+                                  const isCurrentMonth =
+                                    date.getMonth() === txCalendarMonth.getMonth();
+                                  const isSelected = dateValue === txDate;
+                                  const isToday = dateValue === getTodayDateString();
+
+                                  return (
+                                    <button
+                                      key={dateValue}
+                                      type="button"
+                                      onClick={() => {
+                                        setTxDate(dateValue);
+                                        setTxCalendarMonth(
+                                          new Date(
+                                            date.getFullYear(),
+                                            date.getMonth(),
+                                            1
+                                          )
+                                        );
+                                        closeTxCalendar(true);
+                                      }}
+                                      aria-label={date.toLocaleDateString("id-ID", {
+                                        day: "numeric",
+                                        month: "long",
+                                        year: "numeric",
+                                      })}
+                                      aria-pressed={isSelected}
+                                      className={`flex aspect-square items-center justify-center rounded-lg text-xs font-medium transition ${isSelected
+                                        ? "bg-primary text-primary-foreground"
+                                        : isToday
+                                          ? "border border-accent-sage bg-surface-muted font-bold text-foreground"
+                                          : isCurrentMonth
+                                            ? "text-foreground hover:bg-surface-muted"
+                                            : "text-muted-foreground/50 hover:bg-surface-subtle"
+                                        }`}
+                                    >
+                                      {date.getDate()}
+                                    </button>
+                                  );
+                                })}
+                              </motion.div>
+                            </AnimatePresence>
+
+                            <div className="mt-4 flex items-center justify-between border-t border-divider pt-3">
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.96 }}
+                                transition={MOTION_TRANSITIONS.micro}
+                                onClick={() => {
+                                  const today = new Date();
+                                  setTxDate(getTodayDateString());
+                                  setTxCalendarMonth(
+                                    new Date(today.getFullYear(), today.getMonth(), 1)
+                                  );
+                                  closeTxCalendar(true);
+                                }}
+                                className="rounded-lg px-3 py-2 text-xs font-semibold text-primary transition hover:bg-surface-muted"
+                              >
+                                Hari Ini
+                              </motion.button>
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.96 }}
+                                transition={MOTION_TRANSITIONS.micro}
+                                onClick={() => closeTxCalendar(true)}
+                                className="rounded-lg px-3 py-2 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-subtle"
+                              >
+                                Tutup
+                              </motion.button>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2.5">
-                      <span className="text-sm font-semibold text-foreground tabular-nums-wedding">
-                        {formatCompactRupiah(item.amount)}
-                      </span>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Metode Pembayaran
+                      </label>
+                      <select
+                        value={txMethod}
+                        onChange={(e) =>
+                          setTxMethod(e.target.value as PaymentMethod)
+                        }
+                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
+                      >
+                        {PAYMENT_METHODS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                        Catatan{" "}
+                        <span className="font-normal text-muted-foreground">(opsional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={txNotes}
+                        onChange={(e) => setTxNotes(e.target.value)}
+                        placeholder="Contoh: Transfer via BCA / Bukti nota tersimpan"
+                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2 sm:col-span-2">
                       <motion.button
                         type="button"
-                        onClick={() => onTogglePaid(item.id)}
-                        whileTap={{ scale: 0.95 }}
+                        whileTap={{ scale: 0.97 }}
                         transition={MOTION_TRANSITIONS.micro}
-                        className={`min-h-8 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                          item.paid
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-surface-muted text-secondary-foreground hover:text-foreground"
-                        }`}
+                        onClick={resetTxForm}
+                        className="min-h-11 rounded-xl border border-border bg-surface px-5 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
                       >
-                        {item.paid ? "Lunas" : "Tertunda"}
+                        {editingTxId ? "Batal Edit" : "Batal"}
+                      </motion.button>
+                      <motion.button
+                        type="submit"
+                        whileTap={{ scale: 0.97 }}
+                        transition={MOTION_TRANSITIONS.micro}
+                        className="min-h-11 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover"
+                      >
+                        {editingTxId ? "Simpan Perubahan" : "Simpan Pembayaran"}
                       </motion.button>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionPanel>
-        </motion.div>
-      )}
+                  </form>
+                </SectionPanel>
+              </div>
+            </AnimatedCollapse>
+
+            {/* Transaction History + Source Filter Tabs */}
+            <section aria-label="Riwayat transaksi pembayaran">
+              <div className="mb-3 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-2 sm:space-y-0">
+                <h3 className="font-serif text-lg font-medium text-foreground">
+                  Daftar Transaksi ({filteredPayments.length})
+                </h3>
+
+                {/* Filter Chips: muat utuh di 320px tanpa clipping */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {SOURCE_FILTERS.map((f) => {
+                    const isFilterActive = sourceFilter === f.id;
+                    return (
+                      <motion.button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setSourceFilter(f.id)}
+                        whileTap={{ scale: 0.97 }}
+                        transition={MOTION_TRANSITIONS.micro}
+                        className={`min-h-8 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-medium transition sm:px-3 sm:text-xs ${isFilterActive
+                          ? "border-primary bg-surface-muted font-semibold text-foreground"
+                          : "border-border bg-surface text-secondary-foreground hover:border-accent-sage"
+                          }`}
+                      >
+                        {f.label}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {filteredPayments.length > 0 ? (
+                <ul className="divide-y divide-divider border-y border-divider">
+                  <AnimatePresence initial={false}>
+                    {filteredPayments.map((tx) => {
+                      const linkedVendor = tx.vendorId
+                        ? vendors.find((v) => v.id === tx.vendorId)
+                        : undefined;
+                      const linkedSeserahan = tx.seserahanItemId
+                        ? seserahanItems.find((s) => s.id === tx.seserahanItemId)
+                        : undefined;
+                      const linkedActivity = tx.activityId
+                        ? tasks.find((t) => t.id === tx.activityId)
+                        : undefined;
+
+                      const sourceLabel =
+                        tx.sourceType === "vendor"
+                          ? "Vendor"
+                          : tx.sourceType === "seserahan"
+                            ? "Seserahan"
+                            : tx.sourceType === "activity"
+                              ? "Aktivitas"
+                              : "Transaksi lama";
+
+                      const linkedDetail =
+                        tx.sourceType === "vendor" && tx.vendorId
+                          ? linkedVendor
+                            ? `${linkedVendor.name} (${linkedVendor.status})`
+                            : "Vendor telah dihapus"
+                          : tx.sourceType === "seserahan" && tx.seserahanItemId
+                            ? linkedSeserahan
+                              ? `${linkedSeserahan.title} (${linkedSeserahan.category})`
+                              : "Barang telah dihapus"
+                            : tx.sourceType === "activity" && tx.activityId
+                              ? linkedActivity
+                                ? linkedActivity.title
+                                : "Aktivitas telah dihapus"
+                              : null;
+
+                      return (
+                        <motion.li
+                          key={tx.id}
+                          variants={listItemVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="flex items-start gap-2.5 py-3 sm:items-center sm:gap-3"
+                        >
+                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-accent-gold bg-accent-gold-soft font-serif text-sm italic text-accent-gold sm:mt-0">
+                            {sourceLabel.slice(0, 1)}
+                          </span>
+
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">
+                                {tx.title}
+                              </p>
+                              <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums-wedding">
+                                {formatCompactRupiah(tx.amount)}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <StatusPill tone="primary">{sourceLabel}</StatusPill>
+                              <StatusPill tone="muted">{tx.category}</StatusPill>
+                              <StatusPill tone="ok">{tx.method}</StatusPill>
+                              {linkedDetail && (
+                                <StatusPill
+                                  tone="warning"
+                                  className="max-w-full !whitespace-normal break-words text-left leading-tight"
+                                >
+                                  {linkedDetail}
+                                </StatusPill>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                                {tx.date}
+                                {tx.notes ? ` • ${tx.notes}` : ""}
+                              </p>
+
+                              <div className="flex shrink-0 items-center gap-1">
+                                <motion.button
+                                  type="button"
+                                  disabled={!tx.sourceType || tx.sourceType === "other"}
+                                  onClick={() => startEditTx(tx)}
+                                  whileTap={
+                                    !tx.sourceType || tx.sourceType === "other"
+                                      ? undefined
+                                      : { scale: 0.92 }
+                                  }
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  aria-label="Edit pembayaran"
+                                  className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                                >
+                                  <EditIcon className="h-3.5 w-3.5" />
+                                </motion.button>
+                                <motion.button
+                                  type="button"
+                                  onClick={() => onDeletePayment(tx.id)}
+                                  whileTap={{ scale: 0.92 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  aria-label="Hapus pembayaran"
+                                  className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-accent-rose-soft hover:text-accent-rose"
+                                >
+                                  <TrashIcon className="h-3.5 w-3.5" />
+                                </motion.button>
+                              </div>
+                            </div>
+                          </div>
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
+                </ul>
+              ) : (
+                <EmptyState
+                  icon={<ReceiptText className="h-5 w-5" />}
+                  title="Belum ada transaksi pembayaran pada filter ini"
+                  description="Gunakan tombol tambah (+) untuk mencatat pembayaran vendor, seserahan, atau aktivitas."
+                />
+              )}
+            </section>
+
+            {/* Existing Pos Budgeting Payment Status */}
+            <SectionPanel className="!p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="font-serif text-lg font-medium text-foreground">
+                  Status Pembayaran Pos
+                </h3>
+                <span className="text-xs text-muted-foreground tabular-nums-wedding">
+                  {paidBudgets.length}/{budgets.length} lunas
+                </span>
+              </div>
+              {budgets.length === 0 ? (
+                <p className="py-4 text-center text-xs text-muted-foreground">
+                  Belum ada pos budgeting terdaftar.
+                </p>
+              ) : (
+                <ul className="divide-y divide-divider border-y border-divider">
+                  {budgets.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 sm:flex-nowrap"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {item.title}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {item.vendor} • {item.plan}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2.5">
+                        <span className="text-sm font-semibold text-foreground tabular-nums-wedding">
+                          {formatCompactRupiah(item.amount)}
+                        </span>
+                        <motion.button
+                          type="button"
+                          onClick={() => onTogglePaid(item.id)}
+                          whileTap={{ scale: 0.95 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          className={`min-h-8 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${item.paid
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-surface-muted text-secondary-foreground hover:text-foreground"
+                            }`}
+                        >
+                          {item.paid ? "Lunas" : "Tertunda"}
+                        </motion.button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </SectionPanel>
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   );
@@ -2587,34 +2506,37 @@ const STATUS_STEPS: {
   icon: ReactNode;
   activeClass: string;
 }[] = [
-  {
-    status: "Belum Dibeli",
-    icon: <DashedCircleIcon className="h-3.5 w-3.5" />,
-    activeClass: "bg-surface-muted text-foreground ring-1 ring-border",
-  },
-  {
-    status: "Sudah Dibeli",
-    icon: <BagIcon className="h-3.5 w-3.5" />,
-    activeClass:
-      "bg-accent-gold-soft text-[#5C4212] ring-1 ring-accent-gold/40 dark:text-[#F4E9D0]",
-  },
-  {
-    status: "Sedang Diproses",
-    icon: <CubeIcon className="h-3.5 w-3.5" />,
-    activeClass:
-      "bg-accent-rose-soft text-[#5E2B20] ring-1 ring-accent-rose/40 dark:text-[#F3E1DB]",
-  },
-  {
-    status: "Sudah Dikemas",
-    icon: <PackageCheckIcon className="h-3.5 w-3.5" />,
-    activeClass: "bg-status-ok-soft text-status-ok ring-1 ring-status-ok/40",
-  },
-  {
-    status: "Siap Diserahkan",
-    icon: <CheckCircleIcon className="h-3.5 w-3.5" />,
-    activeClass: "bg-primary text-primary-foreground ring-1 ring-primary",
-  },
-];
+    {
+      status: "Belum Dibeli",
+      icon: <DashedCircleIcon className="h-3.5 w-3.5" />,
+      activeClass:
+        "bg-[#F0F1EF] text-[#737B75] ring-1 ring-[#737B75]/30",
+    },
+    {
+      status: "Sudah Dibeli",
+      icon: <BagIcon className="h-3.5 w-3.5" />,
+      activeClass:
+        "bg-[#E5EDF8] text-[#5579A8] ring-1 ring-[#5579A8]/30",
+    },
+    {
+      status: "Sedang Diproses",
+      icon: <CubeIcon className="h-3.5 w-3.5" />,
+      activeClass:
+        "bg-[#F7E8E3] text-[#B87565] ring-1 ring-[#B87565]/30",
+    },
+    {
+      status: "Sudah Dikemas",
+      icon: <PackageCheckIcon className="h-3.5 w-3.5" />,
+      activeClass:
+        "bg-[#F6EFD9] text-[#A88A45] ring-1 ring-[#A88A45]/30",
+    },
+    {
+      status: "Siap Diserahkan",
+      icon: <CheckCircleIcon className="h-3.5 w-3.5" />,
+      activeClass:
+        "bg-[#E1EEE6] text-[#3F8062] ring-1 ring-[#3F8062]/30",
+    },
+  ];
 
 function getSeserahanStatusTone(
   status: SeserahanStatus
@@ -2832,20 +2754,18 @@ export function SeserahanView({
                           initial="initial"
                           animate="animate"
                           exit="exit"
-                          className={`rounded-2xl border border-border p-3 transition-colors ${
-                            isFinished ? "bg-status-ok-soft/35" : "bg-background"
-                          }`}
+                          className={`rounded-2xl border border-border p-3 transition-colors ${isFinished ? "bg-status-ok-soft/35" : "bg-background"
+                            }`}
                         >
                           {/* Baris Judul, Status Satu-Baris & Aksi Sejajar */}
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <p
-                                  className={`text-sm font-semibold leading-snug break-words transition-colors ${
-                                    isFinished
-                                      ? "text-secondary-foreground line-through"
-                                      : "text-foreground"
-                                  }`}
+                                  className={`text-sm font-semibold leading-snug break-words transition-colors ${isFinished
+                                    ? "text-secondary-foreground line-through"
+                                    : "text-foreground"
+                                    }`}
                                 >
                                   {item.title}
                                   {item.quantity && item.unit
@@ -2929,11 +2849,10 @@ export function SeserahanView({
                                     transition={MOTION_SPRINGS.snappy}
                                     title={step.status}
                                     aria-label={step.status}
-                                    className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-                                      isActive
-                                        ? step.activeClass
-                                        : "bg-surface text-secondary-foreground/70 ring-1 ring-border hover:bg-surface-muted hover:text-foreground"
-                                    }`}
+                                    className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${isActive
+                                      ? step.activeClass
+                                      : "bg-surface text-secondary-foreground/70 ring-1 ring-border hover:bg-surface-muted hover:text-foreground"
+                                      }`}
                                   >
                                     {step.icon}
                                   </motion.button>
@@ -2987,18 +2906,16 @@ export function SeserahanView({
                               initial="initial"
                               animate="animate"
                               exit="exit"
-                              className={`align-top transition-colors hover:bg-surface-subtle/70 ${
-                                isFinished ? "bg-status-ok-soft/20" : ""
-                              }`}
+                              className={`align-top transition-colors hover:bg-surface-subtle/70 ${isFinished ? "bg-status-ok-soft/20" : ""
+                                }`}
                             >
                               <td className="min-w-[13rem] px-4 py-3.5">
                                 <div className="space-y-1">
                                   <p
-                                    className={`text-sm font-semibold leading-snug break-words ${
-                                      isFinished
-                                        ? "text-secondary-foreground line-through"
-                                        : "text-foreground"
-                                    }`}
+                                    className={`text-sm font-semibold leading-snug break-words ${isFinished
+                                      ? "text-secondary-foreground line-through"
+                                      : "text-foreground"
+                                      }`}
                                   >
                                     {item.title}
                                     {item.quantity && item.unit
@@ -3058,11 +2975,10 @@ export function SeserahanView({
                                           transition={MOTION_TRANSITIONS.micro}
                                           title={step.status}
                                           aria-label={step.status}
-                                          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
-                                            isActive
-                                              ? step.activeClass
-                                              : "bg-surface text-secondary-foreground/70 ring-1 ring-border hover:bg-surface-muted hover:text-foreground"
-                                          }`}
+                                          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${isActive
+                                            ? step.activeClass
+                                            : "bg-surface text-secondary-foreground/70 ring-1 ring-border hover:bg-surface-muted hover:text-foreground"
+                                            }`}
                                         >
                                           {step.icon}
                                         </motion.button>
@@ -3209,11 +3125,10 @@ export function SeserahanView({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setCategoryFilter(chip)}
-                    className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[16px] transition ${
-                      isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-background text-secondary-foreground hover:border-accent-sage hover:text-foreground"
-                    }`}
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[16px] transition ${isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-background text-secondary-foreground hover:border-accent-sage hover:text-foreground"
+                      }`}
                   >
                     {chip}
                   </button>
@@ -3351,20 +3266,18 @@ export function SeserahanView({
                                 transition: MOTION_TRANSITIONS.micro,
                               }}
                               whileTap={{ scale: 0.98 }}
-                              className={`flex h-full cursor-pointer flex-col gap-1.5 rounded-[20px] border border-border p-3 text-left transition hover:border-accent-sage ${
-                                isAllCompleted
-                                  ? "bg-status-ok-soft/40"
-                                  : "bg-background hover:bg-surface-muted/40"
-                              }`}
+                              className={`flex h-full cursor-pointer flex-col gap-1.5 rounded-[20px] border border-border p-3 text-left transition hover:border-accent-sage ${isAllCompleted
+                                ? "bg-status-ok-soft/40"
+                                : "bg-background hover:bg-surface-muted/40"
+                                }`}
                             >
                               {/* Baris 1: Nama kategori + tombol Edit/Hapus sejajar di kanan atas */}
                               <div className="flex items-start justify-between gap-1.5">
                                 <h3
-                                  className={`min-w-0 flex-1 text-sm font-semibold leading-snug break-words sm:text-[15px] ${
-                                    isAllCompleted
-                                      ? "text-muted-foreground line-through"
-                                      : "text-foreground"
-                                  }`}
+                                  className={`min-w-0 flex-1 text-sm font-semibold leading-snug break-words sm:text-[15px] ${isAllCompleted
+                                    ? "text-muted-foreground line-through"
+                                    : "text-foreground"
+                                    }`}
                                 >
                                   {cat}
                                 </h3>
@@ -3407,11 +3320,10 @@ export function SeserahanView({
                               {/* Baris 2: Badge Status Satu Baris dekat nama */}
                               <div className="flex items-center">
                                 <span
-                                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-[14px] tabular-nums-wedding ${
-                                    isAllCompleted
-                                      ? "bg-status-ok-soft text-status-ok"
-                                      : "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]"
-                                  }`}
+                                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-[14px] tabular-nums-wedding ${isAllCompleted
+                                    ? "bg-status-ok-soft text-status-ok"
+                                    : "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]"
+                                    }`}
                                 >
                                   {statusLabel}
                                 </span>

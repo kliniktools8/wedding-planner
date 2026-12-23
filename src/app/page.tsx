@@ -44,7 +44,7 @@ import {
   HeartIcon,
   WalletIcon,
 } from "./components/IosIcons";
-import { BackButton, ProgressTrack, StatusPill } from "./components/ui";
+import { BackButton, ProgressTrack, SectionPanel, StatusPill } from "./components/ui";
 
 import {
   Bell,
@@ -73,7 +73,9 @@ import {
   TamuView,
   VendorView,
 } from "./components/views/VendorTamuPengaturanViews";
+import MaharView from "./components/views/MaharView";
 import MenuDashboardView from "./components/views/MenuDashboardView";
+import { useExtrasStore } from "./hooks/useExtrasStore";
 
 const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
   beranda: {
@@ -112,6 +114,30 @@ const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
     title: "Pengaturan Pernikahan",
     subtitle: "Sesuaikan profil pasangan, target waktu, dan anggaran",
   },
+  mahar: {
+    title: "Mas Kawin & Mahar",
+    subtitle: "Catat dan pantau kelengkapan mahar pernikahan Anda",
+  },
+  moodboard: {
+    title: "Moodboard",
+    subtitle: "Kumpulkan inspirasi visual tema, busana, dan dekorasi",
+  },
+  catatan: {
+    title: "Catatan Pernikahan",
+    subtitle: "Simpan ide, diskusi keluarga, dan catatan kebutuhan acara",
+  },
+  dokumen: {
+    title: "Dokumen Pernikahan",
+    subtitle: "Arsip privat berkas administrasi, kontrak, dan bukti penting",
+  },
+  keluarga: {
+    title: "Susunan Keluarga",
+    subtitle: "Kelola daftar keluarga kedua mempelai dan peran acara",
+  },
+  "bulan-madu": {
+    title: "Bulan Madu",
+    subtitle: "Rencanakan destinasi, transportasi, akomodasi, itinerary, dan biaya",
+  },
 };
 
 const MENU_BACK_LABELS: Record<MenuKey, string> = {
@@ -124,7 +150,22 @@ const MENU_BACK_LABELS: Record<MenuKey, string> = {
   vendor: "Vendor",
   tamu: "Tamu",
   pengaturan: "Pengaturan",
+  mahar: "Mas Kawin & Mahar",
+  moodboard: "Moodboard",
+  catatan: "Catatan",
+  dokumen: "Dokumen",
+  keluarga: "Susunan Keluarga",
+  "bulan-madu": "Bulan Madu",
 };
+
+const EXTRA_FEATURE_MENUS = new Set<MenuKey>([
+  "mahar",
+  "moodboard",
+  "catatan",
+  "dokumen",
+  "keluarga",
+  "bulan-madu",
+]);
 
 // Menghitung inisial monogram pasangan untuk badge top bar
 function getCoupleInitials(coupleName: string): string {
@@ -179,6 +220,17 @@ export default function Home() {
   const [vendorCategory, setVendorCategory] = useState<string | null>(null);
   const [vendorDetailOpen, setVendorDetailOpen] = useState(false);
   const [menuHariHOpen, setMenuHariHOpen] = useState(false);
+  const [maharAddOpen, setMaharAddOpen] = useState(false);
+  const {
+    extrasState,
+    setExtrasState,
+    hydrated: extrasHydrated,
+    storageError: extrasStorageError,
+    clearStorageError: clearExtrasStorageError,
+    uploadMedia,
+    readMedia,
+    removeMedia,
+  } = useExtrasStore();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -250,6 +302,7 @@ export default function Home() {
       if (menu === "seserahan") setSeserahanDetailOpen(false);
       if (menu === "vendor") setVendorDetailOpen(false);
       if (menu === "menu") setMenuHariHOpen(false);
+      if (menu === "mahar") setMaharAddOpen(false);
     }
 
     if (menu === "aktivitas" || menu === "jadwal") {
@@ -314,6 +367,14 @@ export default function Home() {
           label: `Kembali ke ${MENU_BACK_LABELS[candidate]}`,
         };
       }
+    }
+
+    if (EXTRA_FEATURE_MENUS.has(activeMenu)) {
+      return {
+        target: "menu" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Lainnya",
+      };
     }
 
     return {
@@ -385,13 +446,24 @@ export default function Home() {
         return { disabled: false, label: "Tambah Vendor" };
       case "tamu":
         return { disabled: false, label: "Tambah Tamu" };
+      case "mahar":
+        return { disabled: false, label: "Tambah Mahar" };
       case "pengaturan":
+      case "moodboard":
+      case "catatan":
+      case "dokumen":
+      case "keluarga":
+      case "bulan-madu":
         return { disabled: true, label: "" };
     }
   }, [activeMenu, aktivitasCategory, anggaranSubTab]);
 
   const handleContextualAdd = () => {
-    if (activeMenu === "pengaturan") return;
+    if (addActionMeta.disabled) return;
+    if (activeMenu === "mahar") {
+      setMaharAddOpen(true);
+      return;
+    }
     setShowQuickAction(true);
   };
 
@@ -1888,6 +1960,78 @@ export default function Home() {
               }}
               onResetDemo={handleResetDemo}
             />
+          )}
+
+          {activeMenu === "mahar" && (
+            <MaharView
+              items={extrasState.maharItems}
+              hydrated={extrasHydrated}
+              storageError={extrasStorageError}
+              onDismissStorageError={clearExtrasStorageError}
+              isAddOpen={maharAddOpen}
+              onAddOpenChange={setMaharAddOpen}
+              onAddItem={(item) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  maharItems: [
+                    {
+                      id: `mahar-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      createdAt: now,
+                      updatedAt: now,
+                      ...item,
+                    },
+                    ...prev.maharItems,
+                  ],
+                }));
+              }}
+              onUpdateItem={(id, updated) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  maharItems: prev.maharItems.map((m) =>
+                    m.id === id ? { ...m, ...updated, updatedAt: now } : m
+                  ),
+                }));
+              }}
+              onDeleteItem={(id) =>
+                setExtrasState((prev) => ({
+                  ...prev,
+                  maharItems: prev.maharItems.filter((m) => m.id !== id),
+                }))
+              }
+              onChangeStatus={(id, status) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  maharItems: prev.maharItems.map((m) =>
+                    m.id === id ? { ...m, status, updatedAt: now } : m
+                  ),
+                }));
+              }}
+              onUploadMedia={uploadMedia}
+              onReadMedia={readMedia}
+              onRemoveMedia={removeMedia}
+              onShowToast={showToast}
+            />
+          )}
+
+          {EXTRA_FEATURE_MENUS.has(activeMenu) && activeMenu !== "mahar" && (
+            <SectionPanel className="space-y-3">
+              <p className="text-sm font-medium text-foreground">
+                {PAGE_TITLES[activeMenu].title}
+              </p>
+              <p className="text-xs text-secondary-foreground">
+                Fondasi penyimpanan dan navigasi internal telah siap. Modul halaman ini akan diimplementasikan pada tahap berikutnya.
+              </p>
+              <button
+                type="button"
+                onClick={handleBackNavigation}
+                className="inline-flex items-center rounded-full border border-border bg-surface-subtle px-4 py-2 text-xs font-semibold text-foreground transition hover:bg-surface-muted"
+              >
+                {backTargetInfo.label}
+              </button>
+            </SectionPanel>
           )}
         </PageTransition>
 

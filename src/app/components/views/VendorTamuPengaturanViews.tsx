@@ -166,6 +166,7 @@ export function VendorView({
       ? vendors
       : vendors.filter((v) => v.status === activeStatusFilter);
 
+
   const renderVendorCard = (v: VendorItem, showCategoryPill = false) => {
     const isBooked = v.status === "Booked";
 
@@ -178,102 +179,95 @@ export function VendorView({
         animate="animate"
         exit="exit"
         transition={{ layout: MOTION_SPRINGS.snappy }}
-        className={`flex flex-col justify-between rounded-2xl border border-border p-5 transition-colors ${isBooked ? "bg-status-ok-soft/30" : "bg-surface-subtle"
+        className={`flex min-w-0 flex-col rounded-2xl border border-border p-4 sm:p-5 ${isBooked ? "bg-status-ok-soft/30" : "bg-surface-subtle"
           }`}
       >
-        <div>
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
-                <h3
-                  className={`text-base font-bold transition-colors ${isBooked
-                    ? "text-muted-foreground line-through"
-                    : "text-foreground"
-                    }`}
-                >
-                  {v.name}
-                </h3>
+        {/* HEADER VENDOR */}
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h3
+              className={`break-words text-sm font-bold leading-snug sm:text-base ${isBooked
+                ? "text-muted-foreground line-through"
+                : "text-foreground"
+                }`}
+            >
+              {v.name}
+            </h3>
 
-                {showCategoryPill && (
-                  <StatusPill tone="muted">{v.category}</StatusPill>
-                )}
-
-                {v.inBudget && (
-                  <StatusPill tone="ok">✓ Di Budgeting</StatusPill>
-                )}
-              </div>
-
-              <div className="mt-1 flex items-center gap-2 text-xs">
-                <span className="font-semibold text-accent-gold">
-                  ★ {v.rating.toFixed(1)}
-                </span>
-                <span className="text-secondary-foreground">
-                  • Kontak: {v.contact}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1">
-              <motion.button
-                type="button"
-                onClick={() => onToggleFavorite(v.id)}
-                whileTap={{ scale: 0.9 }}
-                transition={MOTION_TRANSITIONS.micro}
-                title="Tandai Favorit"
-                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-surface ${v.favorite ? "text-accent-gold" : "text-muted-foreground/50"
-                  }`}
-              >
-                <HeartIcon className="h-4 w-4" />
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => {
-                  setEditingVendor(v);
-                  setDetailModalOpen(true);
-                }}
-                whileTap={{ scale: 0.92 }}
-                transition={MOTION_TRANSITIONS.micro}
-                aria-label="Edit vendor"
-                title="Edit vendor"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition-colors hover:bg-surface hover:text-foreground"
-              >
-                <EditIcon className="h-3.5 w-3.5" />
-              </motion.button>
-
-              <motion.button
-                type="button"
-                onClick={() => onDeleteVendor(v.id)}
-                whileTap={{ scale: 0.92 }}
-                transition={MOTION_TRANSITIONS.micro}
-                aria-label="Hapus vendor"
-                title="Hapus vendor"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent-rose-soft hover:text-accent-rose"
-              >
-                <TrashIcon className="h-3.5 w-3.5" />
-              </motion.button>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {showCategoryPill && (
+                <StatusPill tone="muted">{v.category}</StatusPill>
+              )}
+              {v.inBudget && (
+                <StatusPill tone="ok">✓ Di Budgeting</StatusPill>
+              )}
             </div>
           </div>
 
-          <p className="mt-3 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-            Detail Paket:
-          </p>
-          <p className="mt-1 text-xs leading-5 text-foreground">
-            {v.packageDetail}
-          </p>
+          {/* AKSI */}
+          <div className="flex shrink-0 items-center gap-0.5">
+            <motion.button
+              type="button"
+              onClick={() => {
+                setEditingVendor(v);
+                setDetailModalOpen(true);
+              }}
+              whileTap={{ scale: 0.92 }}
+              transition={MOTION_TRANSITIONS.micro}
+              aria-label="Edit vendor"
+              title="Edit vendor"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-secondary-foreground hover:bg-surface hover:text-foreground"
+            >
+              <EditIcon className="h-4 w-4" />
+            </motion.button>
 
-          <div className="mt-3 rounded-2xl border border-border bg-surface p-3">
-            <p className="text-[10px] font-semibold tracking-wider text-foreground uppercase">
-              Catatan Tambahan:
-            </p>
-            <p className="mt-0.5 text-xs text-secondary-foreground">
-              {v.notes}
-            </p>
+            <motion.button
+              type="button"
+              onClick={() => onDeleteVendor(v.id)}
+              whileTap={{ scale: 0.92 }}
+              transition={MOTION_TRANSITIONS.micro}
+              aria-label="Hapus vendor"
+              title="Hapus vendor"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent-rose-soft hover:text-accent-rose"
+            >
+              <TrashIcon className="h-4 w-4" />
+            </motion.button>
           </div>
         </div>
 
-        <div className="mt-4 space-y-3 border-t border-divider pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* RATING DAN KONTAK */}
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-divider pb-3 text-xs">
+          <span className="font-semibold text-accent-gold">
+            ★ {v.rating.toFixed(1)}
+          </span>
+          <span className="min-w-0 break-all text-secondary-foreground">
+            Kontak: {v.contact}
+          </span>
+        </div>
+
+        {/* DETAIL PAKET */}
+        <div className="mt-3 min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Detail Paket
+          </p>
+          <p className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-foreground">
+            {v.packageDetail || "-"}
+          </p>
+        </div>
+
+        {/* CATATAN */}
+        <div className="mt-3 min-w-0 rounded-xl border border-border bg-surface p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-foreground">
+            Catatan Tambahan
+          </p>
+          <p className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-secondary-foreground">
+            {v.notes || "-"}
+          </p>
+        </div>
+
+        {/* HARGA DAN BUDGETING */}
+        <div className="mt-4 flex min-w-0 flex-col gap-3 border-t border-divider pt-4">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <p className="font-serif text-lg font-medium text-foreground tabular-nums-wedding">
               {formatRupiah(v.price)}
             </p>
@@ -283,7 +277,7 @@ export function VendorView({
               onClick={() => onToggleBudget(v.id)}
               whileTap={{ scale: 0.96 }}
               transition={MOTION_TRANSITIONS.micro}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${v.inBudget
+              className={`max-w-full rounded-full px-3 py-2 text-xs font-semibold transition-colors ${v.inBudget
                 ? "bg-status-ok-soft text-status-ok"
                 : "bg-primary text-primary-foreground hover:bg-primary-hover"
                 }`}
@@ -292,7 +286,8 @@ export function VendorView({
             </motion.button>
           </div>
 
-          <div className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
+          {/* STATUS */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="text-[11px] text-secondary-foreground">
               Status:
             </span>
@@ -304,7 +299,7 @@ export function VendorView({
                 onClick={() => onChangeStatus(v.id, pill.status)}
                 whileTap={{ scale: 0.94 }}
                 transition={MOTION_TRANSITIONS.micro}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${v.status === pill.status
+                className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${v.status === pill.status
                   ? pill.activeClass
                   : "bg-surface text-secondary-foreground ring-1 ring-border hover:bg-surface-muted"
                   }`}
@@ -800,7 +795,7 @@ export function TamuView({
 
               {/* FILTER TAMU */}
               <div className="w-full min-w-0 pb-1">
-                <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
+                <div className="grid w-full min-w-0 grid-flow-col auto-cols-max items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
                   {["Semua", "Regular", "VIP", "Tamu CPP", "Tamu CPW"].map((tab) => {
                     const isFilterActive = filter === tab;
                     return (
@@ -1261,9 +1256,6 @@ export function PengaturanView({
       {/* 2. Profil Pasangan & Informasi Pernikahan */}
       <SectionPanel className="!p-4 sm:!p-5">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-primary">
-            <HeartIcon className="h-4 w-4" strokeWidth={1.8} />
-          </span>
           <div className="min-w-0 flex-1">
             <h2 className="font-serif text-lg font-medium text-foreground">
               Profil Pasangan &amp; Pernikahan
@@ -1547,7 +1539,7 @@ export function PengaturanView({
 
             {/* WAKTU AKAD & RESEPSI */}
             <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="min-w-0">
+              <div className="w-full min-w-0 overflow-hidden">
                 <label className="mb-1.5 block text-xs font-medium text-foreground">
                   Waktu Akad
                 </label>
@@ -1556,11 +1548,11 @@ export function PengaturanView({
                   type="time"
                   value={akadInput}
                   onChange={(e) => setAkadInput(e.target.value)}
-                  className="block w-full min-w-0 max-w-full box-border rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                  className="block h-11 w-full min-w-0 max-w-full appearance-none box-border rounded-xl border border-border bg-surface-subtle px-2.5 text-sm text-foreground outline-none focus:border-primary"
                 />
               </div>
 
-              <div className="min-w-0">
+              <div className="w-full min-w-0 overflow-hidden">
                 <label className="mb-1.5 block text-xs font-medium text-foreground">
                   Waktu Resepsi
                 </label>
@@ -1569,7 +1561,7 @@ export function PengaturanView({
                   type="time"
                   value={receptionInput}
                   onChange={(e) => setReceptionInput(e.target.value)}
-                  className="block w-full min-w-0 max-w-full box-border rounded-xl border border-border bg-surface-subtle px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary"
+                  className="block h-11 w-full min-w-0 max-w-full appearance-none box-border rounded-xl border border-border bg-surface-subtle px-2.5 text-sm text-foreground outline-none focus:border-primary"
                 />
               </div>
             </div>

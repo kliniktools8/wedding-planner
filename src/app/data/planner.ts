@@ -10,7 +10,7 @@ export type TaskItem = {
   description?: string;
   status: ActivityStatus;
   done: boolean;
-  dueDate?: string; // tenggat penyelesaian (bukan jadwal pelaksanaan)
+  dueDate?: string; // tanggal penyelesaian (bukan jadwal pelaksanaan)
   scheduledDate?: string; // YYYY-MM-DD tanggal pelaksanaan
   startTime?: string; // HH:mm
   endTime?: string; // HH:mm (opsional)

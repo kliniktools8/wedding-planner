@@ -9,14 +9,16 @@ import {
   ListChecks,
   Mail,
   MapPin,
+  Moon,
   PiggyBank,
   Search,
-  SlidersHorizontal,
   Store,
+  Sun,
 } from "lucide-react";
 import { formatCompactRupiah } from "../../data/planner";
 import { CalendarIcon, GiftIcon } from "../IosIcons";
 import type { MenuKey } from "../Sidebar";
+import { useTheme } from "../ThemeProvider";
 import { BackButton } from "../ui";
 import { AnimatedCollapse, MOTION_TRANSITIONS, motion } from "../motion";
 
@@ -100,6 +102,8 @@ export default function MenuDashboardView({
   onSelectMenu,
   onShowToast,
 }: MenuDashboardViewProps) {
+  const { theme, setTheme } = useTheme();
+
   const [internalHariHDetail, setInternalHariHDetail] = useState(false);
   const showHariHDetail = hariHOpen ?? internalHariHDetail;
   const setShowHariHDetail = (
@@ -168,7 +172,7 @@ export default function MenuDashboardView({
       initial: "M",
       title: "Mas Kawin & Mahar",
       subtitle: "Catat rincian dan rencana",
-      onClick: () => onShowToast("Membuka Mas Kawin & Mahar (segera hadir)"),
+      onClick: () => onSelectMenu("mahar"),
     },
     {
       initial: "M",
@@ -225,13 +229,18 @@ export default function MenuDashboardView({
 
         <motion.button
           type="button"
-          onClick={() => onSelectMenu("pengaturan")}
-          aria-label="Pengaturan"
-          whileTap={{ scale: 0.95 }}
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          aria-label={theme === "light" ? "Aktifkan Dark Mode" : "Aktifkan Light Mode"}
+          title={theme === "light" ? "Dark Mode" : "Light Mode"}
+          whileTap={{ scale: 0.9, rotate: 15 }}
           transition={MOTION_TRANSITIONS.micro}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:border-accent-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
         >
-          <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          {theme === "light" ? (
+            <Moon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          ) : (
+            <Sun className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          )}
         </motion.button>
       </header>
 

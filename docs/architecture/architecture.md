@@ -51,7 +51,7 @@ mengelola persiapan dasar.
 -   Registrasi, login, logout, dan pemulihan akses.
 -   Membuat dan mengatur satu Wedding Space.
 -   Mengundang pasangan sebagai kolaborator.
--   Checklist persiapan: tambah, ubah, tandai selesai, tenggat, dan
+-   Checklist persiapan: tambah, ubah, tandai selesai, tanggal, dan
     penanggung jawab.
 -   Anggaran sederhana: kategori, estimasi, pengeluaran aktual, dan
     ringkasan.
@@ -136,7 +136,7 @@ flowchart TD
                                       budget, checklist,  
                                       tamu                
 
-  4                 Wedding Checklist Tugas, tenggat,     MVP
+  4                 Wedding Checklist Tugas, tanggal,     MVP
                                       status, assignee    
 
   5                 Wedding Budget    Kategori, estimasi, MVP

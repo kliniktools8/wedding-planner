@@ -33,7 +33,6 @@ type TabunganSectionProps = {
   savingsDeposits: SavingsDeposit[];
   onQuickDeposit: (amount: number, actor: Assignee, note?: string) => void;
   onSetCollectedFund: (amount: number) => void;
-  onUpdateTargetBudget: (amount: number) => void;
   onDeleteDeposit: (id: string) => void;
   onBackToDashboard?: () => void;
 };
@@ -89,7 +88,6 @@ export default function TabunganSection({
   savingsDeposits,
   onQuickDeposit,
   onSetCollectedFund,
-  onUpdateTargetBudget,
   onDeleteDeposit,
   onBackToDashboard,
 }: TabunganSectionProps) {
@@ -195,8 +193,6 @@ export default function TabunganSection({
 
   const displayedFundInput =
     manualFundDraft !== null ? manualFundDraft : String(collectedFund);
-  const displayedTargetInput =
-    targetDraft !== null ? targetDraft : String(targetBudget);
 
   const visibleHistory = showAllHistory
     ? savingsDeposits
@@ -209,14 +205,6 @@ export default function TabunganSection({
     setManualFundDraft(null);
   };
 
-  const handleTargetSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const numeric = Math.max(0, Number(displayedTargetInput) || 0);
-    onUpdateTargetBudget(numeric);
-    setTargetDraft(null);
-    setShowTargetEditor(false);
-  };
-
   return (
     <div className="space-y-4">
       <PageHeader
@@ -227,78 +215,7 @@ export default function TabunganSection({
             ? { label: "Kembali ke beranda", onClick: onBackToDashboard }
             : undefined
         }
-        action={
-          <motion.button
-            type="button"
-            onClick={() => {
-              setTargetDraft(String(targetBudget));
-              setShowTargetEditor((prev) => !prev);
-            }}
-            aria-expanded={showTargetEditor}
-            whileTap={{ scale: 0.96 }}
-            transition={MOTION_TRANSITIONS.micro}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-xs font-semibold text-primary transition hover:border-accent-sage hover:bg-surface-muted"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Atur Target
-          </motion.button>
-        }
       />
-
-      {/* Inline Editor Target Anggaran */}
-      <AnimatedCollapse isOpen={showTargetEditor}>
-        <SectionPanel className="bg-surface-subtle">
-          <form
-            onSubmit={handleTargetSubmit}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
-          >
-            <div className="min-w-0 flex-1">
-              <label
-                htmlFor="tabungan-target-input"
-                className="mb-1.5 block text-xs font-semibold text-foreground"
-              >
-                Target Dana / Anggaran Pernikahan (Rp)
-              </label>
-              <input
-                id="tabungan-target-input"
-                type="text"
-                inputMode="numeric"
-                value={
-                  displayedTargetInput
-                    ? `Rp ${Number(displayedTargetInput).toLocaleString("id-ID")}`
-                    : ""
-                }
-                onChange={(e) =>
-                  setTargetDraft(e.target.value.replace(/\D/g, ""))
-                }
-                placeholder="Rp 0"
-                className="min-h-11 w-full rounded-xl border border-border bg-surface px-4 text-sm font-medium text-foreground outline-none transition focus:border-primary"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setTargetDraft(null);
-                  setShowTargetEditor(false);
-                }}
-                className="min-h-11 rounded-xl border border-border px-4 text-xs font-semibold text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
-              >
-                Batal
-              </button>
-              <motion.button
-                type="submit"
-                whileTap={{ scale: 0.97 }}
-                transition={MOTION_TRANSITIONS.micro}
-                className="min-h-11 rounded-xl bg-primary px-5 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover"
-              >
-                Simpan Target
-              </motion.button>
-            </div>
-          </form>
-        </SectionPanel>
-      </AnimatedCollapse>
 
       {/* Hero Total Tabungan + Circular Progress + Progress Bar + 3 Stats */}
       <SectionPanel variant="hero" ariaLabel="Total tabungan">
@@ -432,11 +349,10 @@ export default function TabunganSection({
                   type="button"
                   onClick={() => setSelectedActor(actor)}
                   aria-pressed={active}
-                  className={`min-h-8 rounded-full border px-3 text-xs font-medium transition ${
-                    active
-                      ? "border-primary bg-surface-muted font-semibold text-foreground"
-                      : "border-border bg-surface text-secondary-foreground hover:border-accent-sage"
-                  }`}
+                  className={`min-h-8 rounded-full border px-3 text-xs font-medium transition ${active
+                    ? "border-primary bg-surface-muted font-semibold text-foreground"
+                    : "border-border bg-surface text-secondary-foreground hover:border-accent-sage"
+                    }`}
                 >
                   {actor}
                 </button>
@@ -456,11 +372,10 @@ export default function TabunganSection({
               }}
               whileTap={{ scale: 0.96 }}
               transition={MOTION_TRANSITIONS.micro}
-              className={`min-h-11 rounded-full border px-2 text-xs font-semibold transition sm:text-sm ${
-                item.featured
-                  ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover"
-                  : "border-border bg-surface text-primary hover:border-accent-sage hover:bg-surface-muted"
-              }`}
+              className={`min-h-11 rounded-full border px-2 text-xs font-semibold transition sm:text-sm ${item.featured
+                ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover"
+                : "border-border bg-surface text-primary hover:border-accent-sage hover:bg-surface-muted"
+                }`}
             >
               {item.label}
             </motion.button>
@@ -560,10 +475,10 @@ export default function TabunganSection({
                     prefersReducedMotion
                       ? { duration: 0 }
                       : {
-                          duration: 0.3,
-                          delay: 0.18 + idx * 0.07,
-                          ease: MOTION_EASINGS.appleOut,
-                        }
+                        duration: 0.3,
+                        delay: 0.18 + idx * 0.07,
+                        ease: MOTION_EASINGS.appleOut,
+                      }
                   }
                 />
                 <motion.text
@@ -580,10 +495,10 @@ export default function TabunganSection({
                     prefersReducedMotion
                       ? { duration: 0 }
                       : {
-                          duration: 0.25,
-                          delay: 0.12 + idx * 0.06,
-                          ease: MOTION_EASINGS.appleOut,
-                        }
+                        duration: 0.25,
+                        delay: 0.12 + idx * 0.06,
+                        ease: MOTION_EASINGS.appleOut,
+                      }
                   }
                 >
                   {pt.label}
@@ -619,46 +534,6 @@ export default function TabunganSection({
           )}
         </p>
       </div>
-
-      {/* Perbarui Dana Manual (kompatibel & sinkron dengan total dana) */}
-      <SectionPanel>
-        <h3 className="text-sm font-bold text-foreground">
-          Perbarui Total Dana Manual
-        </h3>
-        <p className="mt-0.5 text-xs text-secondary-foreground">
-          Ubah nominal saldo total secara langsung jika terjadi koreksi dari luar catatan setoran.
-        </p>
-
-        <form
-          onSubmit={handleManualSubmit}
-          className="mt-3 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,385px)_auto]"
-        >
-          <input
-            type="text"
-            inputMode="numeric"
-            value={
-              displayedFundInput
-                ? `Rp ${Number(displayedFundInput).toLocaleString("id-ID")}`
-                : ""
-            }
-            onChange={(e) => {
-              const value = e.target.value.replace(/\D/g, "");
-              setManualFundDraft(value);
-            }}
-            placeholder="Rp 0"
-            className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-4 text-sm font-medium text-foreground outline-none transition focus:border-primary"
-          />
-
-          <motion.button
-            type="submit"
-            whileTap={{ scale: 0.98 }}
-            transition={MOTION_TRANSITIONS.micro}
-            className="min-h-11 w-fit rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
-          >
-            Simpan Dana
-          </motion.button>
-        </form>
-      </SectionPanel>
 
       {/* Riwayat Setoran */}
       <section aria-label="Riwayat setoran">
@@ -713,13 +588,12 @@ export default function TabunganSection({
                   </div>
 
                   <span
-                    className={`shrink-0 text-sm font-semibold tabular-nums-wedding ${
-                      isAdjustment
-                        ? "text-accent-gold"
-                        : isPositive
-                          ? "text-status-ok"
-                          : "text-accent-rose"
-                    }`}
+                    className={`shrink-0 text-sm font-semibold tabular-nums-wedding ${isAdjustment
+                      ? "text-accent-gold"
+                      : isPositive
+                        ? "text-status-ok"
+                        : "text-accent-rose"
+                      }`}
                   >
                     {isPositive ? "+" : ""}
                     {formatCompactRupiah(entry.amount)}

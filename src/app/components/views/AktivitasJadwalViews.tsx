@@ -373,7 +373,7 @@ export function AktivitasView({
                 </span>
                 {task.dueDate && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-surface px-2 py-0.5 text-secondary-foreground tabular-nums-wedding">
-                    Tenggat: {task.dueDate}
+                    Tanggal: {task.dueDate}
                   </span>
                 )}
                 {scheduled ? (
@@ -1955,7 +1955,7 @@ export function JadwalView({
                     </p>
                     <p className="truncate text-[11.5px] text-secondary-foreground">
                       {t.category} · {t.assignee}
-                      {t.dueDate ? ` · Tenggat ${formatDateBadgeLabel(t.dueDate)}` : ""}
+                      {t.dueDate ? ` · Tanggal ${formatDateBadgeLabel(t.dueDate)}` : ""}
                     </p>
                   </div>
                   <motion.button
