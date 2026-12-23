@@ -184,7 +184,7 @@ export function VendorView({
         <div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
                 <h3
                   className={`text-base font-bold transition-colors ${isBooked
                     ? "text-muted-foreground line-through"
@@ -800,7 +800,7 @@ export function TamuView({
 
               {/* FILTER TAMU */}
               <div className="w-full min-w-0 pb-1">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
                   {["Semua", "Regular", "VIP", "Tamu CPP", "Tamu CPW"].map((tab) => {
                     const isFilterActive = filter === tab;
                     return (
