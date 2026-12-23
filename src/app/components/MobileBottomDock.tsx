@@ -72,15 +72,15 @@ export default function MobileBottomDock({
       <motion.button
         key={item.key}
         type="button"
+        onPointerDown={() => window.alert("TOUCH BERHASIL: " + item.key)}
         onClick={() => onSelectMenu(item.key)}
         aria-current={isActive ? "page" : undefined}
         whileTap={{ scale: 0.94 }}
         transition={MOTION_TRANSITIONS.micro}
-        className={`flex min-h-11 min-w-[54px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage ${
-          isActive
-            ? "font-semibold text-primary"
-            : "font-medium text-muted-foreground hover:text-foreground"
-        }`}
+        className={`flex min-h-11 min-w-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage ${isActive
+          ? "font-semibold text-primary"
+          : "font-medium text-muted-foreground hover:text-foreground"
+          }`}
       >
         <span className="shrink-0">{item.renderIcon(isActive)}</span>
         <span className="leading-tight">{item.label}</span>
@@ -91,7 +91,7 @@ export default function MobileBottomDock({
   return (
     <nav
       aria-label="Navigasi cepat mobile"
-      className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-32px)] max-w-[398px] -translate-x-1/2 items-center justify-around rounded-full border border-border bg-surface/92 px-2 py-1.5 shadow-lg backdrop-blur-md md:hidden"
+      className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-32px)] max-w-[398px] -translate-x-1/2 items-center justify-center gap-1 rounded-full border border-border bg-surface/92 px-2 py-1.5 shadow-lg backdrop-blur-md md:hidden"
     >
       {LEFT_ITEMS.map(renderDockButton)}
 
@@ -106,11 +106,10 @@ export default function MobileBottomDock({
         title={addDisabled ? "Tidak tersedia di Pengaturan" : addLabel}
         whileTap={addDisabled ? undefined : { scale: 0.92 }}
         transition={MOTION_TRANSITIONS.micro}
-        className={`-mt-7 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage ${
-          addDisabled
-            ? "cursor-not-allowed opacity-45"
-            : "hover:bg-primary-hover"
-        }`}
+        className={`-mt-7 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border-[3px] border-background bg-primary text-primary-foreground shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage ${addDisabled
+          ? "cursor-not-allowed opacity-45"
+          : "hover:bg-primary-hover"
+          }`}
       >
         <svg
           viewBox="0 0 24 24"

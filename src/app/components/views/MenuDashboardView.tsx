@@ -141,13 +141,6 @@ export default function MenuDashboardView({
       onClick: () => onSelectMenu("seserahan"),
     },
     {
-      title: "Survey vendor",
-      subtitle: `${surveyVendorCount} dibandingkan`,
-      iconBg: "bg-status-ok-soft text-foreground",
-      icon: <Search className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-      onClick: () => onSelectMenu("vendor"),
-    },
-    {
       title: "Vendor",
       subtitle: `${bookedVendorCount} vendor dipesan`,
       iconBg: "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
@@ -162,20 +155,6 @@ export default function MenuDashboardView({
       onClick: () => onSelectMenu("tamu"),
     },
     {
-      title: "Hari-H",
-      subtitle:
-        akadTime || receptionTime ? "Akad & resepsi" : "Info & jadwal hari-H",
-      iconBg: "bg-status-ok-soft text-foreground",
-      icon: <Heart className="h-[18px] w-[18px]" strokeWidth={1.8} />,
-      onClick: () => {
-        setShowHariHDetail((prev) => {
-          const next = !prev;
-          if (next) onShowToast("Menampilkan info Hari-H");
-          return next;
-        });
-      },
-    },
-    {
       title: "Checklist",
       subtitle: `${completedTasks} dari ${totalTasks} selesai`,
       iconBg: "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
@@ -185,17 +164,6 @@ export default function MenuDashboardView({
   ];
 
   const extraFeatures: ExtraFeatureItem[] = [
-    {
-      initial: "H",
-      title: "Hari-H",
-      subtitle:
-        akadTime || receptionTime ? "Akad & resepsi" : "Info & jadwal hari-H",
-      onClick: () => {
-        setShowHariHDetail(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        onShowToast("Menampilkan info Hari-H");
-      },
-    },
     {
       initial: "M",
       title: "Mas Kawin & Mahar",
@@ -319,11 +287,11 @@ export default function MenuDashboardView({
                 Akad &amp; Resepsi:{" "}
                 {akadTime || receptionTime
                   ? [
-                      akadTime ? `Akad ${akadTime} WIB` : null,
-                      receptionTime ? `Resepsi ${receptionTime} WIB` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" • ")
+                    akadTime ? `Akad ${akadTime} WIB` : null,
+                    receptionTime ? `Resepsi ${receptionTime} WIB` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" • ")
                   : "Belum diatur"}
               </span>
             </p>
@@ -342,7 +310,7 @@ export default function MenuDashboardView({
             Persiapan utama
           </h2>
           <span className="text-[13px] leading-[19px] text-secondary-foreground">
-            8 modul
+            6 modul
           </span>
         </div>
 

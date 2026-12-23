@@ -155,10 +155,10 @@ export function VendorView({
 
   const catVendors = selectedCategory
     ? vendors.filter(
-        (v) =>
-          v.category === selectedCategory &&
-          (activeStatusFilter === "Semua" || v.status === activeStatusFilter)
-      )
+      (v) =>
+        v.category === selectedCategory &&
+        (activeStatusFilter === "Semua" || v.status === activeStatusFilter)
+    )
     : [];
 
   const filteredAllVendors =
@@ -178,20 +178,18 @@ export function VendorView({
         animate="animate"
         exit="exit"
         transition={{ layout: MOTION_SPRINGS.snappy }}
-        className={`flex flex-col justify-between rounded-2xl border border-border p-5 transition-colors ${
-          isBooked ? "bg-status-ok-soft/30" : "bg-surface-subtle"
-        }`}
+        className={`flex flex-col justify-between rounded-2xl border border-border p-5 transition-colors ${isBooked ? "bg-status-ok-soft/30" : "bg-surface-subtle"
+          }`}
       >
         <div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3
-                  className={`text-base font-bold transition-colors ${
-                    isBooked
-                      ? "text-muted-foreground line-through"
-                      : "text-foreground"
-                  }`}
+                  className={`text-base font-bold transition-colors ${isBooked
+                    ? "text-muted-foreground line-through"
+                    : "text-foreground"
+                    }`}
                 >
                   {v.name}
                 </h3>
@@ -222,9 +220,8 @@ export function VendorView({
                 whileTap={{ scale: 0.9 }}
                 transition={MOTION_TRANSITIONS.micro}
                 title="Tandai Favorit"
-                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-surface ${
-                  v.favorite ? "text-accent-gold" : "text-muted-foreground/50"
-                }`}
+                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-surface ${v.favorite ? "text-accent-gold" : "text-muted-foreground/50"
+                  }`}
               >
                 <HeartIcon className="h-4 w-4" />
               </motion.button>
@@ -286,17 +283,16 @@ export function VendorView({
               onClick={() => onToggleBudget(v.id)}
               whileTap={{ scale: 0.96 }}
               transition={MOTION_TRANSITIONS.micro}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                v.inBudget
-                  ? "bg-status-ok-soft text-status-ok"
-                  : "bg-primary text-primary-foreground hover:bg-primary-hover"
-              }`}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${v.inBudget
+                ? "bg-status-ok-soft text-status-ok"
+                : "bg-primary text-primary-foreground hover:bg-primary-hover"
+                }`}
             >
               {v.inBudget ? "✓ Di Budgeting" : "+ Tambah ke Budgeting"}
             </motion.button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
             <span className="text-[11px] text-secondary-foreground">
               Status:
             </span>
@@ -308,11 +304,10 @@ export function VendorView({
                 onClick={() => onChangeStatus(v.id, pill.status)}
                 whileTap={{ scale: 0.94 }}
                 transition={MOTION_TRANSITIONS.micro}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
-                  v.status === pill.status
-                    ? pill.activeClass
-                    : "bg-surface text-secondary-foreground ring-1 ring-border hover:bg-surface-muted"
-                }`}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${v.status === pill.status
+                  ? pill.activeClass
+                  : "bg-surface text-secondary-foreground ring-1 ring-border hover:bg-surface-muted"
+                  }`}
               >
                 {pill.status}
               </motion.button>
@@ -460,7 +455,7 @@ export function VendorView({
               </div>
 
               <div
-                className="flex flex-wrap items-center gap-1.5"
+                className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-1"
                 role="tablist"
                 aria-label="Filter status vendor"
               >
@@ -477,11 +472,10 @@ export function VendorView({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setStatusFilter(opt.key)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-border bg-background text-secondary-foreground hover:border-accent-sage hover:text-foreground"
-                      }`}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "border border-border bg-background text-secondary-foreground hover:border-accent-sage hover:text-foreground"
+                        }`}
                     >
                       {opt.label} ({count})
                     </button>
@@ -515,155 +509,154 @@ export function VendorView({
               </div>
             ) : (
               <div className="relative mt-5 grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {categories.map((cat) => {
-                  const catVendors = vendors.filter((v) => v.category === cat);
-                  const isAllBooked =
-                    catVendors.length > 0 &&
-                    catVendors.every((v) => v.status === "Booked");
-                  const isEditing = editingCategory === cat;
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {categories.map((cat) => {
+                    const catVendors = vendors.filter((v) => v.category === cat);
+                    const isAllBooked =
+                      catVendors.length > 0 &&
+                      catVendors.every((v) => v.status === "Booked");
+                    const isEditing = editingCategory === cat;
 
-                  return (
-                    <motion.div
-                      key={cat}
-                      layout="position"
-                      variants={listItemVariants}
-                      initial="initial"
-                      animate="animate"
-                      exit="exit"
-                      transition={{ layout: MOTION_SPRINGS.snappy }}
-                    >
-                      {isEditing ? (
-                        <form
-                          onSubmit={(e) => handleRenameSubmit(e, cat)}
-                          className="flex items-center gap-2 rounded-2xl border border-primary bg-surface-subtle p-4"
-                        >
-                          <input
-                            type="text"
-                            autoFocus
-                            value={editingCategoryInput}
-                            onChange={(e) =>
-                              setEditingCategoryInput(e.target.value)
-                            }
-                            className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground outline-none focus:border-primary"
-                          />
-
-                          <motion.button
-                            type="submit"
-                            whileTap={{ scale: 0.94 }}
-                            transition={MOTION_TRANSITIONS.micro}
-                            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+                    return (
+                      <motion.div
+                        key={cat}
+                        layout="position"
+                        variants={listItemVariants}
+                        initial="initial"
+                        animate="animate"
+                        exit="exit"
+                        transition={{ layout: MOTION_SPRINGS.snappy }}
+                      >
+                        {isEditing ? (
+                          <form
+                            onSubmit={(e) => handleRenameSubmit(e, cat)}
+                            className="flex items-center gap-2 rounded-2xl border border-primary bg-surface-subtle p-4"
                           >
-                            ✓
-                          </motion.button>
+                            <input
+                              type="text"
+                              autoFocus
+                              value={editingCategoryInput}
+                              onChange={(e) =>
+                                setEditingCategoryInput(e.target.value)
+                              }
+                              className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground outline-none focus:border-primary"
+                            />
 
-                          <motion.button
-                            type="button"
+                            <motion.button
+                              type="submit"
+                              whileTap={{ scale: 0.94 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+                            >
+                              ✓
+                            </motion.button>
+
+                            <motion.button
+                              type="button"
+                              onClick={() => {
+                                setEditingCategory(null);
+                                setEditingCategoryInput("");
+                              }}
+                              whileTap={{ scale: 0.94 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-secondary-foreground"
+                            >
+                              ✕
+                            </motion.button>
+                          </form>
+                        ) : (
+                          <motion.div
+                            role="button"
+                            tabIndex={0}
                             onClick={() => {
-                              setEditingCategory(null);
-                              setEditingCategoryInput("");
-                            }}
-                            whileTap={{ scale: 0.94 }}
-                            transition={MOTION_TRANSITIONS.micro}
-                            className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-secondary-foreground"
-                          >
-                            ✕
-                          </motion.button>
-                        </form>
-                      ) : (
-                        <motion.div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => {
-                            selectCategory(cat);
-                            setDetailModalOpen(false);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
                               selectCategory(cat);
                               setDetailModalOpen(false);
-                            }
-                          }}
-                          whileHover={{
-                            y: -2,
-                            transition: MOTION_TRANSITIONS.micro,
-                          }}
-                          whileTap={{ scale: 0.99 }}
-                          className={`flex w-full min-w-0 cursor-pointer flex-col items-start gap-3 rounded-2xl border border-border p-3 text-left transition-colors hover:border-accent-sage sm:p-4 ${
-                            isAllBooked
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                selectCategory(cat);
+                                setDetailModalOpen(false);
+                              }
+                            }}
+                            whileHover={{
+                              y: -2,
+                              transition: MOTION_TRANSITIONS.micro,
+                            }}
+                            whileTap={{ scale: 0.99 }}
+                            className={`flex w-full min-w-0 cursor-pointer flex-col items-start gap-3 rounded-2xl border border-border p-3 text-left transition-colors hover:border-accent-sage sm:p-4 ${isAllBooked
                               ? "bg-status-ok-soft/35"
                               : "bg-surface-subtle hover:bg-surface-muted/50"
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <h3
-                              className={`truncate text-xs font-bold tracking-wide uppercase ${isAllBooked
-                                ? "text-muted-foreground line-through"
-                                : "text-foreground"
-                                }`}
-                            >
-                              {cat}
-                            </h3>
+                              }`}
+                          >
+                            <div className="min-w-0">
+                              <h3
+                                className={`truncate text-xs font-bold tracking-wide uppercase ${isAllBooked
+                                  ? "text-muted-foreground line-through"
+                                  : "text-foreground"
+                                  }`}
+                              >
+                                {cat}
+                              </h3>
 
-                            <p className="mt-1 text-[11px] text-secondary-foreground">
-                              {isAllBooked
-                                ? "Semua vendor telah Booked"
-                                : "Klik untuk lihat daftar & tambah detail"}
-                            </p>
-                          </div>
+                              <p className="mt-1 text-[11px] text-secondary-foreground">
+                                {isAllBooked
+                                  ? "Semua vendor telah Booked"
+                                  : "Klik untuk lihat daftar & tambah detail"}
+                              </p>
+                            </div>
 
-                          <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
-                            <StatusPill tone={isAllBooked ? "ok" : "warning"}>
-                              {isAllBooked
-                                ? `✓ ${catVendors.length} vendor`
-                                : `${catVendors.length} vendor`}
-                            </StatusPill>
+                            <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
+                              <StatusPill tone={isAllBooked ? "ok" : "warning"}>
+                                {isAllBooked
+                                  ? `✓ ${catVendors.length} vendor`
+                                  : `${catVendors.length} vendor`}
+                              </StatusPill>
 
-                            <motion.button
-                              type="button"
-                              whileTap={{ scale: 0.92 }}
-                              transition={MOTION_TRANSITIONS.micro}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingCategory(cat);
-                                setEditingCategoryInput(cat);
-                              }}
-                              aria-label={`Edit kolom ${cat}`}
-                              title="Edit nama kolom"
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-                            >
-                              <EditIcon className="h-3.5 w-3.5" />
-                            </motion.button>
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.92 }}
+                                transition={MOTION_TRANSITIONS.micro}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingCategory(cat);
+                                  setEditingCategoryInput(cat);
+                                }}
+                                aria-label={`Edit kolom ${cat}`}
+                                title="Edit nama kolom"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg text-secondary-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+                              >
+                                <EditIcon className="h-3.5 w-3.5" />
+                              </motion.button>
 
-                            <motion.button
-                              type="button"
-                              whileTap={{ scale: 0.92 }}
-                              transition={MOTION_TRANSITIONS.micro}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onDeleteCategory(cat);
-                              }}
-                              aria-label={`Hapus kolom ${cat}`}
-                              title="Hapus kolom"
-                              className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent-rose-soft hover:text-accent-rose"
-                            >
-                              <TrashIcon className="h-3.5 w-3.5" />
-                            </motion.button>
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.92 }}
+                                transition={MOTION_TRANSITIONS.micro}
+                                onPointerDown={(e) => e.stopPropagation()}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onDeleteCategory(cat);
+                                }}
+                                aria-label={`Hapus kolom ${cat}`}
+                                title="Hapus kolom"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent-rose-soft hover:text-accent-rose"
+                              >
+                                <TrashIcon className="h-3.5 w-3.5" />
+                              </motion.button>
 
-                            <span className="pl-0.5 text-xs text-secondary-foreground">
-                              ›
-                            </span>
-                          </div>
-                        </motion.div>
-                      )}
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
+                              <span className="pl-0.5 text-xs text-secondary-foreground">
+                                ›
+                              </span>
+                            </div>
+                          </motion.div>
+                        )}
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
+              </div>
             )}
           </SectionPanel>
         </motion.div>
@@ -1722,11 +1715,10 @@ export function PengaturanView({
                 onClick={() => setTheme(value)}
                 whileTap={{ scale: 0.98 }}
                 transition={MOTION_TRANSITIONS.micro}
-                className={`relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition-colors sm:p-4 ${
-                  isActive
-                    ? "border-primary bg-surface-muted/80"
-                    : "border-border bg-surface hover:border-accent-sage"
-                }`}
+                className={`relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition-colors sm:p-4 ${isActive
+                  ? "border-primary bg-surface-muted/80"
+                  : "border-border bg-surface hover:border-accent-sage"
+                  }`}
               >
                 {isActive && (
                   <motion.span
@@ -1739,21 +1731,19 @@ export function PengaturanView({
 
                 <div className="relative z-10 flex w-full items-center justify-between gap-2">
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                      isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-surface-muted text-secondary-foreground"
-                    }`}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${isActive
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-surface-muted text-secondary-foreground"
+                      }`}
                   >
                     <Icon className="h-4 w-4" strokeWidth={1.8} />
                   </span>
 
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${
-                      isActive
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-transparent text-transparent"
-                    }`}
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-transparent text-transparent"
+                      }`}
                     aria-hidden="true"
                   >
                     <Check className="h-3 w-3" strokeWidth={2.5} />
@@ -1816,14 +1806,12 @@ export function PengaturanView({
               aria-checked={notifySchedule}
               aria-label="Aktifkan pengingat jadwal dan tugas"
               onClick={() => setNotifySchedule((prev) => !prev)}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                notifySchedule ? "bg-primary" : "bg-border"
-              }`}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${notifySchedule ? "bg-primary" : "bg-border"
+                }`}
             >
               <span
-                className={`inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform ${
-                  notifySchedule ? "translate-x-5" : "translate-x-0"
-                }`}
+                className={`inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform ${notifySchedule ? "translate-x-5" : "translate-x-0"
+                  }`}
               />
             </button>
           </div>
@@ -1846,14 +1834,12 @@ export function PengaturanView({
               aria-checked={notifyBudget}
               aria-label="Aktifkan pengingat pembayaran dan tabungan"
               onClick={() => setNotifyBudget((prev) => !prev)}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                notifyBudget ? "bg-primary" : "bg-border"
-              }`}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${notifyBudget ? "bg-primary" : "bg-border"
+                }`}
             >
               <span
-                className={`inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform ${
-                  notifyBudget ? "translate-x-5" : "translate-x-0"
-                }`}
+                className={`inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform ${notifyBudget ? "translate-x-5" : "translate-x-0"
+                  }`}
               />
             </button>
           </div>

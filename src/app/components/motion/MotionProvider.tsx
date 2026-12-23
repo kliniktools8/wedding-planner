@@ -15,7 +15,7 @@ type MotionProviderProps = {
 export function MotionProvider({ children }: MotionProviderProps) {
   return (
     <MotionConfig
-      reducedMotion="user"
+      reducedMotion={false}
       transition={MOTION_TRANSITIONS.page}
     >
       {children}

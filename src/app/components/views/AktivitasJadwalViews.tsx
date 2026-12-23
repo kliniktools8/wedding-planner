@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { CalendarDays, Clock, Heart, MapPin, Tag, User } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Tag, User } from "lucide-react";
 import {
   ActivityStatus,
   Assignee,
@@ -312,21 +312,19 @@ export function AktivitasView({
                     aria-label="Toggle selesai"
                     whileTap={{ scale: 0.88 }}
                     transition={MOTION_TRANSITIONS.micro}
-                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] transition ${
-                      isDone
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-muted-foreground/50 bg-surface text-transparent hover:border-primary"
-                    }`}
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] transition ${isDone
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-muted-foreground/50 bg-surface text-transparent hover:border-primary"
+                      }`}
                   >
                     ✓
                   </motion.button>
 
                   <p
-                    className={`min-w-0 flex-1 break-words text-sm leading-snug transition-colors ${
-                      isDone
-                        ? "text-muted-foreground line-through"
-                        : "font-semibold text-foreground"
-                    }`}
+                    className={`min-w-0 flex-1 break-words text-sm leading-snug transition-colors ${isDone
+                      ? "text-muted-foreground line-through"
+                      : "font-semibold text-foreground"
+                      }`}
                   >
                     {task.title}
                   </p>
@@ -960,19 +958,17 @@ export function AktivitasView({
                                   transition: MOTION_TRANSITIONS.micro,
                                 }}
                                 whileTap={{ scale: 0.99 }}
-                                className={`flex h-full w-full min-w-0 cursor-pointer flex-col justify-between gap-2.5 rounded-2xl border border-border p-3 text-left transition hover:border-accent-sage sm:p-3.5 ${
-                                  isAllCompleted
-                                    ? "bg-status-ok-soft/35"
-                                    : "bg-surface-subtle hover:bg-surface-muted/50"
-                                }`}
+                                className={`flex h-full w-full min-w-0 cursor-pointer flex-col justify-between gap-2.5 rounded-2xl border border-border p-3 text-left transition hover:border-accent-sage sm:p-3.5 ${isAllCompleted
+                                  ? "bg-status-ok-soft/35"
+                                  : "bg-surface-subtle hover:bg-surface-muted/50"
+                                  }`}
                               >
                                 <div className="w-full min-w-0">
                                   <h3
-                                    className={`w-full break-words text-xs font-bold leading-snug tracking-wide uppercase ${
-                                      isAllCompleted
-                                        ? "text-muted-foreground line-through"
-                                        : "text-foreground"
-                                    }`}
+                                    className={`w-full break-words text-xs font-bold leading-snug tracking-wide uppercase ${isAllCompleted
+                                      ? "text-muted-foreground line-through"
+                                      : "text-foreground"
+                                      }`}
                                   >
                                     {cat}
                                   </h3>
@@ -1109,7 +1105,6 @@ export function AktivitasView({
 type JadwalViewProps = {
   coupleName: string;
   weddingDate: string;
-  daysRemaining?: number;
   progressReplayKey?: number;
   taskCategories: string[];
   tasks: TaskItem[];
@@ -1189,25 +1184,24 @@ function formatDateBadgeLabel(dateStr: string): string {
 
 type TimelineEntry =
   | {
-      kind: "milestone";
-      id: string;
-      date: string;
-      day: number;
-      title: string;
-    }
+    kind: "milestone";
+    id: string;
+    date: string;
+    day: number;
+    title: string;
+  }
   | {
-      kind: "task";
-      id: string;
-      date: string;
-      day: number;
-      startTime: string;
-      task: TaskItem;
-    };
+    kind: "task";
+    id: string;
+    date: string;
+    day: number;
+    startTime: string;
+    task: TaskItem;
+  };
 
 export function JadwalView({
   coupleName,
   weddingDate,
-  daysRemaining = 0,
   progressReplayKey = 0,
   taskCategories,
   tasks,
@@ -1292,8 +1286,8 @@ export function JadwalView({
   const weddingParts = weddingDate ? parseDateParts(weddingDate) : null;
   const weddingInCurrentMonth =
     weddingParts &&
-    weddingParts.year === currentYear &&
-    weddingParts.month === currentMonth
+      weddingParts.year === currentYear &&
+      weddingParts.month === currentMonth
       ? weddingParts.day
       : null;
 
@@ -1622,26 +1616,13 @@ export function JadwalView({
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           {onBack && <BackButton onClick={onBack} label={backLabel} />}
           <div className="min-w-0 flex-1">
-            <h1 className="max-w-full break-words font-serif text-[24px] font-normal leading-[28px] tracking-[-0.2px] text-foreground sm:text-[28px] sm:leading-[32px] [overflow-wrap:anywhere]">
+            <h1 className="whitespace-nowrap font-serif text-lg font-normal leading-tight tracking-[-0.2px] text-foreground sm:text-[28px]">
               Jadwal Persiapan Pernikahan
             </h1>
             <p className="mt-0.5 max-w-full break-words text-xs leading-4 text-secondary-foreground sm:text-[13px] [overflow-wrap:anywhere]">
               Timeline agenda, progres persiapan, dan kalender hari bahagia
             </p>
           </div>
-        </div>
-
-        <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-border bg-surface px-3 py-1.5 sm:self-auto">
-          <Heart
-            className="h-3.5 w-3.5 shrink-0 text-accent-gold"
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          <span className="text-xs font-semibold text-foreground tabular-nums-wedding">
-            {weddingDate
-              ? `${daysRemaining} hari lagi · ${formatDateBadgeLabel(weddingDate)}`
-              : "Tanggal belum diatur"}
-          </span>
         </div>
       </header>
 
@@ -1815,30 +1796,27 @@ export function JadwalView({
                           title={
                             isDone ? "Tandai belum selesai" : "Tandai selesai"
                           }
-                          className={`relative z-10 mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border font-serif text-xs font-semibold italic leading-none transition tabular-nums-wedding ${
-                            isDone
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-accent-gold bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]"
-                          }`}
+                          className={`relative z-10 mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border font-serif text-xs font-semibold italic leading-none transition tabular-nums-wedding ${isDone
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-accent-gold bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]"
+                            }`}
                         >
                           {entry.day}
                         </button>
 
                         <div
-                          className={`min-w-0 flex-1 rounded-xl border border-border px-3 py-2.5 transition-colors ${
-                            isDone
-                              ? "bg-status-ok-soft/30"
-                              : "bg-surface-subtle"
-                          }`}
+                          className={`min-w-0 flex-1 rounded-xl border border-border px-3 py-2.5 transition-colors ${isDone
+                            ? "bg-status-ok-soft/30"
+                            : "bg-surface-subtle"
+                            }`}
                         >
                           {/* Baris atas: Judul aktivitas mendapat ruang lebar + tombol Edit & Hapus di kanan atas */}
                           <div className="flex items-start justify-between gap-2">
                             <p
-                              className={`min-w-0 flex-1 break-words text-[13.5px] leading-snug ${
-                                isDone
-                                  ? "font-normal text-secondary-foreground line-through"
-                                  : "font-semibold text-foreground"
-                              }`}
+                              className={`min-w-0 flex-1 break-words text-[13.5px] leading-snug ${isDone
+                                ? "font-normal text-secondary-foreground line-through"
+                                : "font-semibold text-foreground"
+                                }`}
                             >
                               {item.title}
                             </p>
@@ -2105,13 +2083,12 @@ export function JadwalView({
                   onClick={() => setSelectedDay(dayNum)}
                   aria-pressed={isSelected}
                   aria-label={`${dayNum} ${KALENDER_MONTH_NAMES[currentMonth]} ${currentYear}${isHariH ? " — Hari-H" : ""}${hasEvent ? " (ada agenda)" : ""}`}
-                  className={`relative mx-auto grid h-9 w-9 place-items-center rounded-full text-[13px] transition-transform duration-150 active:scale-95 tabular-nums-wedding sm:w-10 ${
-                    isHariH
-                      ? "bg-primary font-semibold text-primary-foreground"
-                      : isSelected
-                        ? "bg-surface-muted font-semibold text-foreground ring-2 ring-accent-gold"
-                        : "text-foreground hover:bg-surface-muted"
-                  } ${isSelected && isHariH ? "ring-2 ring-accent-gold" : ""}`}
+                  className={`relative mx-auto grid h-9 w-9 place-items-center rounded-full text-[13px] transition-transform duration-150 active:scale-95 tabular-nums-wedding sm:w-10 ${isHariH
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : isSelected
+                      ? "bg-surface-muted font-semibold text-foreground ring-2 ring-accent-gold"
+                      : "text-foreground hover:bg-surface-muted"
+                    } ${isSelected && isHariH ? "ring-2 ring-accent-gold" : ""}`}
                 >
                   <span>{dayNum}</span>
                   {hasEvent && !isHariH && (
@@ -2165,11 +2142,10 @@ export function JadwalView({
                 >
                   <div className="min-w-0 flex-1">
                     <p
-                      className={`truncate text-[13px] ${
-                        taskStatus === "Selesai"
-                          ? "text-secondary-foreground line-through"
-                          : "font-medium text-foreground"
-                      }`}
+                      className={`truncate text-[13px] ${taskStatus === "Selesai"
+                        ? "text-secondary-foreground line-through"
+                        : "font-medium text-foreground"
+                        }`}
                     >
                       {item.title}
                     </p>
