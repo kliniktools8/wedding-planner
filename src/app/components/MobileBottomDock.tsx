@@ -72,7 +72,6 @@ export default function MobileBottomDock({
       <motion.button
         key={item.key}
         type="button"
-        onPointerDown={() => window.alert("TOUCH BERHASIL: " + item.key)}
         onClick={() => onSelectMenu(item.key)}
         aria-current={isActive ? "page" : undefined}
         whileTap={{ scale: 0.94 }}
