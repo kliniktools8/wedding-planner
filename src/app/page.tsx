@@ -954,13 +954,12 @@ export default function Home() {
       />
 
       <section
-        className={`w-full min-w-0 flex-1 pb-dock-safe md:pb-6 ${
-          activeMenu === "beranda" ||
-          activeMenu === "menu" ||
-          activeMenu === "jadwal"
+        className={`w-full min-w-0 flex-1 pb-dock-safe md:pb-6 ${activeMenu === "beranda" ||
+            activeMenu === "menu" ||
+            activeMenu === "jadwal"
             ? "mx-auto max-w-[430px] px-[18px] pt-3 md:max-w-4xl md:px-8 md:pt-6 lg:px-9"
             : "px-4 pt-4 sm:px-5 sm:pt-6 lg:px-8 xl:px-9"
-        }`}
+          }`}
       >
         {/* Top Bar Beranda (gaya Stitch) atau Header Halaman Lain */}
         {activeMenu === "beranda" ? (
@@ -1392,11 +1391,10 @@ export default function Home() {
                           className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-surface-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
                         >
                           <span
-                            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${
-                              isDone
+                            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${isDone
                                 ? "border-primary bg-primary text-primary-foreground"
                                 : "border-muted-foreground text-transparent"
-                            }`}
+                              }`}
                             aria-hidden="true"
                           >
                             <Check className="h-3.5 w-3.5 stroke-[2.5]" />
@@ -1404,11 +1402,10 @@ export default function Home() {
 
                           <span className="min-w-0 flex-1">
                             <span
-                              className={`block truncate text-[15px] leading-[22px] ${
-                                isDone
+                              className={`block truncate text-[15px] leading-[22px] ${isDone
                                   ? "font-normal text-secondary-foreground line-through"
                                   : "font-semibold text-foreground"
-                              }`}
+                                }`}
                             >
                               {task.title}
                             </span>
@@ -1534,7 +1531,6 @@ export default function Home() {
             <JadwalView
               coupleName={coupleName}
               weddingDate={weddingDate}
-              daysRemaining={daysRemaining}
               progressReplayKey={progressReplayKey}
               taskCategories={taskCategories}
               tasks={tasks}
