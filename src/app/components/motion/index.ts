@@ -1,10 +1,11 @@
-export { AnimatePresence, motion } from "motion/react";
+export { AnimatePresence, LayoutGroup, motion } from "motion/react";
 
 export { MotionProvider } from "./MotionProvider";
 
 export {
   AnimatedCollapse,
   AnimatedModal,
+  AnimatedNumber,
   AnimatedPercentage,
   AnimatedProgressBar,
   PageTransition,

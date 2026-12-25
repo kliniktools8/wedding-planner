@@ -17,7 +17,7 @@ import {
   Sun,
   Trash2 as TrashIcon,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   GuestItem,
   VendorItem,
@@ -26,8 +26,10 @@ import {
 } from "../../data/planner";
 import {
   AnimatedCollapse,
+  AnimatedNumber,
   AnimatedPercentage,
   AnimatePresence,
+  LayoutGroup,
   MOTION_SPRINGS,
   MOTION_TRANSITIONS,
   fadeVariants,
@@ -173,12 +175,10 @@ export function VendorView({
     return (
       <motion.div
         key={v.id}
-        layout="position"
         variants={listItemVariants}
         initial="initial"
         animate="animate"
         exit="exit"
-        transition={{ layout: MOTION_SPRINGS.snappy }}
         className={`flex min-w-0 flex-col rounded-2xl border border-border p-4 sm:p-5 ${isBooked ? "bg-status-ok-soft/30" : "bg-surface-subtle"
           }`}
       >
@@ -376,7 +376,7 @@ export function VendorView({
           <SectionPanel>
             {catVendors.length > 0 ? (
               <div className="relative grid gap-4 lg:grid-cols-2">
-                <AnimatePresence mode="popLayout" initial={false}>
+                <AnimatePresence initial={false}>
                   {catVendors.map((v) => renderVendorCard(v))}
                 </AnimatePresence>
               </div>
@@ -422,7 +422,16 @@ export function VendorView({
               </div>
 
               <p className="text-xs font-medium text-secondary-foreground tabular-nums-wedding">
-                {bookedCount} dari {totalCount} vendor sudah Booked
+                <AnimatedNumber
+                  value={bookedCount}
+                  formatter={(v) => String(Math.round(v))}
+                />{" "}
+                dari{" "}
+                <AnimatedNumber
+                  value={totalCount}
+                  formatter={(v) => String(Math.round(v))}
+                />{" "}
+                vendor sudah Booked
               </p>
             </div>
 
@@ -483,7 +492,7 @@ export function VendorView({
               <div className="mt-5">
                 {filteredAllVendors.length > 0 ? (
                   <div className="relative grid gap-4 lg:grid-cols-2">
-                    <AnimatePresence mode="popLayout" initial={false}>
+                    <AnimatePresence initial={false}>
                       {filteredAllVendors.map((v) => renderVendorCard(v, true))}
                     </AnimatePresence>
                   </div>
@@ -504,7 +513,7 @@ export function VendorView({
               </div>
             ) : (
               <div className="relative mt-5 grid w-full min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
-                <AnimatePresence mode="popLayout" initial={false}>
+                <AnimatePresence initial={false}>
                   {categories.map((cat) => {
                     const catVendors = vendors.filter((v) => v.category === cat);
                     const isAllBooked =
@@ -515,12 +524,10 @@ export function VendorView({
                     return (
                       <motion.div
                         key={cat}
-                        layout="position"
                         variants={listItemVariants}
                         initial="initial"
                         animate="animate"
                         exit="exit"
-                        transition={{ layout: MOTION_SPRINGS.snappy }}
                       >
                         {isEditing ? (
                           <form
@@ -670,7 +677,6 @@ type TamuViewProps = {
 
 export function TamuView({
   guests,
-  onAddGuest,
   onCycleRsvp,
   onDeleteGuest,
 }: TamuViewProps) {
@@ -678,13 +684,6 @@ export function TamuView({
   const [filter, setFilter] = useState<string>("Semua");
   const [showGuestSearch, setShowGuestSearch] = useState(false);
   const [search, setSearch] = useState("");
-
-  const [showAdd, setShowAdd] = useState(false);
-
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<GuestItem["category"]>("Tamu CPP");
-  const [type, setType] = useState<GuestItem["type"]>("Regular");
-  const [pax, setPax] = useState("2");
 
   const sumPax = (list: GuestItem[]) => list.reduce((s, g) => s + g.pax, 0);
   const regularPax = sumPax(guests.filter((g) => g.type === "Regular"));
@@ -702,23 +701,6 @@ export function TamuView({
     if (filter === "Tamu CPW") return g.category === "Tamu CPW";
     return true;
   });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-
-    onAddGuest({
-      name: name.trim(),
-      category,
-      type,
-      pax: Math.max(1, Number(pax) || 1),
-      rsvp: "Menunggu",
-    });
-
-    setName("");
-    setPax("2");
-    setShowAdd(false);
-  };
 
   return (
     <div className="space-y-5">
@@ -743,7 +725,10 @@ export function TamuView({
             </p>
 
             <p className="mt-2 font-serif text-xl font-medium leading-none text-foreground tabular-nums-wedding sm:text-2xl">
-              {card.value}
+              <AnimatedNumber
+                value={card.value}
+                formatter={(v) => String(Math.round(v))}
+              />
             </p>
           </div>
         ))}
@@ -794,38 +779,40 @@ export function TamuView({
               </div>
 
               {/* FILTER TAMU */}
-              <div className="w-full min-w-0 pb-1">
-                <div className="grid w-full min-w-0 grid-flow-col auto-cols-max items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
-                  {["Semua", "Regular", "VIP", "Tamu CPP", "Tamu CPW"].map((tab) => {
-                    const isFilterActive = filter === tab;
-                    return (
-                      <motion.button
-                        key={tab}
-                        type="button"
-                        onClick={() => setFilter(tab)}
-                        whileTap={{ scale: 0.97 }}
-                        transition={MOTION_TRANSITIONS.micro}
-                        className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${isFilterActive
-                          ? "text-primary-foreground"
-                          : "border border-border bg-surface text-secondary-foreground hover:border-accent-sage hover:text-foreground"
-                          }`}
-                      >
-                        {isFilterActive && (
-                          <motion.span
-                            layoutId="tamu-filter-pill"
-                            transition={MOTION_SPRINGS.snappy}
-                            className="absolute inset-0 rounded-full bg-primary"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="relative z-10">
-                          {tab === "Semua" ? "Semua Tamu" : tab}
-                        </span>
-                      </motion.button>
-                    );
-                  })}
+              <LayoutGroup id="tamu-filter-tabs">
+                <div className="w-full min-w-0 pb-1">
+                  <div className="grid w-full min-w-0 grid-flow-col auto-cols-max items-center gap-2 overflow-x-auto whitespace-nowrap pb-2">
+                    {["Semua", "Regular", "VIP", "Tamu CPP", "Tamu CPW"].map((tab) => {
+                      const isFilterActive = filter === tab;
+                      return (
+                        <motion.button
+                          key={tab}
+                          type="button"
+                          onClick={() => setFilter(tab)}
+                          whileTap={{ scale: 0.97 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${isFilterActive
+                            ? "text-primary-foreground"
+                            : "border border-border bg-surface text-secondary-foreground hover:border-accent-sage hover:text-foreground"
+                            }`}
+                        >
+                          {isFilterActive && (
+                            <motion.span
+                              layoutId="tamu-filter-pill"
+                              transition={MOTION_SPRINGS.snappy}
+                              className="absolute inset-0 rounded-full bg-primary"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-10">
+                            {tab === "Semua" ? "Semua Tamu" : tab}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              </LayoutGroup>
             </motion.div>
           ) : (
             /* MODE PENCARIAN */
@@ -875,62 +862,6 @@ export function TamuView({
             </motion.div>
           )}
         </div>
-
-        <AnimatedCollapse isOpen={showAdd}>
-          <div className="pt-5">
-            <form
-              onSubmit={handleSubmit}
-              className="grid gap-3 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-12"
-            >
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Nama tamu / keluarga"
-                className="rounded-xl border border-border bg-surface-subtle px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-4"
-              />
-
-              <select
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as GuestItem["category"])
-                }
-                className="rounded-xl border border-border bg-surface-subtle px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-3"
-              >
-                <option value="Tamu CPP">Tamu CPP</option>
-                <option value="Tamu CPW">Tamu CPW</option>
-              </select>
-
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as GuestItem["type"])}
-                className="rounded-xl border border-border bg-surface-subtle px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-2"
-              >
-                <option value="Regular">Regular</option>
-                <option value="VIP">VIP</option>
-                <option value="Keluarga">Keluarga</option>
-              </select>
-
-              <input
-                type="number"
-                min={1}
-                value={pax}
-                onChange={(e) => setPax(e.target.value)}
-                placeholder="Pax"
-                className="rounded-xl border border-border bg-surface-subtle px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-1"
-              />
-
-              <motion.button
-                type="submit"
-                whileTap={{ scale: 0.97 }}
-                transition={MOTION_TRANSITIONS.micro}
-                className="rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover sm:col-span-2"
-              >
-                Simpan
-              </motion.button>
-            </form>
-          </div>
-        </AnimatedCollapse>
       </div>
 
       {/* Guest Table */}
@@ -1129,6 +1060,18 @@ export function PengaturanView({
   const [showHelpGuide, setShowHelpGuide] = useState(false);
   const [contactCopied, setContactCopied] = useState(false);
 
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exportTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const contactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      if (exportTimerRef.current) clearTimeout(exportTimerRef.current);
+      if (contactTimerRef.current) clearTimeout(contactTimerRef.current);
+    };
+  }, []);
+
   const [calendarMode, setCalendarMode] = useState<
     "days" | "months" | "years"
   >("days");
@@ -1203,7 +1146,8 @@ export function PengaturanView({
     );
 
     setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2500);
   };
 
   const handleExportData = () => {
@@ -1226,7 +1170,8 @@ export function PengaturanView({
       document.body.removeChild(anchor);
       URL.revokeObjectURL(url);
       setExportStatus("exported");
-      setTimeout(() => setExportStatus("idle"), 2500);
+      if (exportTimerRef.current) clearTimeout(exportTimerRef.current);
+      exportTimerRef.current = setTimeout(() => setExportStatus("idle"), 2500);
     } catch {
       // Abaikan jika unduhan atau storage diblokir lingkungan
     }
@@ -1242,7 +1187,8 @@ export function PengaturanView({
       // Fallback tetap tampilkan feedback visual
     }
     setContactCopied(true);
-    setTimeout(() => setContactCopied(false), 2500);
+    if (contactTimerRef.current) clearTimeout(contactTimerRef.current);
+    contactTimerRef.current = setTimeout(() => setContactCopied(false), 2500);
   };
 
   return (
@@ -1536,11 +1482,10 @@ export function PengaturanView({
                 </div>
               )}
             </div>
-
             {/* WAKTU AKAD & RESEPSI */}
             <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="w-full min-w-0 overflow-hidden">
-                <label className="mb-1.5 block text-xs font-medium text-foreground">
+              <div className="flex w-full min-w-0 flex-col">
+                <label className="mb-1.5 flex h-5 items-center text-xs font-medium text-foreground">
                   Waktu Akad
                 </label>
 
@@ -1548,12 +1493,12 @@ export function PengaturanView({
                   type="time"
                   value={akadInput}
                   onChange={(e) => setAkadInput(e.target.value)}
-                  className="block h-11 w-full min-w-0 max-w-full appearance-none box-border rounded-xl border border-border bg-surface-subtle px-2.5 text-sm text-foreground outline-none focus:border-primary"
+                  className="block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none focus:border-primary"
                 />
               </div>
 
-              <div className="w-full min-w-0 overflow-hidden">
-                <label className="mb-1.5 block text-xs font-medium text-foreground">
+              <div className="flex w-full min-w-0 flex-col">
+                <label className="mb-1.5 flex h-5 items-center text-xs font-medium text-foreground">
                   Waktu Resepsi
                 </label>
 
@@ -1561,14 +1506,14 @@ export function PengaturanView({
                   type="time"
                   value={receptionInput}
                   onChange={(e) => setReceptionInput(e.target.value)}
-                  className="block h-11 w-full min-w-0 max-w-full appearance-none box-border rounded-xl border border-border bg-surface-subtle px-2.5 text-sm text-foreground outline-none focus:border-primary"
+                  className="block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none focus:border-primary"
                 />
               </div>
             </div>
 
             {/* VENUE */}
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-foreground">
+            <div className="flex min-w-0 flex-col">
+              <label className="mb-1.5 flex h-5 items-center text-xs font-medium text-foreground">
                 Nama Tempat / Venue
               </label>
 
@@ -1577,12 +1522,12 @@ export function PengaturanView({
                 value={venueInput}
                 onChange={(e) => setVenueInput(e.target.value)}
                 placeholder="Contoh: Gedung Serbaguna"
-                className="w-full rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+                className="box-border h-11 w-full min-w-0 rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
               />
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-foreground">
+            <div className="flex min-w-0 flex-col">
+              <label className="mb-1.5 flex h-5 items-center text-xs font-medium text-foreground">
                 Alamat Lengkap Venue
               </label>
 
@@ -1591,70 +1536,9 @@ export function PengaturanView({
                 onChange={(e) => setAddressInput(e.target.value)}
                 rows={2}
                 placeholder="Masukkan alamat lengkap lokasi pernikahan..."
-                className="w-full resize-none rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+                className="box-border min-h-20 w-full min-w-0 resize-none rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
               />
             </div>
-          </div>
-
-          <div className="space-y-3 border-t border-divider pt-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-secondary-foreground">
-              Target &amp; Anggaran
-            </h3>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <label className="mb-1.5 block text-xs font-medium text-foreground">
-                  Target Anggaran (Rp)
-                </label>
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={budgetInput}
-                  onChange={(e) =>
-                    handleRupiahChange(e.target.value, setBudgetInput)
-                  }
-                  placeholder="Rp0"
-                  className="w-full rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary tabular-nums-wedding"
-                />
-              </div>
-
-              <div className="min-w-0">
-                <label className="mb-1.5 block text-xs font-medium text-foreground">
-                  Dana Terkumpul (Rp)
-                </label>
-
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={fundInput}
-                  onChange={(e) =>
-                    handleRupiahChange(e.target.value, setFundInput)
-                  }
-                  placeholder="Rp0"
-                  className="w-full rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-primary tabular-nums-wedding"
-                />
-              </div>
-            </div>
-
-            <p className="text-xs text-secondary-foreground">
-              Countdown menuju hari pernikahan dihitung otomatis dari tanggal yang dipilih.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 border-t border-divider pt-4">
-            <motion.button
-              type="submit"
-              whileTap={{ scale: 0.97 }}
-              transition={MOTION_TRANSITIONS.micro}
-              className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
-            >
-              Simpan Pengaturan
-            </motion.button>
-
-            {saved && (
-              <StatusPill tone="ok">✓ Tersimpan</StatusPill>
-            )}
           </div>
         </form>
       </SectionPanel>
@@ -1675,85 +1559,87 @@ export function PengaturanView({
           </div>
         </div>
 
-        <div
-          role="radiogroup"
-          aria-label="Mode Tampilan"
-          className="mt-3.5 grid grid-cols-2 gap-2.5 sm:gap-3"
-        >
-          {(
-            [
-              {
-                value: "light" as const,
-                label: "Light Mode",
-                description: "Tema terang & segar",
-                Icon: Sun,
-              },
-              {
-                value: "dark" as const,
-                label: "Dark Mode",
-                description: "Tema gelap nyaman di mata",
-                Icon: Moon,
-              },
-            ] as const
-          ).map(({ value, label, description, Icon }) => {
-            const isActive = theme === value;
+        <LayoutGroup id="pengaturan-theme-tabs">
+          <div
+            role="radiogroup"
+            aria-label="Mode Tampilan"
+            className="mt-3.5 grid grid-cols-2 gap-2.5 sm:gap-3"
+          >
+            {(
+              [
+                {
+                  value: "light" as const,
+                  label: "Light Mode",
+                  description: "Tema terang & segar",
+                  Icon: Sun,
+                },
+                {
+                  value: "dark" as const,
+                  label: "Dark Mode",
+                  description: "Tema gelap nyaman di mata",
+                  Icon: Moon,
+                },
+              ] as const
+            ).map(({ value, label, description, Icon }) => {
+              const isActive = theme === value;
 
-            return (
-              <motion.button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={isActive}
-                onClick={() => setTheme(value)}
-                whileTap={{ scale: 0.98 }}
-                transition={MOTION_TRANSITIONS.micro}
-                className={`relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition-colors sm:p-4 ${isActive
-                  ? "border-primary bg-surface-muted/80"
-                  : "border-border bg-surface hover:border-accent-sage"
-                  }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="pengaturan-theme-highlight"
-                    transition={MOTION_SPRINGS.snappy}
-                    className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-primary/40"
-                    aria-hidden="true"
-                  />
-                )}
+              return (
+                <motion.button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  onClick={() => setTheme(value)}
+                  whileTap={{ scale: 0.98 }}
+                  transition={MOTION_TRANSITIONS.micro}
+                  className={`relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition-colors sm:p-4 ${isActive
+                    ? "border-primary bg-surface-muted/80"
+                    : "border-border bg-surface hover:border-accent-sage"
+                    }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="pengaturan-theme-highlight"
+                      transition={MOTION_SPRINGS.snappy}
+                      className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-primary/40"
+                      aria-hidden="true"
+                    />
+                  )}
 
-                <div className="relative z-10 flex w-full items-center justify-between gap-2">
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-surface-muted text-secondary-foreground"
-                      }`}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={1.8} />
-                  </span>
+                  <div className="relative z-10 flex w-full items-center justify-between gap-2">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-colors ${isActive
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-muted text-secondary-foreground"
+                        }`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    </span>
 
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${isActive
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-transparent text-transparent"
-                      }`}
-                    aria-hidden="true"
-                  >
-                    <Check className="h-3 w-3" strokeWidth={2.5} />
-                  </span>
-                </div>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${isActive
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-transparent text-transparent"
+                        }`}
+                      aria-hidden="true"
+                    >
+                      <Check className="h-3 w-3" strokeWidth={2.5} />
+                    </span>
+                  </div>
 
-                <div className="relative z-10 mt-3 min-w-0">
-                  <p className="text-xs font-semibold text-foreground sm:text-sm">
-                    {label}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-secondary-foreground">
-                    {description}
-                  </p>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
+                  <div className="relative z-10 mt-3 min-w-0">
+                    <p className="text-xs font-semibold text-foreground sm:text-sm">
+                      {label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-secondary-foreground">
+                      {description}
+                    </p>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
 
         <p className="mt-3 text-xs text-secondary-foreground">
           Tema aktif:{" "}

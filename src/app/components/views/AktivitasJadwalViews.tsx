@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { CalendarDays, Clock, MapPin, Tag, User } from "lucide-react";
 import {
+  ActivityPaymentStatus,
   ActivityStatus,
   Assignee,
   BudgetItem,
@@ -14,10 +16,10 @@ import {
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, TrashIcon } from "../IosIcons";
 import type { MenuKey } from "../Sidebar";
 import {
-  AnimatedCollapse,
-  AnimatedModal,
+  AnimatedNumber,
   AnimatedPercentage,
   AnimatePresence,
+  LayoutGroup,
   MOTION_SPRINGS,
   MOTION_TRANSITIONS,
   listItemVariants,
@@ -26,7 +28,10 @@ import {
 } from "../motion";
 import { BackButton, ProgressTrack, SectionPanel, StatusPill } from "../ui";
 import { ConfirmDeleteScheduleModal, ScheduleModal } from "./ScheduleModal";
-import { LinkBudgetModal } from "./LinkBudgetModal";
+import {
+  LinkBudgetModal,
+  type TaskBudgetSavePayload,
+} from "./LinkBudgetModal";
 
 type SchedulePayload = {
   assignee: Assignee;
@@ -76,7 +81,8 @@ type AktivitasViewProps = {
   onDeleteCategory: (name: string) => void;
   onChangeStatus: (id: string, status: ActivityStatus) => void;
   onScheduleTask: (taskId: string, payload: SchedulePayload) => void;
-  onLinkBudget: (taskId: string, budgetItemId: string | undefined) => void;
+  onSaveTaskBudget: (taskId: string, payload: TaskBudgetSavePayload) => void;
+  onDisconnectTaskBudget: (taskId: string) => void;
   onGoToAnggaran: () => void;
   onAddTask: (
     title: string,
@@ -101,14 +107,13 @@ export function AktivitasView({
   tasks,
   budgets,
   payments,
-  onAddCategory,
   onRenameCategory,
   onDeleteCategory,
   onChangeStatus,
   onScheduleTask,
-  onLinkBudget,
+  onSaveTaskBudget,
+  onDisconnectTaskBudget,
   onGoToAnggaran,
-  onAddTask,
   onUpdateTask,
   onDeleteTask,
   selectedCategory: controlledCategory,
@@ -126,8 +131,6 @@ export function AktivitasView({
       : internalSelectedCategory;
   const [showCategorySearch, setShowCategorySearch] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
-  const [showAddCategory, setShowAddCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editingCategoryInput, setEditingCategoryInput] = useState("");
 
@@ -135,14 +138,10 @@ export function AktivitasView({
   const [schedulingTask, setSchedulingTask] = useState<TaskItem | null>(null);
   const [linkingTask, setLinkingTask] = useState<TaskItem | null>(null);
 
-  // Add / Edit task states
+  // Edit task states (tambah tugas & kolom dipusatkan lewat FAB `+`)
   const [assigneeFilter, setAssigneeFilter] = useState<"Semua" | Assignee>(
     "Semua"
   );
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newAssignee, setNewAssignee] = useState<Assignee>("Bersama");
-  const [newDueDate, setNewDueDate] = useState("");
 
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
@@ -190,15 +189,6 @@ export function AktivitasView({
       }
     });
 
-  const handleAddCategorySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newCategoryName.trim();
-    if (!trimmed) return;
-    onAddCategory(trimmed);
-    setNewCategoryName("");
-    setShowAddCategory(false);
-  };
-
   const handleRenameSubmit = (e: React.FormEvent, oldName: string) => {
     e.preventDefault();
     const trimmed = editingCategoryInput.trim();
@@ -227,17 +217,30 @@ export function AktivitasView({
       task.status ?? (task.done ? "Selesai" : "Belum Dimulai");
     const isDone = taskStatus === "Selesai";
     const isEditing = editingTaskId === task.id;
-    const linkedBudget = task.budgetItemId
+    const legacyLinkedBudget = task.budgetItemId
       ? budgets.find((b) => b.id === task.budgetItemId)
       : undefined;
-    const budgetRealisasi = linkedBudget
+    const effectiveEstimate =
+      typeof task.budgetEstimate === "number" && task.budgetEstimate > 0
+        ? task.budgetEstimate
+        : (legacyLinkedBudget?.amount ?? 0);
+    const hasTaskBudget = effectiveEstimate > 0;
+    const taskPaidAmount = hasTaskBudget
       ? payments
         .filter(
           (p) =>
-            !p.seserahanItemId && p.category === linkedBudget.category
+            p.activityId === task.id ||
+            (legacyLinkedBudget && p.budgetItemId === legacyLinkedBudget.id)
         )
         .reduce((sum, p) => sum + p.amount, 0)
       : 0;
+    const taskRemainingAmount = Math.max(0, effectiveEstimate - taskPaidAmount);
+    const taskPaymentStatus: ActivityPaymentStatus =
+      hasTaskBudget && taskPaidAmount >= effectiveEstimate
+        ? "Lunas"
+        : taskPaidAmount > 0
+          ? "Sebagian"
+          : (task.paymentStatus ?? "Belum Dibayar");
 
     return (
       <motion.div
@@ -419,20 +422,39 @@ export function AktivitasView({
             </div>
 
             {/* Integrasi Anggaran */}
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-divider pt-2 text-[11px]">
-              {linkedBudget ? (
+            <div className="mt-auto flex flex-col gap-2 border-t border-divider pt-2 text-[11px]">
+              {hasTaskBudget ? (
                 <>
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <StatusPill tone="muted">
-                      {linkedBudget.title} · {formatRupiah(linkedBudget.amount)}
-                    </StatusPill>
-                    {budgetRealisasi > 0 && (
-                      <span className="text-[11px] text-secondary-foreground tabular-nums-wedding">
-                        Realisasi: {formatRupiah(budgetRealisasi)}
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <StatusPill
+                        tone={
+                          taskPaymentStatus === "Lunas"
+                            ? "ok"
+                            : taskPaymentStatus === "Sebagian"
+                              ? "warning"
+                              : "muted"
+                        }
+                      >
+                        {taskPaymentStatus}
+                      </StatusPill>
+                      <span className="font-semibold text-foreground tabular-nums-wedding">
+                        {formatRupiah(effectiveEstimate)}
                       </span>
-                    )}
+                    </div>
+                    <span className="text-[11px] text-secondary-foreground tabular-nums-wedding">
+                      Dibayar {formatRupiah(taskPaidAmount)} • Sisa{" "}
+                      {formatRupiah(taskRemainingAmount)}
+                    </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+
+                  {task.budgetNotes && (
+                    <p className="break-words text-[11px] text-muted-foreground">
+                      {task.budgetNotes}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={onGoToAnggaran}
@@ -440,26 +462,28 @@ export function AktivitasView({
                     >
                       Lihat Anggaran
                     </button>
-                    <motion.button
-                      type="button"
-                      onClick={() => setLinkingTask(task)}
-                      whileTap={{ scale: 0.96 }}
-                      transition={MOTION_TRANSITIONS.micro}
-                      className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:bg-surface-muted"
-                    >
-                      Ubah
-                    </motion.button>
-                    <button
-                      type="button"
-                      onClick={() => onLinkBudget(task.id, undefined)}
-                      className="rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-accent-rose-soft hover:text-accent-rose"
-                    >
-                      Putuskan
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <motion.button
+                        type="button"
+                        onClick={() => setLinkingTask(task)}
+                        whileTap={{ scale: 0.96 }}
+                        transition={MOTION_TRANSITIONS.micro}
+                        className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:bg-surface-muted"
+                      >
+                        Ubah
+                      </motion.button>
+                      <button
+                        type="button"
+                        onClick={() => onDisconnectTaskBudget(task.id)}
+                        className="rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-accent-rose-soft hover:text-accent-rose"
+                      >
+                        Putuskan
+                      </button>
+                    </div>
                   </div>
                 </>
               ) : (
-                <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-muted-foreground">
                     Anggaran: Belum terhubung
                   </span>
@@ -472,7 +496,7 @@ export function AktivitasView({
                   >
                     + Hubungkan Anggaran
                   </motion.button>
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -492,20 +516,6 @@ export function AktivitasView({
   const countByAssignee = (assignee: Assignee) =>
     categoryTasks.filter((t) => t.assignee === assignee).length;
 
-  const handleAddSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !selectedCategory) return;
-    onAddTask(
-      newTitle.trim(),
-      selectedCategory,
-      newAssignee,
-      newDueDate || undefined
-    );
-    setNewTitle("");
-    setNewDueDate("");
-    setShowAddForm(false);
-  };
-
   const allFilteredTasks = filterAllTasks(tasks);
 
   return (
@@ -522,9 +532,10 @@ export function AktivitasView({
       <LinkBudgetModal
         task={linkingTask}
         budgets={budgets}
+        payments={payments}
         onCancel={() => setLinkingTask(null)}
-        onConfirm={(id, budgetItemId) => {
-          onLinkBudget(id, budgetItemId);
+        onConfirm={(id, payload) => {
+          onSaveTaskBudget(id, payload);
           setLinkingTask(null);
         }}
       />
@@ -554,11 +565,12 @@ export function AktivitasView({
 
             {/* Task List Card */}
             <SectionPanel className="!p-3.5 sm:!p-5">
-              <div
-                className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                role="tablist"
-                aria-label="Filter penanggung jawab tugas"
-              >
+              <LayoutGroup id="aktivitas-assignee-tabs">
+                <div
+                  className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  role="tablist"
+                  aria-label="Filter penanggung jawab tugas"
+                >
                 {(
                   [
                     { key: "Semua", label: `Semua (${categoryTasks.length})` },
@@ -598,45 +610,7 @@ export function AktivitasView({
                   );
                 })}
               </div>
-
-              <AnimatedCollapse isOpen={showAddForm}>
-                <form
-                  onSubmit={handleAddSubmit}
-                  className="mt-4 grid gap-3 rounded-2xl border border-border bg-surface-subtle p-4 sm:grid-cols-12"
-                >
-                  <input
-                    type="text"
-                    autoFocus
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder={`Tambah tugas untuk ${selectedCategory}...`}
-                    className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-5"
-                  />
-                  <select
-                    value={newAssignee}
-                    onChange={(e) => setNewAssignee(e.target.value as Assignee)}
-                    className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-3"
-                  >
-                    <option value="Bersama">Tugas Bersama</option>
-                    <option value="Adam">Tugas Adam</option>
-                    <option value="Hawa">Tugas Hawa</option>
-                  </select>
-                  <input
-                    type="date"
-                    value={newDueDate}
-                    onChange={(e) => setNewDueDate(e.target.value)}
-                    className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-2"
-                  />
-                  <motion.button
-                    type="submit"
-                    whileTap={{ scale: 0.97 }}
-                    transition={MOTION_TRANSITIONS.micro}
-                    className="rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover sm:col-span-2"
-                  >
-                    Simpan
-                  </motion.button>
-                </form>
-              </AnimatedCollapse>
+              </LayoutGroup>
 
               <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                 <AnimatePresence initial={false}>
@@ -677,13 +651,30 @@ export function AktivitasView({
                 </div>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <StatusPill tone="muted">
-                    {completedTotal}/{totalCount} selesai
+                    <AnimatedNumber
+                      value={completedTotal}
+                      formatter={(v) => String(Math.round(v))}
+                    />
+                    /
+                    <AnimatedNumber
+                      value={totalCount}
+                      formatter={(v) => String(Math.round(v))}
+                    />{" "}
+                    selesai
                   </StatusPill>
                   <StatusPill tone="ok">
-                    {scheduledCount} terjadwal
+                    <AnimatedNumber
+                      value={scheduledCount}
+                      formatter={(v) => String(Math.round(v))}
+                    />{" "}
+                    terjadwal
                   </StatusPill>
                   <StatusPill tone="warning">
-                    {unscheduledCount} belum terjadwal
+                    <AnimatedNumber
+                      value={unscheduledCount}
+                      formatter={(v) => String(Math.round(v))}
+                    />{" "}
+                    belum terjadwal
                   </StatusPill>
                 </div>
               </div>
@@ -750,7 +741,8 @@ export function AktivitasView({
                       )}
 
                       {/* TAB */}
-                      <div className="flex shrink-0 rounded-full border border-border bg-surface-subtle p-0.5 sm:p-1">
+                      <LayoutGroup id="aktivitas-viewmode-tabs">
+                        <div className="flex shrink-0 rounded-full border border-border bg-surface-subtle p-0.5 sm:p-1">
                         <button
                           type="button"
                           onClick={() => {
@@ -778,7 +770,6 @@ export function AktivitasView({
                           onClick={() => {
                             setViewMode("all");
                             setShowCategorySearch(false);
-                            setShowAddCategory(false);
                           }}
                           className={`relative whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors sm:px-3 sm:py-1.5 sm:text-xs ${viewMode === "all"
                             ? "text-primary-foreground"
@@ -796,6 +787,7 @@ export function AktivitasView({
                           <span className="relative z-10">Semua Aktivitas</span>
                         </button>
                       </div>
+                      </LayoutGroup>
                     </div>
                   </motion.div>
                 ) : (
@@ -845,44 +837,6 @@ export function AktivitasView({
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              <AnimatedCollapse
-                isOpen={viewMode === "categories" && showAddCategory}
-              >
-                <form
-                  onSubmit={handleAddCategorySubmit}
-                  className="mt-4 flex flex-wrap gap-3 rounded-2xl border border-border bg-surface-subtle p-4"
-                >
-                  <input
-                    type="text"
-                    autoFocus
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder="Nama kolom kategori baru..."
-                    className="min-w-[220px] flex-1 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs text-foreground outline-none focus:border-primary"
-                  />
-                  <motion.button
-                    type="submit"
-                    whileTap={{ scale: 0.97 }}
-                    transition={MOTION_TRANSITIONS.micro}
-                    className="rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
-                  >
-                    Simpan Kolom
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    onClick={() => {
-                      setShowAddCategory(false);
-                      setNewCategoryName("");
-                    }}
-                    whileTap={{ scale: 0.97 }}
-                    transition={MOTION_TRANSITIONS.micro}
-                    className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-secondary-foreground hover:bg-surface-muted"
-                  >
-                    Batal
-                  </motion.button>
-                </form>
-              </AnimatedCollapse>
 
               <AnimatePresence mode="wait" initial={false}>
                 {viewMode === "categories" ? (
@@ -1044,40 +998,42 @@ export function AktivitasView({
                     className="mt-4 space-y-3.5"
                   >
                     {/* 8 Filters — Satu baris horizontal scroll halus */}
-                    <div
-                      className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                      role="tablist"
-                      aria-label="Filter semua aktivitas"
-                    >
-                      {ACTIVITY_FILTERS.map((f) => {
-                        const isSelected = activityFilter === f;
-                        return (
-                          <motion.button
-                            key={f}
-                            type="button"
-                            role="tab"
-                            aria-selected={isSelected}
-                            onClick={() => setActivityFilter(f)}
-                            whileTap={{ scale: 0.97 }}
-                            transition={MOTION_TRANSITIONS.micro}
-                            className={`relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${isSelected
-                              ? "text-primary-foreground"
-                              : "bg-surface-muted text-secondary-foreground hover:text-foreground"
-                              }`}
-                          >
-                            {isSelected && (
-                              <motion.span
-                                layoutId="aktivitas-all-filter-pill"
-                                transition={MOTION_SPRINGS.snappy}
-                                className="absolute inset-0 rounded-full bg-primary"
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="relative z-10">{f}</span>
-                          </motion.button>
-                        );
-                      })}
-                    </div>
+                    <LayoutGroup id="aktivitas-all-filter-tabs">
+                      <div
+                        className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        role="tablist"
+                        aria-label="Filter semua aktivitas"
+                      >
+                        {ACTIVITY_FILTERS.map((f) => {
+                          const isSelected = activityFilter === f;
+                          return (
+                            <motion.button
+                              key={f}
+                              type="button"
+                              role="tab"
+                              aria-selected={isSelected}
+                              onClick={() => setActivityFilter(f)}
+                              whileTap={{ scale: 0.97 }}
+                              transition={MOTION_TRANSITIONS.micro}
+                              className={`relative shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${isSelected
+                                ? "text-primary-foreground"
+                                : "bg-surface-muted text-secondary-foreground hover:text-foreground"
+                                }`}
+                            >
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="aktivitas-all-filter-pill"
+                                  transition={MOTION_SPRINGS.snappy}
+                                  className="absolute inset-0 rounded-full bg-primary"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="relative z-10">{f}</span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </LayoutGroup>
 
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                       <AnimatePresence initial={false}>
@@ -1203,20 +1159,18 @@ export function JadwalView({
   coupleName,
   weddingDate,
   progressReplayKey = 0,
-  taskCategories,
   tasks,
   onChangeStatus,
   onScheduleTask,
   onClearSchedule,
-  onAddScheduledAgenda,
   onSelectMenu,
   onShowToast,
   onBack,
   backLabel = "Kembali ke Beranda",
 }: JadwalViewProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [modalTask, setModalTask] = useState<TaskItem | null>(null);
   const [confirmClearTask, setConfirmClearTask] = useState<TaskItem | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
   const [showAllUnscheduled, setShowAllUnscheduled] = useState(false);
 
   const scheduledTasks = useMemo(
@@ -1265,18 +1219,6 @@ export function JadwalView({
   const [currentYear, setCurrentYear] = useState(initialFocus.year);
   const [currentMonth, setCurrentMonth] = useState(initialFocus.month);
   const [selectedDay, setSelectedDay] = useState<number>(initialFocus.day);
-
-  // State form modal Tambah Agenda Baru
-  const [newTitle, setNewTitle] = useState("");
-  const [newCategory, setNewCategory] = useState(
-    taskCategories[0] ?? "Persiapan Awal"
-  );
-  const [newAssignee, setNewAssignee] = useState<Assignee>("Bersama");
-  const [newDate, setNewDate] = useState("");
-  const [newStartTime, setNewStartTime] = useState("10:00");
-  const [newEndTime, setNewEndTime] = useState("");
-  const [newLocation, setNewLocation] = useState("");
-  const [addError, setAddError] = useState<string | null>(null);
 
   const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-`;
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -1418,31 +1360,6 @@ export function JadwalView({
     onShowToast("Menampilkan tanggal Hari-H");
   };
 
-  const handleAddAgendaSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newDate.trim() || !newStartTime.trim()) {
-      setAddError("Judul, tanggal, dan jam mulai wajib diisi.");
-      return;
-    }
-    onAddScheduledAgenda({
-      title: newTitle.trim(),
-      category: newCategory || "Persiapan Awal",
-      assignee: newAssignee,
-      scheduledDate: newDate.trim(),
-      startTime: newStartTime.trim(),
-      endTime: newEndTime.trim() || undefined,
-      location: newLocation.trim() || undefined,
-    });
-    const parsed = parseDateParts(newDate);
-    if (parsed) {
-      setCurrentYear(parsed.year);
-      setCurrentMonth(parsed.month);
-      setSelectedDay(parsed.day);
-    }
-    setShowAddModal(false);
-    onShowToast("Agenda baru ditambahkan");
-  };
-
   const visibleUnscheduled = showAllUnscheduled
     ? unscheduledTasks
     : unscheduledTasks.slice(0, 6);
@@ -1471,152 +1388,12 @@ export function JadwalView({
         }}
       />
 
-      {/* Modal Tambah Agenda Baru */}
-      <AnimatedModal
-        isOpen={showAddModal}
-        onBackdropClick={() => setShowAddModal(false)}
-        ariaLabel="Tambah agenda baru"
-        panelClassName="w-full max-w-md rounded-3xl border border-border bg-surface p-5 shadow-xl"
-      >
-        <div className="mb-4 border-b border-border pb-3">
-          <h3 className="font-serif text-[20px] font-medium text-foreground">
-            Tambah Agenda
-          </h3>
-          <p className="mt-0.5 text-xs text-secondary-foreground">
-            Agenda akan tercatat ke daftar tugas dan kalender persiapan.
-          </p>
-        </div>
-
-        <AnimatedCollapse isOpen={Boolean(addError)}>
-          {addError && (
-            <div className="mb-3 rounded-xl border border-accent-gold bg-accent-gold-soft px-3 py-2 text-xs font-medium text-[#5C4212] dark:text-[#F4E9D0]">
-              {addError}
-            </div>
-          )}
-        </AnimatedCollapse>
-
-        <form onSubmit={handleAddAgendaSubmit} className="space-y-3">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-foreground">
-              Nama Agenda *
-            </label>
-            <input
-              type="text"
-              autoFocus
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Contoh: Gladi resik akad"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-foreground">
-                Kategori
-              </label>
-              <select
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
-              >
-                {taskCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-foreground">
-                Penanggung Jawab
-              </label>
-              <select
-                value={newAssignee}
-                onChange={(e) => setNewAssignee(e.target.value as Assignee)}
-                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none focus:border-primary"
-              >
-                <option value="Bersama">Bersama</option>
-                <option value="Adam">Adam</option>
-                <option value="Hawa">Hawa</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-foreground">
-                Tanggal *
-              </label>
-              <input
-                type="date"
-                value={newDate}
-                onChange={(e) => setNewDate(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:border-primary"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-foreground">
-                Mulai *
-              </label>
-              <input
-                type="time"
-                value={newStartTime}
-                onChange={(e) => setNewStartTime(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:border-primary"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-foreground">
-                Selesai
-              </label>
-              <input
-                type="time"
-                value={newEndTime}
-                onChange={(e) => setNewEndTime(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-2.5 py-2 text-xs text-foreground outline-none focus:border-primary"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-foreground">
-              Lokasi (Opsional)
-            </label>
-            <input
-              type="text"
-              value={newLocation}
-              onChange={(e) => setNewLocation(e.target.value)}
-              placeholder="Contoh: Venue Jakarta Selatan"
-              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAddModal(false)}
-              className="rounded-full border border-border px-4 py-2 text-xs font-medium text-secondary-foreground transition hover:bg-surface-muted"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary-hover"
-            >
-              Simpan Agenda
-            </button>
-          </div>
-        </form>
-      </AnimatedModal>
-
       {/* 1. Page Header */}
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           {onBack && <BackButton onClick={onBack} label={backLabel} />}
           <div className="min-w-0 flex-1">
-            <h1 className="whitespace-nowrap font-serif text-lg font-normal leading-tight tracking-[-0.2px] text-foreground sm:text-[28px]">
+            <h1 className="font-serif text-lg font-normal leading-tight tracking-[-0.2px] text-foreground break-words sm:text-[28px]">
               Jadwal Persiapan Pernikahan
             </h1>
             <p className="mt-0.5 max-w-full break-words text-xs leading-4 text-secondary-foreground sm:text-[13px] [overflow-wrap:anywhere]">
@@ -1690,7 +1467,10 @@ export function JadwalView({
               <p
                 className={`font-serif text-lg font-medium leading-none tabular-nums-wedding sm:mb-0.5 ${stat.accent}`}
               >
-                {stat.value}
+                <AnimatedNumber
+                  value={stat.value}
+                  formatter={(v) => String(Math.round(v))}
+                />
               </p>
             </div>
           ))}
@@ -1737,11 +1517,26 @@ export function JadwalView({
                 </div>
 
                 <ul className="relative space-y-2.5 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-[1.5px] before:bg-border">
-                  {group.entries.map((entry) => {
+                  {group.entries.map((entry, entryIdx) => {
+                    const revealTransition = prefersReducedMotion
+                      ? { duration: 0 }
+                      : {
+                          ...MOTION_TRANSITIONS.listItem,
+                          delay: Math.min(entryIdx * 0.04, 0.2),
+                        };
+
                     if (entry.kind === "milestone") {
                       return (
-                        <li
+                        <motion.li
                           key={entry.id}
+                          initial={
+                            prefersReducedMotion
+                              ? false
+                              : { opacity: 0, y: 8 }
+                          }
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: "some" }}
+                          transition={revealTransition}
                           className="relative flex items-start gap-2.5"
                         >
                           <span className="relative z-10 mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-accent-gold bg-surface font-serif text-xs font-semibold italic text-[#5C4212] shadow-2xs dark:text-[#F4E9D0] tabular-nums-wedding">
@@ -1761,7 +1556,7 @@ export function JadwalView({
                               {formatDateBadgeLabel(entry.date)} · Acara utama pernikahan
                             </p>
                           </div>
-                        </li>
+                        </motion.li>
                       );
                     }
 
@@ -1776,8 +1571,16 @@ export function JadwalView({
                       item.notes?.trim() || item.description?.trim();
 
                     return (
-                      <li
+                      <motion.li
                         key={item.id}
+                        initial={
+                          prefersReducedMotion
+                            ? false
+                            : { opacity: 0, y: 8 }
+                        }
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: "some" }}
+                        transition={revealTransition}
                         className="relative flex items-start gap-2.5"
                       >
                         <button
@@ -1903,7 +1706,7 @@ export function JadwalView({
                             </div>
                           )}
                         </div>
-                      </li>
+                      </motion.li>
                     );
                   })}
                 </ul>

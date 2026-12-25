@@ -7,8 +7,11 @@ export const MOTION_DURATIONS = {
   instant: 0.12,
   fast: 0.18,
   normal: 0.24,
+  page: 0.26,
   gentle: 0.32,
   slow: 0.45,
+  progress: 0.85,
+  countUp: 0.95,
 } as const;
 
 /**
@@ -49,7 +52,15 @@ export const MOTION_SPRINGS = {
  */
 export const MOTION_TRANSITIONS = {
   page: {
-    duration: MOTION_DURATIONS.normal,
+    duration: MOTION_DURATIONS.page,
+    ease: MOTION_EASINGS.appleOut,
+  } satisfies Transition,
+  progress: {
+    duration: MOTION_DURATIONS.progress,
+    ease: MOTION_EASINGS.appleOut,
+  } satisfies Transition,
+  countUp: {
+    duration: MOTION_DURATIONS.countUp,
     ease: MOTION_EASINGS.appleOut,
   } satisfies Transition,
   modal: MOTION_SPRINGS.modal,
@@ -72,12 +83,12 @@ export const MOTION_TRANSITIONS = {
 };
 
 /**
- * Variants untuk pergantian halaman / view utama.
+ * Variants untuk pergantian halaman / view utama (fade + subtle slide-up, bebas zoom).
  */
 export const pageVariants: Variants = {
   initial: {
     opacity: 0,
-    y: 8,
+    y: 6,
   },
   animate: {
     opacity: 1,
@@ -86,9 +97,8 @@ export const pageVariants: Variants = {
   },
   exit: {
     opacity: 0,
-    y: -6,
     transition: {
-      duration: MOTION_DURATIONS.fast,
+      duration: MOTION_DURATIONS.instant,
       ease: MOTION_EASINGS.appleInOut,
     },
   },

@@ -2,7 +2,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import {
+  ActivityPaymentStatus,
   ActivityStatus,
   Assignee,
   BudgetItem,
@@ -31,6 +33,8 @@ import QuickActionModal from "./components/QuickActionModal";
 import CountdownCard from "./components/CountdownCard";
 import {
   AnimatedCollapse,
+  AnimatedNumber,
+  AnimatedPercentage,
   AnimatePresence,
   MOTION_TRANSITIONS,
   PageTransition,
@@ -47,14 +51,13 @@ import {
 import { BackButton, ProgressTrack, SectionPanel, StatusPill } from "./components/ui";
 
 import {
-  Bell,
   CalendarDays,
   Check,
   Clock,
+  Gem,
   LayoutGrid,
   Mail,
   MapPin,
-  SlidersHorizontal,
   Store,
 } from "lucide-react";
 
@@ -74,8 +77,19 @@ import {
   VendorView,
 } from "./components/views/VendorTamuPengaturanViews";
 import MaharView from "./components/views/MaharView";
+import MoodboardView from "./components/views/MoodboardView";
+import CatatanView from "./components/views/CatatanView";
+import DokumenView from "./components/views/DokumenView";
+import BulanMaduView from "./components/views/BulanMaduView";
 import MenuDashboardView from "./components/views/MenuDashboardView";
+import NotificationCenter from "./components/NotificationCenter";
+import {
+  getHoneymoonEffectiveCost,
+  getMaharEffectiveCost,
+} from "./data/extras";
 import { useExtrasStore } from "./hooks/useExtrasStore";
+import { useNotificationCenter } from "./hooks/useNotificationCenter";
+import type { NotificationTarget } from "./lib/notifications";
 
 const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
   beranda: {
@@ -116,7 +130,7 @@ const PAGE_TITLES: Record<MenuKey, { title: string; subtitle: string }> = {
   },
   mahar: {
     title: "Mas Kawin & Mahar",
-    subtitle: "Catat dan pantau kelengkapan mahar pernikahan Anda",
+    subtitle: "Kelola dan persiapkan mas kawin serta mahar pernikahan Anda.",
   },
   moodboard: {
     title: "Moodboard",
@@ -207,6 +221,7 @@ function getDaysRemaining(weddingDate: string) {
 }
 
 export default function Home() {
+  const prefersReducedMotion = useReducedMotion();
   const [activeMenu, setActiveMenu] = useState<MenuKey>("beranda");
   const [navHistory, setNavHistory] = useState<MenuKey[]>([]);
   const [anggaranSubTab, setAnggaranSubTab] = useState<
@@ -221,6 +236,13 @@ export default function Home() {
   const [vendorDetailOpen, setVendorDetailOpen] = useState(false);
   const [menuHariHOpen, setMenuHariHOpen] = useState(false);
   const [maharAddOpen, setMaharAddOpen] = useState(false);
+  const [maharCategory, setMaharCategory] = useState<string | null>(null);
+  const [selectedMaharId, setSelectedMaharId] = useState<string | null>(null);
+  const [moodboardAddOpen, setMoodboardAddOpen] = useState(false);
+  const [catatanAddOpen, setCatatanAddOpen] = useState(false);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [dokumenAddOpen, setDokumenAddOpen] = useState(false);
+  const [bulanMaduAddOpen, setBulanMaduAddOpen] = useState(false);
   const {
     extrasState,
     setExtrasState,
@@ -273,6 +295,9 @@ export default function Home() {
         setVendorCategory(null);
         setVendorDetailOpen(false);
         setMenuHariHOpen(false);
+        setMaharCategory(null);
+        setSelectedMaharId(null);
+        setSelectedNoteId(null);
       }
       return;
     }
@@ -285,6 +310,9 @@ export default function Home() {
       setVendorCategory(null);
       setVendorDetailOpen(false);
       setMenuHariHOpen(false);
+      setMaharCategory(null);
+      setSelectedMaharId(null);
+      setSelectedNoteId(null);
     } else if (mode === "root") {
       setNavHistory(["beranda"]);
       setAktivitasCategory(null);
@@ -293,6 +321,9 @@ export default function Home() {
       setVendorCategory(null);
       setVendorDetailOpen(false);
       setMenuHariHOpen(false);
+      setMaharCategory(null);
+      setSelectedMaharId(null);
+      setSelectedNoteId(null);
     } else {
       setNavHistory((prev) => {
         const last = prev[prev.length - 1];
@@ -302,7 +333,18 @@ export default function Home() {
       if (menu === "seserahan") setSeserahanDetailOpen(false);
       if (menu === "vendor") setVendorDetailOpen(false);
       if (menu === "menu") setMenuHariHOpen(false);
-      if (menu === "mahar") setMaharAddOpen(false);
+      if (menu === "mahar") {
+        setMaharAddOpen(false);
+        setMaharCategory(null);
+        setSelectedMaharId(null);
+      }
+      if (menu === "moodboard") setMoodboardAddOpen(false);
+      if (menu === "catatan") {
+        setCatatanAddOpen(false);
+        setSelectedNoteId(null);
+      }
+      if (menu === "dokumen") setDokumenAddOpen(false);
+      if (menu === "bulan-madu") setBulanMaduAddOpen(false);
     }
 
     if (menu === "aktivitas" || menu === "jadwal") {
@@ -355,6 +397,29 @@ export default function Home() {
         target: "menu" as MenuKey,
         historyIndex: -1,
         label: "Kembali ke Lainnya",
+      };
+    }
+    if (activeMenu === "mahar" && selectedMaharId !== null) {
+      return {
+        target: "mahar" as MenuKey,
+        historyIndex: -1,
+        label: maharCategory
+          ? `Kembali ke ${maharCategory}`
+          : "Kembali ke Mas Kawin & Mahar",
+      };
+    }
+    if (activeMenu === "mahar" && maharCategory !== null) {
+      return {
+        target: "mahar" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Mas Kawin & Mahar",
+      };
+    }
+    if (activeMenu === "catatan" && selectedNoteId !== null) {
+      return {
+        target: "catatan" as MenuKey,
+        historyIndex: -1,
+        label: "Kembali ke Daftar Catatan",
       };
     }
 
@@ -411,6 +476,18 @@ export default function Home() {
       setMenuHariHOpen(false);
       return;
     }
+    if (activeMenu === "mahar" && selectedMaharId !== null) {
+      setSelectedMaharId(null);
+      return;
+    }
+    if (activeMenu === "mahar" && maharCategory !== null) {
+      setMaharCategory(null);
+      return;
+    }
+    if (activeMenu === "catatan" && selectedNoteId !== null) {
+      setSelectedNoteId(null);
+      return;
+    }
 
     const { target, historyIndex } = backTargetInfo;
     setNavHistory(historyIndex >= 0 ? navHistory.slice(0, historyIndex) : []);
@@ -447,21 +524,54 @@ export default function Home() {
       case "tamu":
         return { disabled: false, label: "Tambah Tamu" };
       case "mahar":
-        return { disabled: false, label: "Tambah Mahar" };
-      case "pengaturan":
+        return {
+          disabled: false,
+          label: selectedMaharId
+            ? "Catat Pembayaran"
+            : maharCategory
+              ? "Tambah Item Mahar"
+              : "Tambah Mahar",
+        };
       case "moodboard":
+        return { disabled: false, label: "Tambah Inspirasi" };
       case "catatan":
+        return { disabled: false, label: "Tambah Catatan" };
       case "dokumen":
-      case "keluarga":
+        return { disabled: false, label: "Unggah Dokumen" };
       case "bulan-madu":
+        return { disabled: false, label: "Tambah Rencana" };
+      case "pengaturan":
+      case "keluarga":
         return { disabled: true, label: "" };
     }
-  }, [activeMenu, aktivitasCategory, anggaranSubTab]);
+  }, [
+    activeMenu,
+    aktivitasCategory,
+    anggaranSubTab,
+    maharCategory,
+    selectedMaharId,
+  ]);
 
   const handleContextualAdd = () => {
     if (addActionMeta.disabled) return;
     if (activeMenu === "mahar") {
       setMaharAddOpen(true);
+      return;
+    }
+    if (activeMenu === "moodboard") {
+      setMoodboardAddOpen(true);
+      return;
+    }
+    if (activeMenu === "catatan") {
+      setCatatanAddOpen(true);
+      return;
+    }
+    if (activeMenu === "dokumen") {
+      setDokumenAddOpen(true);
+      return;
+    }
+    if (activeMenu === "bulan-madu") {
+      setBulanMaduAddOpen(true);
       return;
     }
     setShowQuickAction(true);
@@ -578,7 +688,11 @@ export default function Home() {
           }
 
           if (Array.isArray(parsed.budgets)) {
-            setBudgets(parsed.budgets);
+            setBudgets(
+              parsed.budgets.filter(
+                (b: BudgetItem) => !b.id.startsWith("bud-ven-")
+              )
+            );
           }
 
           if (Array.isArray(parsed.payments)) {
@@ -586,7 +700,12 @@ export default function Home() {
               parsed.payments.map((p: PaymentTransaction) => ({
                 ...p,
                 sourceType:
-                  p.sourceType ?? (p.seserahanItemId ? "seserahan" : "other"),
+                  p.sourceType ??
+                  (p.seserahanItemId
+                    ? "seserahan"
+                    : p.maharItemId
+                      ? "mahar"
+                      : "other"),
                 updatedAt: p.updatedAt ?? p.createdAt ?? new Date().toISOString(),
               }))
             );
@@ -711,9 +830,31 @@ export default function Home() {
   const planABudgetManual = useMemo(
     () =>
       budgets
-        .filter((b) => b.plan === "Plan A")
+        .filter((b) => b.plan === "Plan A" && !b.id.startsWith("bud-ven-"))
         .reduce((sum, b) => sum + b.amount, 0),
     [budgets]
+  );
+
+  const aktivitasBudgetTotal = useMemo(
+    () =>
+      tasks.reduce(
+        (sum, t) =>
+          sum +
+          (typeof t.budgetEstimate === "number" && t.budgetEstimate > 0
+            ? t.budgetEstimate
+            : 0),
+        0
+      ),
+    [tasks]
+  );
+
+  const vendorBudgetTotal = useMemo(
+    () =>
+      vendors.reduce(
+        (sum, v) => sum + (v.inBudget && v.price > 0 ? v.price : 0),
+        0
+      ),
+    [vendors]
   );
 
   const seserahanEstimateTotal = useMemo(
@@ -721,7 +862,27 @@ export default function Home() {
     [seserahan]
   );
 
-  const allocatedBudget = planABudgetManual + seserahanEstimateTotal;
+  const maharNominalTotal = useMemo(
+    () =>
+      extrasState.maharItems.reduce(
+        (sum, item) => sum + getMaharEffectiveCost(item),
+        0
+      ),
+    [extrasState.maharItems]
+  );
+
+  const honeymoonBudgetTotal = useMemo(
+    () => getHoneymoonEffectiveCost(extrasState.honeymoon),
+    [extrasState.honeymoon]
+  );
+
+  const allocatedBudget =
+    planABudgetManual +
+    aktivitasBudgetTotal +
+    vendorBudgetTotal +
+    seserahanEstimateTotal +
+    maharNominalTotal +
+    honeymoonBudgetTotal;
 
   const paidBudgetPlanA = useMemo(
     () =>
@@ -792,19 +953,199 @@ export default function Home() {
   const coupleInitials = getCoupleInitials(coupleName);
   const venueLabel = [venueName, venueAddress].filter(Boolean).join(" — ");
 
-  const handleLinkTaskBudget = (
+  const notificationEvaluationInput = useMemo(
+    () => ({
+      weddingDate,
+      venueName,
+      daysRemaining,
+      targetBudget,
+      collectedFund,
+      allocatedBudget,
+      tasks,
+      budgets,
+      payments,
+      vendors,
+      guests,
+      documents: extrasState.documents,
+      honeymoon: extrasState.honeymoon,
+    }),
+    [
+      allocatedBudget,
+      budgets,
+      collectedFund,
+      daysRemaining,
+      extrasState.documents,
+      extrasState.honeymoon,
+      guests,
+      payments,
+      targetBudget,
+      tasks,
+      vendors,
+      venueName,
+      weddingDate,
+    ]
+  );
+
+  const {
+    notifications,
+    unreadCount,
+    markAsRead: markNotificationAsRead,
+    markAllAsRead: markAllNotificationsAsRead,
+    deleteNotification,
+    clearReadNotifications,
+  } = useNotificationCenter(
+    hydrated && extrasHydrated,
+    notificationEvaluationInput
+  );
+
+  const handleNavigateFromNotification = (target: NotificationTarget) => {
+    handleSelectMenu(target.menu, {
+      anggaranTab: target.anggaranTab,
+      navigationMode: "push",
+    });
+
+    if (target.menu === "aktivitas" && target.aktivitasCategory) {
+      setAktivitasCategory(target.aktivitasCategory);
+    }
+    if (target.menu === "vendor" && target.vendorCategory) {
+      setVendorCategory(target.vendorCategory);
+    }
+  };
+
+  const handleSaveTaskBudget = (
     taskId: string,
-    budgetItemId: string | undefined
+    payload: {
+      budgetEstimate: number;
+      paidAmount: number;
+      paymentStatus: ActivityPaymentStatus;
+      budgetNotes?: string;
+    }
   ) => {
     const now = new Date().toISOString();
+    const todayStr = now.slice(0, 10);
+    const targetTask = tasks.find((t) => t.id === taskId);
 
     setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId
-          ? { ...task, budgetItemId, updatedAt: now }
+          ? {
+            ...task,
+            budgetItemId: undefined,
+            budgetEstimate: payload.budgetEstimate,
+            budgetNotes: payload.budgetNotes,
+            paymentStatus: payload.paymentStatus,
+            updatedAt: now,
+          }
           : task
       )
     );
+
+    if (!targetTask) return;
+
+    const nextPaid = Math.max(0, Math.round(payload.paidAmount));
+    setPayments((prev) => {
+      const taskPayments = prev.filter((p) => p.activityId === taskId);
+      const currentPaid = taskPayments.reduce((sum, p) => sum + p.amount, 0);
+
+      if (nextPaid === currentPaid) {
+        return prev;
+      }
+
+      if (nextPaid <= 0) {
+        return prev.filter((p) => p.activityId !== taskId);
+      }
+
+      if (taskPayments.length === 0) {
+        return [
+          {
+            id: `pay-act-${taskId}-${Date.now()}`,
+            sourceType: "activity",
+            category: targetTask.category || "Aktivitas",
+            activityId: taskId,
+            title: targetTask.title,
+            amount: nextPaid,
+            date: todayStr,
+            method: "Transfer Bank",
+            notes: payload.budgetNotes || "Pembayaran aktivitas",
+            createdAt: now,
+            updatedAt: now,
+          },
+          ...prev,
+        ];
+      }
+
+      if (taskPayments.length === 1) {
+        const onlyId = taskPayments[0].id;
+        return prev.map((p) =>
+          p.id === onlyId
+            ? {
+              ...p,
+              title: targetTask.title,
+              category: targetTask.category || p.category,
+              amount: nextPaid,
+              notes: payload.budgetNotes ?? p.notes,
+              updatedAt: now,
+            }
+            : p
+        );
+      }
+
+      if (nextPaid > currentPaid) {
+        return [
+          {
+            id: `pay-act-${taskId}-${Date.now()}`,
+            sourceType: "activity",
+            category: targetTask.category || "Aktivitas",
+            activityId: taskId,
+            title: targetTask.title,
+            amount: nextPaid - currentPaid,
+            date: todayStr,
+            method: "Transfer Bank",
+            notes: payload.budgetNotes || "Tambahan pembayaran aktivitas",
+            createdAt: now,
+            updatedAt: now,
+          },
+          ...prev,
+        ];
+      }
+
+      const remainingPayments = prev.filter((p) => p.activityId !== taskId);
+      return [
+        {
+          id: `pay-act-${taskId}-${Date.now()}`,
+          sourceType: "activity",
+          category: targetTask.category || "Aktivitas",
+          activityId: taskId,
+          title: targetTask.title,
+          amount: nextPaid,
+          date: todayStr,
+          method: "Transfer Bank",
+          notes: payload.budgetNotes || "Penyesuaian pembayaran aktivitas",
+          createdAt: now,
+          updatedAt: now,
+        },
+        ...remainingPayments,
+      ];
+    });
+  };
+
+  const handleDisconnectTaskBudget = (taskId: string) => {
+    const now = new Date().toISOString();
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === taskId
+          ? {
+            ...task,
+            budgetItemId: undefined,
+            budgetEstimate: undefined,
+            budgetNotes: undefined,
+            paymentStatus: undefined,
+            updatedAt: now,
+          }
+          : task
+      )
+    );
+    setPayments((prev) => prev.filter((p) => p.activityId !== taskId));
   };
 
   const handleResetDemo = () => {
@@ -979,28 +1320,9 @@ export default function Home() {
       )
     );
 
-    if (nextInBudget) {
-      setBudgets((prev) => [
-        ...prev,
-        {
-          id: `bud-ven-${vendorId}`,
-          title: targetVendor.category,
-          vendor: targetVendor.name,
-          category: targetVendor.category,
-          amount: targetVendor.price,
-          plan: "Plan A",
-          paid: false,
-        },
-      ]);
-    } else {
-      setBudgets((prev) =>
-        prev.filter(
-          (b) =>
-            b.id !== `bud-ven-${vendorId}` &&
-            b.vendor !== targetVendor.name
-        )
-      );
-    }
+    setBudgets((prev) =>
+      prev.filter((b) => b.id !== `bud-ven-${vendorId}`)
+    );
   };
 
   const headerInfo =
@@ -1018,7 +1340,7 @@ export default function Home() {
         : PAGE_TITLES[activeMenu];
 
   return (
-    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-background text-foreground md:flex">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-background text-foreground md:flex">
       <Sidebar
         activeMenu={activeMenu}
         onSelectMenu={(key) => handleSelectMenu(key, { navigationMode: "root" })}
@@ -1049,22 +1371,24 @@ export default function Home() {
               {coupleInitials}
             </motion.button>
 
-            <motion.button
-              type="button"
-              onClick={() =>
-                showToast(
-                  remainingTasks > 0
-                    ? `${remainingTasks} tugas menunggu diselesaikan`
-                    : "Belum ada notifikasi baru"
-                )
-              }
-              aria-label="Notifikasi"
-              whileTap={{ scale: 0.95 }}
-              transition={MOTION_TRANSITIONS.micro}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-border bg-surface text-foreground transition hover:border-accent-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
-            >
-              <Bell className="h-[19px] w-[19px]" strokeWidth={1.8} />
-            </motion.button>
+            <NotificationCenter
+              notifications={notifications}
+              unreadCount={unreadCount}
+              onMarkAsRead={markNotificationAsRead}
+              onMarkAllAsRead={() => {
+                markAllNotificationsAsRead();
+                showToast("Semua notifikasi ditandai dibaca");
+              }}
+              onDeleteNotification={(id) => {
+                deleteNotification(id);
+                showToast("Notifikasi dihapus");
+              }}
+              onClearReadNotifications={() => {
+                clearReadNotifications();
+                showToast("Riwayat notifikasi dibaca dihapus");
+              }}
+              onNavigateTarget={handleNavigateFromNotification}
+            />
           </header>
         ) : activeMenu !== "menu" && activeMenu !== "jadwal" ? (
           <header className="mb-6 flex flex-row items-center gap-3 sm:mb-7">
@@ -1166,33 +1490,51 @@ export default function Home() {
                 coupleName={coupleName}
                 weddingDate={weddingDate}
                 venueLabel={venueLabel}
+                hydrated={hydrated}
               />
 
               <div className="grid min-w-0 grid-cols-1 gap-[18px] md:grid-cols-2">
                 {/* Kesiapan Pernikahan Card */}
                 <motion.section
-                  initial={hydrated ? { opacity: 0, y: 10 } : false}
+                  initial={
+                    hydrated && !prefersReducedMotion
+                      ? { opacity: 0, y: 8 }
+                      : false
+                  }
                   animate={{ opacity: 1, y: 0 }}
-                  transition={MOTION_TRANSITIONS.page}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : MOTION_TRANSITIONS.page
+                  }
                   aria-label="Kesiapan pernikahan"
-                  className="order-1 flex w-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
+                  className="order-1 flex w-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent-sage/50"
                 >
                   <header className="flex items-center justify-between gap-3">
                     <h2 className="font-serif text-[19px] font-medium leading-[24px] text-foreground">
                       Kesiapan pernikahan
                     </h2>
-                    <button
+                    <motion.button
                       type="button"
                       onClick={() => handleSelectMenu("aktivitas")}
+                      whileTap={{ scale: 0.96 }}
+                      transition={MOTION_TRANSITIONS.micro}
                       className="text-[13px] font-medium text-primary transition hover:opacity-80"
                     >
                       Lihat detail
-                    </button>
+                    </motion.button>
                   </header>
 
                   <div className="flex items-baseline gap-1">
                     <span className="font-serif text-[30px] font-normal leading-[34px] tracking-[-0.3px] text-status-ok tabular-nums-wedding">
-                      {readinessScore}
+                      {hydrated ? (
+                        <AnimatedNumber
+                          value={readinessScore}
+                          formatter={(v) => String(Math.round(v))}
+                        />
+                      ) : (
+                        "0"
+                      )}
                     </span>
                     <span className="text-[13px] text-secondary-foreground">
                       /100
@@ -1212,34 +1554,77 @@ export default function Home() {
                   </div>
 
                   <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
-                    <div className="flex items-center justify-between text-[13px] leading-[19px]">
+                    <div className="flex items-center justify-between gap-2 text-[13px] leading-[19px]">
                       <span className="text-foreground">Checklist</span>
                       <span className="text-secondary-foreground tabular-nums-wedding">
-                        {completedTasks} dari {totalTasks}
+                        {hydrated ? (
+                          <>
+                            <AnimatedNumber
+                              value={completedTasks}
+                              formatter={(v) => String(Math.round(v))}
+                            />{" "}
+                            dari{" "}
+                            <AnimatedNumber
+                              value={totalTasks}
+                              formatter={(v) => String(Math.round(v))}
+                            />{" "}
+                            (<AnimatedPercentage value={progress} />)
+                          </>
+                        ) : (
+                          "0 dari 0 (0%)"
+                        )}
                       </span>
                     </div>
-                    <ProgressTrack
-                      value={progress}
-                      variant="solid"
-                      size="sm"
-                      className="!bg-border"
-                    />
+                    {hydrated ? (
+                      <ProgressTrack
+                        value={progress}
+                        variant="solid"
+                        size="sm"
+                        className="!bg-border"
+                      />
+                    ) : (
+                      <div
+                        className="h-1.5 overflow-hidden rounded-full !bg-border bg-surface-muted"
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-1.5 border-t border-border pt-2.5">
-                    <div className="flex items-center justify-between text-[13px] leading-[19px]">
+                    <div className="flex items-center justify-between gap-2 text-[13px] leading-[19px]">
                       <span className="text-foreground">Tabungan</span>
                       <span className="text-secondary-foreground tabular-nums-wedding">
-                        {formatCompactRupiah(collectedFund)} dari {formatCompactRupiah(targetBudget)}
+                        {hydrated ? (
+                          <>
+                            <AnimatedNumber
+                              value={collectedFund}
+                              formatter={formatCompactRupiah}
+                            />{" "}
+                            dari{" "}
+                            <AnimatedNumber
+                              value={targetBudget}
+                              formatter={formatCompactRupiah}
+                            />
+                          </>
+                        ) : (
+                          `${formatCompactRupiah(0)} dari ${formatCompactRupiah(0)}`
+                        )}
                       </span>
                     </div>
-                    <ProgressTrack
-                      value={fundPct}
-                      variant="solid"
-                      size="sm"
-                      className="!bg-border"
-                      barClassName="!bg-accent-gold"
-                    />
+                    {hydrated ? (
+                      <ProgressTrack
+                        value={fundPct}
+                        variant="solid"
+                        size="sm"
+                        className="!bg-border"
+                        barClassName="!bg-accent-gold"
+                      />
+                    ) : (
+                      <div
+                        className="h-1.5 overflow-hidden rounded-full !bg-border bg-surface-muted"
+                        aria-hidden="true"
+                      />
+                    )}
                   </div>
                 </motion.section>
 
@@ -1298,16 +1683,12 @@ export default function Home() {
                           icon: <Mail className="h-5 w-5" strokeWidth={1.8} />,
                         },
                         {
-                          label: "Pengaturan",
-                          onClick: () => handleSelectMenu("pengaturan"),
+                          label: "Mahar",
+                          ariaLabel: "Mas Kawin & Mahar",
+                          onClick: () => handleSelectMenu("mahar"),
                           circleClass:
                             "bg-status-ok-soft text-foreground dark:text-foreground",
-                          icon: (
-                            <SlidersHorizontal
-                              className="h-5 w-5"
-                              strokeWidth={1.8}
-                            />
-                          ),
+                          icon: <Gem className="h-5 w-5" strokeWidth={1.8} />,
                         },
                         {
                           label: "Lainnya",
@@ -1321,6 +1702,7 @@ export default function Home() {
                         },
                       ] as {
                         label: string;
+                        ariaLabel?: string;
                         onClick: () => void;
                         circleClass: string;
                         icon: React.ReactNode;
@@ -1331,6 +1713,8 @@ export default function Home() {
                         key={shortcut.label}
                         type="button"
                         onClick={shortcut.onClick}
+                        aria-label={shortcut.ariaLabel ?? shortcut.label}
+                        title={shortcut.ariaLabel ?? shortcut.label}
                         whileTap={{ scale: 0.95 }}
                         transition={MOTION_TRANSITIONS.micro}
                         className="group relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
@@ -1356,9 +1740,20 @@ export default function Home() {
                 </section>
 
                 {/* Budget Summary Card */}
-                <section
+                <motion.section
+                  initial={
+                    hydrated && !prefersReducedMotion
+                      ? { opacity: 0, y: 8 }
+                      : false
+                  }
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : MOTION_TRANSITIONS.page
+                  }
                   aria-label="Ringkasan budget"
-                  className="order-3 flex w-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 md:order-2"
+                  className="order-3 flex w-full min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent-sage/50 md:order-2"
                 >
                   <div className="grid grid-cols-2 items-center gap-4">
                     <div className="flex min-w-0 flex-col gap-0.5">
@@ -1366,10 +1761,25 @@ export default function Home() {
                         Dialokasikan
                       </span>
                       <span className="font-serif text-[22px] font-normal leading-[26px] tracking-[-0.1px] text-foreground tabular-nums-wedding">
-                        {formatCompactRupiah(allocatedBudget)}
+                        {hydrated ? (
+                          <AnimatedNumber
+                            value={allocatedBudget}
+                            formatter={formatCompactRupiah}
+                          />
+                        ) : (
+                          formatCompactRupiah(0)
+                        )}
                       </span>
                       <span className="text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
-                        dari {formatCompactRupiah(targetBudget)}
+                        dari{" "}
+                        {hydrated ? (
+                          <AnimatedNumber
+                            value={targetBudget}
+                            formatter={formatCompactRupiah}
+                          />
+                        ) : (
+                          formatCompactRupiah(0)
+                        )}
                       </span>
                     </div>
 
@@ -1378,27 +1788,75 @@ export default function Home() {
                         Sudah dibayar
                       </span>
                       <span className="font-serif text-[22px] font-normal leading-[26px] tracking-[-0.1px] text-foreground tabular-nums-wedding">
-                        {formatCompactRupiah(paidAmount)}
+                        {hydrated ? (
+                          <AnimatedNumber
+                            value={paidAmount}
+                            formatter={formatCompactRupiah}
+                          />
+                        ) : (
+                          formatCompactRupiah(0)
+                        )}
                       </span>
                       <span className="text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
-                        sisa {formatCompactRupiah(unpaidAllocated)}
+                        sisa{" "}
+                        {hydrated ? (
+                          <AnimatedNumber
+                            value={unpaidAllocated}
+                            formatter={formatCompactRupiah}
+                          />
+                        ) : (
+                          formatCompactRupiah(0)
+                        )}
                       </span>
                     </div>
                   </div>
 
-                  <div
-                    className="flex h-1.5 overflow-hidden rounded-full bg-border"
-                    aria-hidden="true"
-                  >
+                  {hydrated ? (
                     <div
-                      className="h-full bg-accent-gold transition-all duration-300"
-                      style={{ width: `${paidBarPct}%` }}
-                    />
+                      className="relative h-1.5 overflow-hidden rounded-full bg-border"
+                      aria-hidden="true"
+                    >
+                      <motion.div
+                        initial={
+                          prefersReducedMotion ? false : { scaleX: 0 }
+                        }
+                        whileInView={{ scaleX: 1 }}
+                        viewport={{ once: true, amount: "some" }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : MOTION_TRANSITIONS.progress
+                        }
+                        style={{
+                          width: `${paidBarPct + allocatedUnpaidPct}%`,
+                          transformOrigin: "left",
+                        }}
+                        className="absolute inset-y-0 left-0 bg-accent-gold-soft"
+                      />
+                      <motion.div
+                        initial={
+                          prefersReducedMotion ? false : { scaleX: 0 }
+                        }
+                        whileInView={{ scaleX: 1 }}
+                        viewport={{ once: true, amount: "some" }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : MOTION_TRANSITIONS.progress
+                        }
+                        style={{
+                          width: `${paidBarPct}%`,
+                          transformOrigin: "left",
+                        }}
+                        className="absolute inset-y-0 left-0 bg-accent-gold"
+                      />
+                    </div>
+                  ) : (
                     <div
-                      className="h-full bg-accent-gold-soft transition-all duration-300"
-                      style={{ width: `${allocatedUnpaidPct}%` }}
+                      className="flex h-1.5 overflow-hidden rounded-full bg-border"
+                      aria-hidden="true"
                     />
-                  </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-4 text-[13px] leading-[19px] text-secondary-foreground">
@@ -1412,15 +1870,17 @@ export default function Home() {
                       </span>
                     </div>
 
-                    <button
+                    <motion.button
                       type="button"
                       onClick={() => handleSelectMenu("anggaran")}
+                      whileTap={{ scale: 0.96 }}
+                      transition={MOTION_TRANSITIONS.micro}
                       className="text-[13px] font-medium text-primary transition hover:opacity-80"
                     >
                       Kelola
-                    </button>
+                    </motion.button>
                   </div>
-                </section>
+                </motion.section>
               </div>
 
               {/* Tugas Terdekat List */}
@@ -1428,14 +1888,22 @@ export default function Home() {
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-[19px] font-medium leading-[24px] text-foreground">
                     Tugas terdekat
+                    {hydrated && remainingTasks > 0 && (
+                      <span className="ml-2 font-sans text-xs font-medium text-secondary-foreground tabular-nums-wedding">
+                        (<AnimatedNumber value={remainingTasks} formatter={(v) => String(Math.round(v))} />{" "}
+                        tersisa)
+                      </span>
+                    )}
                   </h2>
-                  <button
+                  <motion.button
                     type="button"
                     onClick={() => handleSelectMenu("aktivitas")}
+                    whileTap={{ scale: 0.96 }}
+                    transition={MOTION_TRANSITIONS.micro}
                     className="text-[13px] font-medium text-primary transition hover:opacity-80"
                   >
                     Semua tugas
-                  </button>
+                  </motion.button>
                 </div>
 
                 <ul className="divide-y divide-border border-y border-border">
@@ -1451,7 +1919,7 @@ export default function Home() {
 
                     return (
                       <li key={task.id}>
-                        <button
+                        <motion.button
                           type="button"
                           onClick={() =>
                             handleChangeTaskStatus(
@@ -1460,9 +1928,13 @@ export default function Home() {
                             )
                           }
                           aria-pressed={isDone}
+                          whileTap={{ scale: 0.985 }}
+                          transition={MOTION_TRANSITIONS.micro}
                           className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-surface-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
                         >
-                          <span
+                          <motion.span
+                            animate={{ scale: isDone ? 1 : 0.96 }}
+                            transition={MOTION_TRANSITIONS.micro}
                             className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors ${isDone
                                 ? "border-primary bg-primary text-primary-foreground"
                                 : "border-muted-foreground text-transparent"
@@ -1470,11 +1942,11 @@ export default function Home() {
                             aria-hidden="true"
                           >
                             <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                          </span>
+                          </motion.span>
 
                           <span className="min-w-0 flex-1">
                             <span
-                              className={`block truncate text-[15px] leading-[22px] ${isDone
+                              className={`block truncate text-[15px] leading-[22px] transition-colors ${isDone
                                   ? "font-normal text-secondary-foreground line-through"
                                   : "font-semibold text-foreground"
                                 }`}
@@ -1493,7 +1965,7 @@ export default function Home() {
                           <StatusPill tone={isDone ? "ok" : "muted"}>
                             {task.assignee}
                           </StatusPill>
-                        </button>
+                        </motion.button>
                       </li>
                     );
                   })}
@@ -1560,7 +2032,8 @@ export default function Home() {
               }
               onChangeStatus={handleChangeTaskStatus}
               onScheduleTask={handleScheduleTask}
-              onLinkBudget={handleLinkTaskBudget}
+              onSaveTaskBudget={handleSaveTaskBudget}
+              onDisconnectTaskBudget={handleDisconnectTaskBudget}
               onGoToAnggaran={() => handleSelectMenu("anggaran")}
               onAddTask={(title, category, assignee, dueDate) => {
                 const now = new Date().toISOString();
@@ -1588,6 +2061,14 @@ export default function Home() {
                     t.id === id
                       ? { ...t, title, assignee, dueDate, updatedAt: now }
                       : t
+                  )
+                );
+
+                setPayments((prev) =>
+                  prev.map((p) =>
+                    p.activityId === id
+                      ? { ...p, title, updatedAt: now }
+                      : p
                   )
                 );
               }}
@@ -1651,6 +2132,9 @@ export default function Home() {
               onUpdateCollectedFund={handleSetCollectedFundManual}
               budgets={budgets}
               seserahanItems={seserahan}
+              maharItems={extrasState.maharItems}
+              maharCategories={extrasState.maharCategories}
+              honeymoon={extrasState.honeymoon}
               payments={payments}
               tasks={tasks}
               vendors={vendors}
@@ -1713,7 +2197,11 @@ export default function Home() {
               onDeletePayment={(id) =>
                 setPayments((prev) => prev.filter((p) => p.id !== id))
               }
+              onGoToAktivitas={() => handleSelectMenu("aktivitas")}
+              onGoToVendor={() => handleSelectMenu("vendor")}
               onGoToSeserahan={() => handleSelectMenu("seserahan")}
+              onGoToMahar={() => handleSelectMenu("mahar")}
+              onGoToBulanMadu={() => handleSelectMenu("bulan-madu")}
             />
           )}
 
@@ -1810,65 +2298,15 @@ export default function Home() {
                 const newId = `ven-${Date.now()}`;
 
                 setVendors((prev) => [{ id: newId, ...vendor }, ...prev]);
-
-                if (vendor.inBudget) {
-                  setBudgets((prev) => [
-                    ...prev,
-                    {
-                      id: `bud-ven-${newId}`,
-                      title: vendor.category,
-                      vendor: vendor.name,
-                      category: vendor.category,
-                      amount: vendor.price,
-                      plan: "Plan A",
-                      paid: false,
-                    },
-                  ]);
-                }
               }}
               onUpdateVendor={(id, updated) => {
                 setVendors((prev) =>
                   prev.map((v) => (v.id === id ? { id, ...updated } : v))
                 );
 
-                const budgetId = `bud-ven-${id}`;
-
-                if (updated.inBudget) {
-                  setBudgets((prev) => {
-                    const exists = prev.some((b) => b.id === budgetId);
-
-                    if (exists) {
-                      return prev.map((b) =>
-                        b.id === budgetId
-                          ? {
-                            ...b,
-                            title: updated.category,
-                            vendor: updated.name,
-                            category: updated.category,
-                            amount: updated.price,
-                          }
-                          : b
-                      );
-                    }
-
-                    return [
-                      ...prev,
-                      {
-                        id: budgetId,
-                        title: updated.category,
-                        vendor: updated.name,
-                        category: updated.category,
-                        amount: updated.price,
-                        plan: "Plan A",
-                        paid: false,
-                      },
-                    ];
-                  });
-                } else {
-                  setBudgets((prev) =>
-                    prev.filter((b) => b.id !== budgetId)
-                  );
-                }
+                setBudgets((prev) =>
+                  prev.filter((b) => b.id !== `bud-ven-${id}`)
+                );
               }}
               onChangeStatus={(id, status) =>
                 setVendors((prev) =>
@@ -1964,12 +2402,109 @@ export default function Home() {
 
           {activeMenu === "mahar" && (
             <MaharView
+              categories={extrasState.maharCategories}
               items={extrasState.maharItems}
+              payments={payments}
               hydrated={extrasHydrated}
               storageError={extrasStorageError}
               onDismissStorageError={clearExtrasStorageError}
+              selectedCategory={maharCategory}
+              onSelectCategory={setMaharCategory}
+              selectedItemId={selectedMaharId}
+              onSelectItem={setSelectedMaharId}
               isAddOpen={maharAddOpen}
               onAddOpenChange={setMaharAddOpen}
+              onGoToAnggaran={(tab) =>
+                handleSelectMenu("anggaran", { anggaranTab: tab ?? "budgeting" })
+              }
+              onAddCategory={(name) => {
+                const trimmed = name.trim();
+                if (!trimmed) return;
+                setExtrasState((prev) => ({
+                  ...prev,
+                  maharCategories: prev.maharCategories.some(
+                    (c) => c.toLowerCase() === trimmed.toLowerCase()
+                  )
+                    ? prev.maharCategories
+                    : [...prev.maharCategories, trimmed],
+                }));
+              }}
+              onRenameCategory={(oldName, newName) => {
+                const trimmed = newName.trim();
+                if (!trimmed || trimmed === oldName) return;
+                const now = new Date().toISOString();
+                if (maharCategory === oldName) {
+                  setMaharCategory(trimmed);
+                }
+                setExtrasState((prev) => {
+                  const hasConflict = prev.maharCategories.some(
+                    (c) =>
+                      c !== oldName &&
+                      c.toLowerCase() === trimmed.toLowerCase()
+                  );
+                  const nextCategories = hasConflict
+                    ? prev.maharCategories.filter((c) => c !== oldName)
+                    : prev.maharCategories.map((c) =>
+                        c === oldName ? trimmed : c
+                      );
+                  return {
+                    ...prev,
+                    maharCategories: nextCategories,
+                    maharItems: prev.maharItems.map((m) =>
+                      m.category === oldName
+                        ? { ...m, category: trimmed, updatedAt: now }
+                        : m
+                    ),
+                  };
+                });
+              }}
+              onDeleteCategory={(name) => {
+                const now = new Date().toISOString();
+                if (maharCategory === name) {
+                  setMaharCategory(null);
+                }
+                setExtrasState((prev) => {
+                  const remaining = prev.maharCategories.filter(
+                    (c) => c !== name
+                  );
+                  const hasItemsInCat = prev.maharItems.some(
+                    (m) => m.category === name
+                  );
+                  const fallbackCategory =
+                    remaining.find((c) => c === "Mahar Custom") ??
+                    remaining[0] ??
+                    "Mahar Custom";
+                  const nextCategories =
+                    remaining.length > 0 ? remaining : [fallbackCategory];
+
+                  return {
+                    ...prev,
+                    maharCategories: nextCategories,
+                    maharItems: hasItemsInCat
+                      ? prev.maharItems.map((m) =>
+                          m.category === name
+                            ? { ...m, category: fallbackCategory, updatedAt: now }
+                            : m
+                        )
+                      : prev.maharItems,
+                  };
+                });
+              }}
+              onAddPayment={(tx) => {
+                const now = new Date().toISOString();
+                setPayments((prev) => [
+                  {
+                    id: `pay-${Date.now()}`,
+                    createdAt: now,
+                    updatedAt: now,
+                    ...tx,
+                  },
+                  ...prev,
+                ]);
+              }}
+              onDeletePayment={(id) =>
+                setPayments((prev) => prev.filter((p) => p.id !== id))
+              }
               onAddItem={(item) => {
                 const now = new Date().toISOString();
                 setExtrasState((prev) => ({
@@ -1993,13 +2528,23 @@ export default function Home() {
                     m.id === id ? { ...m, ...updated, updatedAt: now } : m
                   ),
                 }));
+                setPayments((prev) =>
+                  prev.map((p) =>
+                    p.maharItemId === id
+                      ? { ...p, title: updated.name, updatedAt: now }
+                      : p
+                  )
+                );
               }}
-              onDeleteItem={(id) =>
+              onDeleteItem={(id) => {
                 setExtrasState((prev) => ({
                   ...prev,
                   maharItems: prev.maharItems.filter((m) => m.id !== id),
-                }))
-              }
+                }));
+                setPayments((prev) =>
+                  prev.filter((p) => p.maharItemId !== id)
+                );
+              }}
               onChangeStatus={(id, status) => {
                 const now = new Date().toISOString();
                 setExtrasState((prev) => ({
@@ -2016,13 +2561,198 @@ export default function Home() {
             />
           )}
 
-          {EXTRA_FEATURE_MENUS.has(activeMenu) && activeMenu !== "mahar" && (
+          {activeMenu === "moodboard" && (
+            <MoodboardView
+              items={extrasState.moodboardItems}
+              hydrated={extrasHydrated}
+              storageError={extrasStorageError}
+              onDismissStorageError={clearExtrasStorageError}
+              isAddOpen={moodboardAddOpen}
+              onAddOpenChange={setMoodboardAddOpen}
+              onAddItem={(item) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  moodboardItems: [
+                    {
+                      id: `mood-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      createdAt: now,
+                      updatedAt: now,
+                      ...item,
+                    },
+                    ...prev.moodboardItems,
+                  ],
+                }));
+              }}
+              onUpdateItem={(id, updated) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  moodboardItems: prev.moodboardItems.map((m) =>
+                    m.id === id ? { ...m, ...updated, updatedAt: now } : m
+                  ),
+                }));
+              }}
+              onDeleteItem={(id) => {
+                setExtrasState((prev) => ({
+                  ...prev,
+                  moodboardItems: prev.moodboardItems.filter((m) => m.id !== id),
+                }));
+              }}
+              onToggleFavorite={(id) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  moodboardItems: prev.moodboardItems.map((m) =>
+                    m.id === id
+                      ? { ...m, favorite: !m.favorite, updatedAt: now }
+                      : m
+                  ),
+                }));
+              }}
+              onUploadMedia={uploadMedia}
+              onReadMedia={readMedia}
+              onRemoveMedia={removeMedia}
+              onShowToast={showToast}
+            />
+          )}
+
+          {activeMenu === "catatan" && (
+            <CatatanView
+              notes={extrasState.notes}
+              hydrated={extrasHydrated}
+              storageError={extrasStorageError}
+              onDismissStorageError={clearExtrasStorageError}
+              selectedNoteId={selectedNoteId}
+              onSelectNote={setSelectedNoteId}
+              isAddOpen={catatanAddOpen}
+              onAddOpenChange={setCatatanAddOpen}
+              onAddNote={(note) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  notes: [
+                    {
+                      id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      createdAt: now,
+                      updatedAt: now,
+                      ...note,
+                    },
+                    ...prev.notes,
+                  ],
+                }));
+              }}
+              onUpdateNote={(id, patch) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  notes: prev.notes.map((n) =>
+                    n.id === id ? { ...n, ...patch, updatedAt: now } : n
+                  ),
+                }));
+              }}
+              onDeleteNote={(id) => {
+                setExtrasState((prev) => ({
+                  ...prev,
+                  notes: prev.notes.filter((n) => n.id !== id),
+                }));
+              }}
+              onShowToast={showToast}
+            />
+          )}
+
+          {activeMenu === "dokumen" && (
+            <DokumenView
+              documents={extrasState.documents}
+              hydrated={extrasHydrated}
+              storageError={extrasStorageError}
+              onDismissStorageError={clearExtrasStorageError}
+              isAddOpen={dokumenAddOpen}
+              onAddOpenChange={setDokumenAddOpen}
+              onAddDocument={(doc) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  documents: [
+                    {
+                      id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      createdAt: now,
+                      updatedAt: now,
+                      ...doc,
+                    },
+                    ...prev.documents,
+                  ],
+                }));
+              }}
+              onUpdateDocument={(id, updated) => {
+                const now = new Date().toISOString();
+                setExtrasState((prev) => ({
+                  ...prev,
+                  documents: prev.documents.map((d) =>
+                    d.id === id ? { ...d, ...updated, updatedAt: now } : d
+                  ),
+                }));
+              }}
+              onDeleteDocument={(id) => {
+                setExtrasState((prev) => ({
+                  ...prev,
+                  documents: prev.documents.filter((d) => d.id !== id),
+                }));
+              }}
+              onUploadMedia={uploadMedia}
+              onReadMedia={readMedia}
+              onRemoveMedia={removeMedia}
+              onShowToast={showToast}
+            />
+          )}
+
+          {activeMenu === "bulan-madu" && (
+            <BulanMaduView
+              honeymoon={extrasState.honeymoon}
+              payments={payments}
+              hydrated={extrasHydrated}
+              storageError={extrasStorageError}
+              onDismissStorageError={clearExtrasStorageError}
+              isAddOpen={bulanMaduAddOpen}
+              onAddOpenChange={setBulanMaduAddOpen}
+              onUpdateHoneymoon={(updater) =>
+                setExtrasState((prev) => ({
+                  ...prev,
+                  honeymoon: updater(prev.honeymoon),
+                }))
+              }
+              onAddPayment={(tx) => {
+                const now = new Date().toISOString();
+                setPayments((prev) => [
+                  {
+                    id: `pay-${Date.now()}`,
+                    createdAt: now,
+                    updatedAt: now,
+                    ...tx,
+                  },
+                  ...prev,
+                ]);
+              }}
+              onDeletePayment={(id) =>
+                setPayments((prev) => prev.filter((p) => p.id !== id))
+              }
+              onGoToAnggaran={(tab) =>
+                handleSelectMenu("anggaran", { anggaranTab: tab ?? "budgeting" })
+              }
+              onUploadMedia={uploadMedia}
+              onReadMedia={readMedia}
+              onRemoveMedia={removeMedia}
+              onShowToast={showToast}
+            />
+          )}
+
+          {activeMenu === "keluarga" && (
             <SectionPanel className="space-y-3">
               <p className="text-sm font-medium text-foreground">
                 {PAGE_TITLES[activeMenu].title}
               </p>
               <p className="text-xs text-secondary-foreground">
-                Fondasi penyimpanan dan navigasi internal telah siap. Modul halaman ini akan diimplementasikan pada tahap berikutnya.
+                Fondasi penyimpanan dan navigasi internal telah siap.
               </p>
               <button
                 type="button"
@@ -2092,11 +2822,14 @@ export default function Home() {
         vendorCategory={vendorCategory}
         taskCategories={taskCategories}
         seserahanCategories={seserahanCategories}
+        maharCategories={extrasState.maharCategories}
         vendorCategories={vendorCategories}
         tasks={tasks}
         budgets={budgets}
         payments={payments}
         seserahanItems={seserahan}
+        maharItems={extrasState.maharItems}
+        honeymoon={extrasState.honeymoon}
         vendors={vendors}
         onAddTask={(title, category, assignee, dueDate) => {
           const now = new Date().toISOString();

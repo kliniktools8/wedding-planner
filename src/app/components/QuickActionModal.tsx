@@ -3,6 +3,13 @@
 import type { Variants } from "motion/react";
 import { useEffect, useState } from "react";
 import {
+  MAHAR_CATEGORIES,
+  getHoneymoonEffectiveCost,
+  getMaharEffectiveCost,
+  type HoneymoonPlan,
+  type MaharItem,
+} from "../data/extras";
+import {
   type Assignee,
   type BudgetItem,
   type BudgetPlan,
@@ -28,7 +35,19 @@ import type { MenuKey } from "./Sidebar";
 
 export type AnggaranSubTabKey = "budgeting" | "dana" | "pembayaran";
 type HomeQuickMode = "task" | "savings";
-type PaymentSourceKey = "vendor" | "seserahan" | "activity";
+type Level1AddMode = "item" | "category";
+type PaymentSourceKey =
+  | "vendor"
+  | "seserahan"
+  | "mahar"
+  | "activity"
+  | "honeymoon";
+
+const SAVINGS_QUICK_PRESETS = [
+  { amount: 500_000, label: "+ Rp 500 rb" },
+  { amount: 1_000_000, label: "+ Rp 1 jt" },
+  { amount: 2_000_000, label: "+ Rp 2 jt" },
+] as const;
 
 const CREATE_NEW_CATEGORY_VALUE = "__create_new_category__";
 
@@ -120,11 +139,14 @@ type QuickActionModalProps = {
   vendorCategory: string | null;
   taskCategories: string[];
   seserahanCategories: string[];
+  maharCategories?: string[];
   vendorCategories: string[];
   tasks: TaskItem[];
   budgets: BudgetItem[];
   payments: PaymentTransaction[];
   seserahanItems: SeserahanItem[];
+  maharItems?: MaharItem[];
+  honeymoon?: HoneymoonPlan;
   vendors: VendorItem[];
   onAddTask: (
     title: string,
@@ -170,11 +192,14 @@ export default function QuickActionModal({
   vendorCategory,
   taskCategories,
   seserahanCategories,
+  maharCategories = [...MAHAR_CATEGORIES],
   vendorCategories,
   tasks,
   budgets,
   payments,
   seserahanItems,
+  maharItems = [],
+  honeymoon,
   vendors,
   onAddTask,
   onAddTaskCategory,
@@ -194,9 +219,6 @@ export default function QuickActionModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -207,7 +229,6 @@ export default function QuickActionModal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -224,7 +245,7 @@ export default function QuickActionModal({
       isOpen={isOpen}
       onBackdropClick={handleClose}
       ariaLabelledBy="quick-add-sheet-title"
-      backdropClassName="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-sm dark:bg-black/65 md:items-center md:p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-end justify-center overscroll-contain bg-black/48 p-0 dark:bg-black/68 md:items-center md:p-4"
       panelClassName="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[28px] border border-border bg-surface text-foreground shadow-2xl md:rounded-[28px]"
       panelVariants={bottomSheetVariants}
     >
@@ -237,11 +258,14 @@ export default function QuickActionModal({
         vendorCategory={vendorCategory}
         taskCategories={taskCategories}
         seserahanCategories={seserahanCategories}
+        maharCategories={maharCategories}
         vendorCategories={vendorCategories}
         tasks={tasks}
         budgets={budgets}
         payments={payments}
         seserahanItems={seserahanItems}
+        maharItems={maharItems}
+        honeymoon={honeymoon}
         vendors={vendors}
         onAddTask={onAddTask}
         onAddTaskCategory={onAddTaskCategory}
@@ -273,11 +297,14 @@ function QuickAddSheetBody({
   vendorCategory,
   taskCategories,
   seserahanCategories,
+  maharCategories = [...MAHAR_CATEGORIES],
   vendorCategories,
   tasks,
   budgets,
   payments,
   seserahanItems,
+  maharItems = [],
+  honeymoon,
   vendors,
   onAddTask,
   onAddTaskCategory,
@@ -298,6 +325,14 @@ function QuickAddSheetBody({
 
   // Beranda / Menu segmented switcher
   const [homeMode, setHomeMode] = useState<HomeQuickMode>("task");
+
+  // Level 1 segmented switchers (Aktivitas, Seserahan, Vendor)
+  const [aktivitasLevel1Mode, setAktivitasLevel1Mode] =
+    useState<Level1AddMode>("category");
+  const [seserahanLevel1Mode, setSeserahanLevel1Mode] =
+    useState<Level1AddMode>("item");
+  const [vendorLevel1Mode, setVendorLevel1Mode] =
+    useState<Level1AddMode>("item");
 
   // Task fields (Beranda/Menu + Aktivitas Level 2)
   const [taskTitle, setTaskTitle] = useState("");
@@ -335,6 +370,7 @@ function QuickAddSheetBody({
   const [txRelatedCategory, setTxRelatedCategory] = useState("");
   const [txVendorId, setTxVendorId] = useState("");
   const [txSeserahanId, setTxSeserahanId] = useState("");
+  const [txMaharId, setTxMaharId] = useState("");
   const [txActivityId, setTxActivityId] = useState("");
   const [txTitle, setTxTitle] = useState("");
   const [txAmount, setTxAmount] = useState("");
@@ -347,9 +383,10 @@ function QuickAddSheetBody({
   // Seserahan
   const [sesCatSelect, setSesCatSelect] = useState(
     seserahanCategory ??
-      (seserahanCategories[0] || CREATE_NEW_CATEGORY_VALUE)
+    (seserahanCategories[0] || CREATE_NEW_CATEGORY_VALUE)
   );
   const [sesNewCat, setSesNewCat] = useState("");
+  const [sesStandaloneCat, setSesStandaloneCat] = useState("");
   const [sesTitle, setSesTitle] = useState("");
   const [sesBrand, setSesBrand] = useState("");
   const [sesPrice, setSesPrice] = useState("");
@@ -362,12 +399,13 @@ function QuickAddSheetBody({
     vendorCategory ?? (vendorCategories[0] || CREATE_NEW_CATEGORY_VALUE)
   );
   const [venNewCat, setVenNewCat] = useState("");
+  const [venStandaloneCat, setVenStandaloneCat] = useState("");
   const [venName, setVenName] = useState("");
   const [venContact, setVenContact] = useState("");
   const [venPrice, setVenPrice] = useState("");
   const [venStatus, setVenStatus] = useState<VendorStatus>("Pending");
   const [venNotes, setVenNotes] = useState("");
-  const [venInBudget, setVenInBudget] = useState(false);
+  const [venInBudget, setVenInBudget] = useState(true);
 
   // Tamu
   const [guestName, setGuestName] = useState("");
@@ -448,8 +486,50 @@ function QuickAddSheetBody({
       setErrorMessage("Nama kolom kategori wajib diisi.");
       return;
     }
+    if (
+      taskCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())
+    ) {
+      setErrorMessage(`Kategori "${trimmed}" sudah ada.`);
+      return;
+    }
     onAddTaskCategory(trimmed);
     onShowToast?.(`Kolom "${trimmed}" ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleSeserahanCategorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = sesStandaloneCat.trim();
+    if (!trimmed) {
+      setErrorMessage("Nama kategori seserahan wajib diisi.");
+      return;
+    }
+    if (
+      seserahanCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())
+    ) {
+      setErrorMessage(`Kategori "${trimmed}" sudah ada.`);
+      return;
+    }
+    onAddSeserahanCategory(trimmed);
+    onShowToast?.(`Kategori "${trimmed}" ditambahkan`);
+    onRequestClose();
+  };
+
+  const handleVendorCategorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = venStandaloneCat.trim();
+    if (!trimmed) {
+      setErrorMessage("Nama kategori vendor wajib diisi.");
+      return;
+    }
+    if (
+      vendorCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())
+    ) {
+      setErrorMessage(`Kategori "${trimmed}" sudah ada.`);
+      return;
+    }
+    onAddVendorCategory(trimmed);
+    onShowToast?.(`Kategori "${trimmed}" ditambahkan`);
     onRequestClose();
   };
 
@@ -502,13 +582,18 @@ function QuickAddSheetBody({
       ? vendorCategories
       : txSourceType === "seserahan"
         ? seserahanCategories
-        : taskCategories;
+        : txSourceType === "mahar"
+          ? maharCategories
+          : taskCategories;
 
   const filteredVendorsForTx = txRelatedCategory
     ? vendors.filter((v) => v.category === txRelatedCategory)
     : [];
   const filteredSeserahanForTx = txRelatedCategory
     ? seserahanItems.filter((s) => s.category === txRelatedCategory)
+    : [];
+  const filteredMaharForTx = txRelatedCategory
+    ? maharItems.filter((m) => m.category === txRelatedCategory)
     : [];
   const filteredTasksForTx = txRelatedCategory
     ? tasks.filter((t) => t.category === txRelatedCategory)
@@ -519,7 +604,29 @@ function QuickAddSheetBody({
     setTxRelatedCategory("");
     setTxVendorId("");
     setTxSeserahanId("");
+    setTxMaharId("");
     setTxActivityId("");
+    if (next === "honeymoon") {
+      const hmLabel = honeymoon?.destination?.name
+        ? `Bulan Madu (${honeymoon.destination.name})`
+        : "Pembayaran Bulan Madu";
+      const targetCost = honeymoon ? getHoneymoonEffectiveCost(honeymoon) : 0;
+      const paidSoFar = payments
+        .filter((p) => p.sourceType === "honeymoon")
+        .reduce((sum, p) => sum + p.amount, 0);
+      const remaining = Math.max(0, targetCost - paidSoFar);
+      setTxTitle(hmLabel);
+      setTxAutoTitle(true);
+      if (remaining > 0) {
+        setTxAmount(formatCurrencyDigits(String(remaining)));
+        setTxAutoAmount(true);
+      } else {
+        setTxAmount("");
+        setTxAutoAmount(false);
+      }
+      clearError();
+      return;
+    }
     if (txAutoTitle) setTxTitle("");
     if (txAutoAmount) setTxAmount("");
     setTxAutoTitle(false);
@@ -531,6 +638,7 @@ function QuickAddSheetBody({
     setTxRelatedCategory(cat);
     setTxVendorId("");
     setTxSeserahanId("");
+    setTxMaharId("");
     setTxActivityId("");
     if (txAutoTitle) setTxTitle("");
     if (txAutoAmount) setTxAmount("");
@@ -579,6 +687,26 @@ function QuickAddSheetBody({
     clearError();
   };
 
+  const handleSelectTxMahar = (itemId: string) => {
+    setTxMaharId(itemId);
+    const m = maharItems.find((item) => item.id === itemId);
+    if (!m) return;
+    const paidSoFar = payments
+      .filter((p) => p.maharItemId === m.id)
+      .reduce((sum, p) => sum + p.amount, 0);
+    const remaining = Math.max(0, getMaharEffectiveCost(m) - paidSoFar);
+    setTxTitle(m.name);
+    setTxAutoTitle(true);
+    if (remaining > 0) {
+      setTxAmount(formatCurrencyDigits(String(remaining)));
+      setTxAutoAmount(true);
+    } else {
+      setTxAmount("");
+      setTxAutoAmount(false);
+    }
+    clearError();
+  };
+
   const handleSelectTxActivity = (activityId: string) => {
     setTxActivityId(activityId);
     const t = tasks.find((item) => item.id === activityId);
@@ -589,11 +717,20 @@ function QuickAddSheetBody({
     const linkedBudget = t.budgetItemId
       ? budgets.find((b) => b.id === t.budgetItemId)
       : undefined;
-    if (linkedBudget) {
+    const estimateAmount =
+      typeof t.budgetEstimate === "number" && t.budgetEstimate > 0
+        ? t.budgetEstimate
+        : (linkedBudget?.amount ?? 0);
+
+    if (estimateAmount > 0) {
       const paidSoFar = payments
-        .filter((p) => p.budgetItemId === linkedBudget.id)
+        .filter(
+          (p) =>
+            p.activityId === t.id ||
+            (linkedBudget && p.budgetItemId === linkedBudget.id)
+        )
         .reduce((sum, p) => sum + p.amount, 0);
-      const remaining = Math.max(0, linkedBudget.amount - paidSoFar);
+      const remaining = Math.max(0, estimateAmount - paidSoFar);
       if (remaining > 0) {
         setTxAmount(formatCurrencyDigits(String(remaining)));
         setTxAutoAmount(true);
@@ -632,6 +769,12 @@ function QuickAddSheetBody({
       );
       return;
     }
+    if (txSourceType === "mahar" && (!txRelatedCategory || !txMaharId)) {
+      setErrorMessage(
+        "Pilih kategori dan item mahar terkait terlebih dahulu."
+      );
+      return;
+    }
     if (txSourceType === "activity" && (!txRelatedCategory || !txActivityId)) {
       setErrorMessage("Pilih kategori dan aktivitas terkait terlebih dahulu.");
       return;
@@ -648,6 +791,10 @@ function QuickAddSheetBody({
       )?.id;
     } else if (txSourceType === "seserahan") {
       resolvedCategory = "Seserahan";
+    } else if (txSourceType === "mahar") {
+      resolvedCategory = "Mas Kawin & Mahar";
+    } else if (txSourceType === "honeymoon") {
+      resolvedCategory = "Bulan Madu";
     } else {
       const act = tasks.find((t) => t.id === txActivityId);
       resolvedCategory = act?.category ?? txRelatedCategory ?? "Aktivitas";
@@ -660,6 +807,7 @@ function QuickAddSheetBody({
       vendorId: txSourceType === "vendor" ? txVendorId : undefined,
       seserahanItemId:
         txSourceType === "seserahan" ? txSeserahanId : undefined,
+      maharItemId: txSourceType === "mahar" ? txMaharId : undefined,
       activityId: txSourceType === "activity" ? txActivityId : undefined,
       budgetItemId: resolvedBudgetItemId,
       title: txTitle.trim(),
@@ -801,6 +949,23 @@ function QuickAddSheetBody({
           placeholder="Rp 1.000.000"
           className={INPUT_CLASS}
         />
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {SAVINGS_QUICK_PRESETS.map((preset) => (
+            <button
+              key={preset.amount}
+              type="button"
+              onClick={() => {
+                const nextTotal =
+                  parseCurrencyDigits(depositAmount) + preset.amount;
+                setDepositAmount(formatCurrencyDigits(String(nextTotal)));
+                clearError();
+              }}
+              className="min-h-9 rounded-full border border-border bg-surface-subtle px-2 text-xs font-semibold text-primary transition hover:border-accent-sage hover:bg-surface-muted"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -916,8 +1081,7 @@ function QuickAddSheetBody({
           </select>
         </div>
       </div>
-
-      <div>
+      <div className="w-full min-w-0">
         <label htmlFor="quick-task-due" className={LABEL_CLASS}>
           Tanggal (opsional)
         </label>
@@ -926,10 +1090,10 @@ function QuickAddSheetBody({
           type="date"
           value={taskDueDate}
           onChange={(e) => setTaskDueDate(e.target.value)}
-          className={INPUT_CLASS}
+          className="box-border block h-11 w-full min-w-0 max-w-full appearance-none rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none transition focus:border-primary"
+          style={{ WebkitAppearance: "none" }}
         />
       </div>
-
       <div className="pt-1">
         <motion.button
           type="submit"
@@ -953,6 +1117,9 @@ function QuickAddSheetBody({
     if (activeMenu === "aktivitas") {
       if (aktivitasCategory) {
         return renderTaskForm(aktivitasCategory);
+      }
+      if (aktivitasLevel1Mode === "item") {
+        return renderTaskForm(null);
       }
       return (
         <form onSubmit={handleColumnSubmit} className="space-y-4">
@@ -1043,10 +1210,13 @@ function QuickAddSheetBody({
               </select>
             </div>
           </div>
-
-          <div className="grid grid-cols-3 gap-2.5">
-            <div>
-              <label htmlFor="quick-agenda-date" className={LABEL_CLASS}>
+          <div className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-4">
+            {/* TANGGAL */}
+            <div className="col-span-2 flex min-w-0 flex-col">
+              <label
+                htmlFor="quick-agenda-date"
+                className={`${LABEL_CLASS} mb-1`}
+              >
                 Tanggal
               </label>
               <input
@@ -1057,12 +1227,16 @@ function QuickAddSheetBody({
                   setAgendaDate(e.target.value);
                   clearError();
                 }}
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-2.5 text-xs text-foreground outline-none transition focus:border-primary"
+                className="box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none transition focus:border-primary"
               />
             </div>
 
-            <div>
-              <label htmlFor="quick-agenda-start" className={LABEL_CLASS}>
+            {/* MULAI */}
+            <div className="flex min-w-0 flex-col">
+              <label
+                htmlFor="quick-agenda-start"
+                className={`${LABEL_CLASS} mb-1`}
+              >
                 Mulai
               </label>
               <input
@@ -1073,12 +1247,16 @@ function QuickAddSheetBody({
                   setAgendaStartTime(e.target.value);
                   clearError();
                 }}
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-2.5 text-xs text-foreground outline-none transition focus:border-primary"
+                className="box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none transition focus:border-primary"
               />
             </div>
 
-            <div>
-              <label htmlFor="quick-agenda-end" className={LABEL_CLASS}>
+            {/* SELESAI */}
+            <div className="flex min-w-0 flex-col">
+              <label
+                htmlFor="quick-agenda-end"
+                className={`${LABEL_CLASS} mb-1`}
+              >
                 Selesai
               </label>
               <input
@@ -1086,7 +1264,7 @@ function QuickAddSheetBody({
                 type="time"
                 value={agendaEndTime}
                 onChange={(e) => setAgendaEndTime(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-2.5 text-xs text-foreground outline-none transition focus:border-primary"
+                className="box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-3 text-sm text-foreground outline-none transition focus:border-primary"
               />
             </div>
           </div>
@@ -1143,28 +1321,32 @@ function QuickAddSheetBody({
                 >
                   <option value="vendor">Vendor</option>
                   <option value="seserahan">Seserahan</option>
+                  <option value="mahar">Mas Kawin &amp; Mahar</option>
                   <option value="activity">Aktivitas</option>
+                  <option value="honeymoon">Bulan Madu</option>
                 </select>
               </div>
 
-              <div>
-                <label htmlFor="quick-pay-category" className={LABEL_CLASS}>
-                  Kategori terkait
-                </label>
-                <select
-                  id="quick-pay-category"
-                  value={txRelatedCategory}
-                  onChange={(e) => handleTxCategoryChange(e.target.value)}
-                  className={SELECT_CLASS}
-                >
-                  <option value="">Pilih kategori</option>
-                  {txCategoryOptions.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {txSourceType !== "honeymoon" && (
+                <div>
+                  <label htmlFor="quick-pay-category" className={LABEL_CLASS}>
+                    Kategori terkait
+                  </label>
+                  <select
+                    id="quick-pay-category"
+                    value={txRelatedCategory}
+                    onChange={(e) => handleTxCategoryChange(e.target.value)}
+                    className={SELECT_CLASS}
+                  >
+                    <option value="">Pilih kategori</option>
+                    {txCategoryOptions.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {txSourceType === "vendor" && (
@@ -1219,6 +1401,32 @@ function QuickAddSheetBody({
               </div>
             )}
 
+            {txSourceType === "mahar" && (
+              <div>
+                <label htmlFor="quick-pay-mahar" className={LABEL_CLASS}>
+                  Pilih item mas kawin &amp; mahar
+                </label>
+                <select
+                  id="quick-pay-mahar"
+                  disabled={!txRelatedCategory}
+                  value={txMaharId}
+                  onChange={(e) => handleSelectTxMahar(e.target.value)}
+                  className={`${SELECT_CLASS} disabled:opacity-50`}
+                >
+                  <option value="">
+                    {txRelatedCategory
+                      ? "Pilih item mahar"
+                      : "Pilih kategori dulu"}
+                  </option>
+                  {filteredMaharForTx.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {txSourceType === "activity" && (
               <div>
                 <label htmlFor="quick-pay-activity" className={LABEL_CLASS}>
@@ -1263,8 +1471,8 @@ function QuickAddSheetBody({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 w-full">
                 <label htmlFor="quick-pay-amount" className={LABEL_CLASS}>
                   Nominal (Rp)
                 </label>
@@ -1279,11 +1487,11 @@ function QuickAddSheetBody({
                     clearError();
                   }}
                   placeholder="Rp 5.000.000"
-                  className={INPUT_CLASS}
+                  className={`${INPUT_CLASS} box-border block w-full min-w-0 max-w-full`}
                 />
               </div>
 
-              <div>
+              <div className="min-w-0 w-full">
                 <label htmlFor="quick-pay-date" className={LABEL_CLASS}>
                   Tanggal
                 </label>
@@ -1292,23 +1500,22 @@ function QuickAddSheetBody({
                   type="date"
                   value={txDate}
                   onChange={(e) => setTxDate(e.target.value)}
-                  className={INPUT_CLASS}
+                  className={`${INPUT_CLASS} box-border block w-full min-w-0 max-w-full`}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
+            {/* METODE & CATATAN */}
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 w-full">
                 <label htmlFor="quick-pay-method" className={LABEL_CLASS}>
                   Metode
                 </label>
                 <select
                   id="quick-pay-method"
                   value={txMethod}
-                  onChange={(e) =>
-                    setTxMethod(e.target.value as PaymentMethod)
-                  }
-                  className={SELECT_CLASS}
+                  onChange={(e) => setTxMethod(e.target.value as PaymentMethod)}
+                  className={`${SELECT_CLASS} box-border block w-full min-w-0 max-w-full`}
                 >
                   {PAYMENT_METHODS.map((m) => (
                     <option key={m} value={m}>
@@ -1318,7 +1525,7 @@ function QuickAddSheetBody({
                 </select>
               </div>
 
-              <div>
+              <div className="min-w-0 w-full">
                 <label htmlFor="quick-pay-notes" className={LABEL_CLASS}>
                   Catatan (opsional)
                 </label>
@@ -1328,7 +1535,7 @@ function QuickAddSheetBody({
                   value={txNotes}
                   onChange={(e) => setTxNotes(e.target.value)}
                   placeholder="Contoh: Transfer BCA"
-                  className={INPUT_CLASS}
+                  className={`${INPUT_CLASS} box-border block w-full min-w-0 max-w-full`}
                 />
               </div>
             </div>
@@ -1430,17 +1637,57 @@ function QuickAddSheetBody({
         </form>
       );
     }
-
     if (activeMenu === "seserahan") {
+      if (!seserahanCategory && seserahanLevel1Mode === "category") {
+        return (
+          <form onSubmit={handleSeserahanCategorySubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="quick-ses-standalone-cat"
+                className={LABEL_CLASS}
+              >
+                Nama kategori seserahan baru
+              </label>
+              <input
+                id="quick-ses-standalone-cat"
+                type="text"
+                autoFocus
+                value={sesStandaloneCat}
+                onChange={(e) => {
+                  setSesStandaloneCat(e.target.value);
+                  clearError();
+                }}
+                placeholder="Contoh: Tas & Dompet"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="pt-1">
+              <motion.button
+                type="submit"
+                whileTap={{ scale: 0.98 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className={SUBMIT_BUTTON_CLASS}
+              >
+                Simpan kategori
+              </motion.button>
+            </div>
+          </form>
+        );
+      }
+
       const showNewCatInput =
         !seserahanCategory && sesCatSelect === CREATE_NEW_CATEGORY_VALUE;
+
+      const alignedLabelClass = `${LABEL_CLASS} !mb-1 flex h-5 items-center whitespace-nowrap`;
+      const alignedInputClass = `${INPUT_CLASS} box-border !h-11 !w-full !min-w-0 !max-w-full`;
+      const alignedSelectClass = `${SELECT_CLASS} box-border !h-11 !w-full !min-w-0 !max-w-full`;
 
       return (
         <form onSubmit={handleSeserahanSubmit} className="space-y-4">
           {!seserahanCategory && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="quick-ses-cat" className={LABEL_CLASS}>
+            <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+              <div className="flex min-w-0 flex-col">
+                <label htmlFor="quick-ses-cat" className={alignedLabelClass}>
                   Kategori seserahan
                 </label>
                 <select
@@ -1450,7 +1697,7 @@ function QuickAddSheetBody({
                     setSesCatSelect(e.target.value);
                     clearError();
                   }}
-                  className={SELECT_CLASS}
+                  className={alignedSelectClass}
                 >
                   {seserahanCategories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -1464,8 +1711,11 @@ function QuickAddSheetBody({
               </div>
 
               {showNewCatInput && (
-                <div>
-                  <label htmlFor="quick-ses-new-cat" className={LABEL_CLASS}>
+                <div className="flex min-w-0 flex-col">
+                  <label
+                    htmlFor="quick-ses-new-cat"
+                    className={alignedLabelClass}
+                  >
                     Nama kategori baru
                   </label>
                   <input
@@ -1477,15 +1727,15 @@ function QuickAddSheetBody({
                       clearError();
                     }}
                     placeholder="Contoh: Tas & Dompet"
-                    className={INPUT_CLASS}
+                    className={alignedInputClass}
                   />
                 </div>
               )}
             </div>
           )}
 
-          <div>
-            <label htmlFor="quick-ses-title" className={LABEL_CLASS}>
+          <div className="flex min-w-0 flex-col">
+            <label htmlFor="quick-ses-title" className={alignedLabelClass}>
               Nama barang
             </label>
             <input
@@ -1498,13 +1748,13 @@ function QuickAddSheetBody({
                 clearError();
               }}
               placeholder="Contoh: Mukena sutra premium"
-              className={INPUT_CLASS}
+              className={alignedInputClass}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="quick-ses-brand" className={LABEL_CLASS}>
+          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor="quick-ses-brand" className={alignedLabelClass}>
                 Brand (opsional)
               </label>
               <input
@@ -1513,12 +1763,12 @@ function QuickAddSheetBody({
                 value={sesBrand}
                 onChange={(e) => setSesBrand(e.target.value)}
                 placeholder="Contoh: Wardah / Local brand"
-                className={INPUT_CLASS}
+                className={alignedInputClass}
               />
             </div>
 
-            <div>
-              <label htmlFor="quick-ses-price" className={LABEL_CLASS}>
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor="quick-ses-price" className={alignedLabelClass}>
                 Perkiraan harga (Rp)
               </label>
               <input
@@ -1530,14 +1780,14 @@ function QuickAddSheetBody({
                   setSesPrice(formatCurrencyDigits(e.target.value))
                 }
                 placeholder="Rp 850.000"
-                className={INPUT_CLASS}
+                className={alignedInputClass}
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div>
-              <label htmlFor="quick-ses-qty" className={LABEL_CLASS}>
+          <div className="grid grid-cols-3 items-start gap-2.5">
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor="quick-ses-qty" className={alignedLabelClass}>
                 Jumlah
               </label>
               <input
@@ -1546,19 +1796,19 @@ function QuickAddSheetBody({
                 min={1}
                 value={sesQty}
                 onChange={(e) => setSesQty(e.target.value)}
-                className={INPUT_CLASS}
+                className={alignedInputClass}
               />
             </div>
 
-            <div>
-              <label htmlFor="quick-ses-unit" className={LABEL_CLASS}>
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor="quick-ses-unit" className={alignedLabelClass}>
                 Satuan
               </label>
               <select
                 id="quick-ses-unit"
                 value={sesUnit}
                 onChange={(e) => setSesUnit(e.target.value as SeserahanUnit)}
-                className={SELECT_CLASS}
+                className={alignedSelectClass}
               >
                 {SESERAHAN_UNITS.map((unit) => (
                   <option key={unit} value={unit}>
@@ -1568,8 +1818,8 @@ function QuickAddSheetBody({
               </select>
             </div>
 
-            <div>
-              <label htmlFor="quick-ses-status" className={LABEL_CLASS}>
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor="quick-ses-status" className={alignedLabelClass}>
                 Status
               </label>
               <select
@@ -1578,7 +1828,7 @@ function QuickAddSheetBody({
                 onChange={(e) =>
                   setSesStatus(e.target.value as SeserahanStatus)
                 }
-                className={SELECT_CLASS}
+                className={alignedSelectClass}
               >
                 {SESERAHAN_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -1604,6 +1854,43 @@ function QuickAddSheetBody({
     }
 
     if (activeMenu === "vendor") {
+      if (!vendorCategory && vendorLevel1Mode === "category") {
+        return (
+          <form onSubmit={handleVendorCategorySubmit} className="space-y-4">
+            <div>
+              <label
+                htmlFor="quick-ven-standalone-cat"
+                className={LABEL_CLASS}
+              >
+                Nama kategori vendor baru
+              </label>
+              <input
+                id="quick-ven-standalone-cat"
+                type="text"
+                autoFocus
+                value={venStandaloneCat}
+                onChange={(e) => {
+                  setVenStandaloneCat(e.target.value);
+                  clearError();
+                }}
+                placeholder="Contoh: Dekorasi & Lighting"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="pt-1">
+              <motion.button
+                type="submit"
+                whileTap={{ scale: 0.98 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className={SUBMIT_BUTTON_CLASS}
+              >
+                Simpan kategori
+              </motion.button>
+            </div>
+          </form>
+        );
+      }
+
       const showNewCatInput =
         !vendorCategory && venCatSelect === CREATE_NEW_CATEGORY_VALUE;
 
@@ -1764,14 +2051,15 @@ function QuickAddSheetBody({
         </form>
       );
     }
-
     if (activeMenu === "tamu") {
       return (
         <form onSubmit={handleGuestSubmit} className="space-y-4">
-          <div>
+          {/* NAMA TAMU */}
+          <div className="w-full min-w-0">
             <label htmlFor="quick-guest-name" className={LABEL_CLASS}>
               Nama tamu / keluarga
             </label>
+
             <input
               id="quick-guest-name"
               type="text"
@@ -1786,35 +2074,46 @@ function QuickAddSheetBody({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div>
-              <label htmlFor="quick-guest-cat" className={LABEL_CLASS}>
+          {/* KATEGORI, TIPE, PAX */}
+          <div className="grid w-full min-w-0 grid-cols-3 items-start gap-2.5">
+            {/* KATEGORI */}
+            <div className="flex min-w-0 flex-col">
+              <label
+                htmlFor="quick-guest-cat"
+                className={`${LABEL_CLASS} flex h-5 items-center whitespace-nowrap`}
+              >
                 Kategori
               </label>
+
               <select
                 id="quick-guest-cat"
                 value={guestCategory}
                 onChange={(e) =>
                   setGuestCategory(e.target.value as GuestItem["category"])
                 }
-                className={SELECT_CLASS}
+                className="box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-2 text-xs text-foreground outline-none transition focus:border-primary"
               >
                 <option value="Tamu CPP">Tamu CPP</option>
                 <option value="Tamu CPW">Tamu CPW</option>
               </select>
             </div>
 
-            <div>
-              <label htmlFor="quick-guest-type" className={LABEL_CLASS}>
+            {/* TIPE */}
+            <div className="flex min-w-0 flex-col">
+              <label
+                htmlFor="quick-guest-type"
+                className={`${LABEL_CLASS} flex h-5 items-center whitespace-nowrap`}
+              >
                 Tipe
               </label>
+
               <select
                 id="quick-guest-type"
                 value={guestType}
                 onChange={(e) =>
                   setGuestType(e.target.value as GuestItem["type"])
                 }
-                className={SELECT_CLASS}
+                className="box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-2 text-xs text-foreground outline-none transition focus:border-primary"
               >
                 <option value="Regular">Regular</option>
                 <option value="VIP">VIP</option>
@@ -1822,21 +2121,27 @@ function QuickAddSheetBody({
               </select>
             </div>
 
-            <div>
-              <label htmlFor="quick-guest-pax" className={LABEL_CLASS}>
+            {/* PAX */}
+            <div className="flex min-w-0 flex-col">
+              <label
+                htmlFor="quick-guest-pax"
+                className={`${LABEL_CLASS} flex h-5 items-center whitespace-nowrap`}
+              >
                 Pax
               </label>
+
               <input
                 id="quick-guest-pax"
                 type="number"
                 min={1}
                 value={guestPax}
                 onChange={(e) => setGuestPax(e.target.value)}
-                className={INPUT_CLASS}
+                className="box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-border bg-surface-subtle px-2 text-center text-xs text-foreground outline-none transition focus:border-primary"
               />
             </div>
           </div>
 
+          {/* SIMPAN */}
           <div className="pt-1">
             <motion.button
               type="submit"
@@ -1850,7 +2155,6 @@ function QuickAddSheetBody({
         </form>
       );
     }
-
     return null;
   };
 
@@ -1902,7 +2206,7 @@ function QuickAddSheetBody({
 
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto px-5 pt-4 pb-[calc(20px+env(safe-area-inset-bottom,0px))] md:pb-6">
-        {/* Segmented Control khusus Beranda & Menu */}
+        {/* Segmented Control untuk Beranda/Menu & Level 1 Fitur Berbasis Kategori */}
         {isHomeOrMenu && (
           <div
             role="tablist"
@@ -1926,11 +2230,115 @@ function QuickAddSheetBody({
                     setHomeMode(tab.id);
                     setErrorMessage(null);
                   }}
-                  className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${
-                    active
-                      ? "bg-primary text-primary-foreground shadow-xs"
-                      : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
-                  }`}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${active
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {activeMenu === "aktivitas" && !aktivitasCategory && (
+          <div
+            role="tablist"
+            aria-label="Pilih aksi tambah aktivitas"
+            className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface-subtle p-1"
+          >
+            {(
+              [
+                { id: "category", label: "Kolom baru" },
+                { id: "item", label: "Tugas baru" },
+              ] as const
+            ).map((tab) => {
+              const active = aktivitasLevel1Mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setAktivitasLevel1Mode(tab.id);
+                    setErrorMessage(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${active
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {activeMenu === "seserahan" && !seserahanCategory && (
+          <div
+            role="tablist"
+            aria-label="Pilih aksi tambah seserahan"
+            className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface-subtle p-1"
+          >
+            {(
+              [
+                { id: "item", label: "Barang baru" },
+                { id: "category", label: "Kategori baru" },
+              ] as const
+            ).map((tab) => {
+              const active = seserahanLevel1Mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setSeserahanLevel1Mode(tab.id);
+                    setErrorMessage(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${active
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {activeMenu === "vendor" && !vendorCategory && (
+          <div
+            role="tablist"
+            aria-label="Pilih aksi tambah vendor"
+            className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface-subtle p-1"
+          >
+            {(
+              [
+                { id: "item", label: "Vendor baru" },
+                { id: "category", label: "Kategori baru" },
+              ] as const
+            ).map((tab) => {
+              const active = vendorLevel1Mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setVendorLevel1Mode(tab.id);
+                    setErrorMessage(null);
+                  }}
+                  className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${active
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                    }`}
                 >
                   {tab.label}
                 </button>

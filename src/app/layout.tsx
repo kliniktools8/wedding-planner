@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { MotionProvider } from "./components/motion/MotionProvider";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { ServiceWorkerRegistration } from "./components/ServiceWorkerRegistration";
 
 export const metadata: Metadata = {
   title: "Wedding Planner — by KlinikTools",
@@ -22,10 +23,10 @@ export default function RootLayout({
 }>) {
   return (
     <html
-  lang="id"
-  className="h-full antialiased"
-  suppressHydrationWarning
->
+      lang="id"
+      className="h-full antialiased"
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -55,6 +56,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider>
+          <ServiceWorkerRegistration />
           <MotionProvider>{children}</MotionProvider>
         </ThemeProvider>
       </body>

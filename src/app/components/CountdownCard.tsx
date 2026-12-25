@@ -1,8 +1,9 @@
 
 "use client";
 
+import { useReducedMotion } from "motion/react";
 import {
-  AnimatePresence,
+  AnimatedNumber,
   MOTION_TRANSITIONS,
   motion,
 } from "./motion";
@@ -13,6 +14,7 @@ type CountdownCardProps = {
   coupleName?: string;
   weddingDate?: string;
   venueLabel?: string;
+  hydrated?: boolean;
 };
 
 function formatWeddingDateLabel(weddingDate?: string): string {
@@ -49,7 +51,9 @@ export default function CountdownCard({
   coupleName = "Adam & Hawa",
   weddingDate,
   venueLabel,
+  hydrated = true,
 }: CountdownCardProps) {
+  const prefersReducedMotion = useReducedMotion();
   const safeDays = Math.max(0, totalDays);
   // Progres visual cincin countdown: penuh saat mendekati hari-H jika tanggal sudah diatur
   const ringPercentage = weddingDate
@@ -61,9 +65,9 @@ export default function CountdownCard({
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 10 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={MOTION_TRANSITIONS.page}
+      transition={prefersReducedMotion ? { duration: 0 } : MOTION_TRANSITIONS.page}
       aria-label="Hitung mundur pernikahan"
       className="flex flex-col items-center gap-1.5 py-1 text-center"
     >
@@ -80,38 +84,70 @@ export default function CountdownCard({
         className="my-1 flex w-48 items-center justify-center gap-3"
         aria-hidden="true"
       >
-        <span className="h-px flex-1 bg-border" />
-        <span className="h-2 w-2 rotate-45 border border-accent-gold" />
-        <span className="h-px flex-1 bg-border" />
+        <motion.span
+          initial={prefersReducedMotion ? false : { scaleX: 0, opacity: 0 }}
+          animate={{ scaleX: 1, opacity: 1 }}
+          transition={
+            prefersReducedMotion ? { duration: 0 } : MOTION_TRANSITIONS.progress
+          }
+          style={{ transformOrigin: "right center" }}
+          className="h-px flex-1 bg-border"
+        />
+        <motion.span
+          initial={prefersReducedMotion ? false : { scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={
+            prefersReducedMotion ? { duration: 0 } : MOTION_TRANSITIONS.listItem
+          }
+          className="h-2 w-2 rotate-45 border border-accent-gold"
+        />
+        <motion.span
+          initial={prefersReducedMotion ? false : { scaleX: 0, opacity: 0 }}
+          animate={{ scaleX: 1, opacity: 1 }}
+          transition={
+            prefersReducedMotion ? { duration: 0 } : MOTION_TRANSITIONS.progress
+          }
+          style={{ transformOrigin: "left center" }}
+          className="h-px flex-1 bg-border"
+        />
       </div>
 
       <div className="mt-1 flex items-center justify-center">
-        <CircularProgressRing
-          value={ringPercentage}
-          size={112}
-          strokeWidth={6}
-          trackStrokeWidth={3.5}
-          ariaLabel={`${safeDays} hari lagi menuju hari pernikahan`}
-          centerContent={
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={safeDays}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={MOTION_TRANSITIONS.listItem}
-                className="flex flex-col items-center"
-              >
+        {hydrated ? (
+          <CircularProgressRing
+            value={ringPercentage}
+            size={112}
+            strokeWidth={6}
+            trackStrokeWidth={3.5}
+            ariaLabel={`${safeDays} hari lagi menuju hari pernikahan`}
+            centerContent={
+              <div className="flex flex-col items-center">
                 <span className="font-serif text-[30px] font-normal leading-[34px] tracking-[-0.3px] text-primary tabular-nums-wedding">
-                  {safeDays}
+                  <AnimatedNumber
+                    value={safeDays}
+                    formatter={(v) => String(Math.round(v))}
+                  />
                 </span>
                 <span className="text-[11.5px] font-semibold leading-[14px] tracking-[0.1px] text-secondary-foreground">
                   hari lagi
                 </span>
-              </motion.div>
-            </AnimatePresence>
-          }
-        />
+              </div>
+            }
+          />
+        ) : (
+          <div
+            style={{ width: 112, height: 112 }}
+            className="flex flex-col items-center justify-center rounded-full border-[3.5px] border-border"
+            aria-hidden="true"
+          >
+            <span className="font-serif text-[30px] font-normal leading-[34px] tracking-[-0.3px] text-primary tabular-nums-wedding">
+              0
+            </span>
+            <span className="text-[11.5px] font-semibold leading-[14px] tracking-[0.1px] text-secondary-foreground">
+              hari lagi
+            </span>
+          </div>
+        )}
       </div>
     </motion.section>
   );

@@ -71,7 +71,7 @@ export default function VendorDetailForm({
     initialData?.status ?? "Pending"
   );
   const [favorite, setFavorite] = useState(initialData?.favorite ?? false);
-  const [inBudget, setInBudget] = useState(initialData?.inBudget ?? false);
+  const [inBudget, setInBudget] = useState(initialData?.inBudget ?? true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const isCreatingNewCategory =
@@ -324,20 +324,20 @@ export default function VendorDetailForm({
           <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
-              checked={favorite}
-              onChange={(e) => setFavorite(e.target.checked)}
-              className="h-4 w-4 accent-primary"
-            />
-            Tandai sebagai Vendor Favorit
-          </label>
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
               checked={inBudget}
               onChange={(e) => setInBudget(e.target.checked)}
               className="h-4 w-4 accent-primary"
             />
             Masukkan ke Budgeting
+          </label>
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={favorite}
+              onChange={(e) => setFavorite(e.target.checked)}
+              className="h-4 w-4 accent-primary"
+            />
+            Tandai sebagai Favorit
           </label>
         </div>
       </div>

@@ -4,6 +4,14 @@ import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, Gift, ReceiptText, SlidersHorizontal } from "lucide-react";
 import {
+  MAHAR_CATEGORIES,
+  createDefaultHoneymoonPlan,
+  getHoneymoonEffectiveCost,
+  getMaharEffectiveCost,
+  type HoneymoonPlan,
+  type MaharItem,
+} from "../../data/extras";
+import {
   Assignee,
   BudgetItem,
   BudgetPlan,
@@ -29,12 +37,13 @@ import {
 } from "../IosIcons";
 import {
   AnimatedCollapse,
+  AnimatedNumber,
   AnimatedPercentage,
   AnimatePresence,
+  LayoutGroup,
   MOTION_EASINGS,
   MOTION_SPRINGS,
   MOTION_TRANSITIONS,
-  collapseVariants,
   fadeVariants,
   listItemVariants,
   modalPanelVariants,
@@ -105,7 +114,9 @@ const SOURCE_FILTERS: {
     { id: "all", label: "Semua" },
     { id: "vendor", label: "Vendor" },
     { id: "seserahan", label: "Seserahan" },
+    { id: "mahar", label: "Mahar" },
     { id: "activity", label: "Aktivitas" },
+    { id: "honeymoon", label: "Bulan Madu" },
   ];
 
 type AnggaranSubTab = "budgeting" | "dana" | "pembayaran";
@@ -126,6 +137,9 @@ type AnggaranViewProps = {
   onUpdateCollectedFund: (amount: number) => void;
   budgets: BudgetItem[];
   seserahanItems: SeserahanItem[];
+  maharItems?: MaharItem[];
+  maharCategories?: string[];
+  honeymoon?: HoneymoonPlan;
   payments: PaymentTransaction[];
   tasks: TaskItem[];
   vendors: VendorItem[];
@@ -144,7 +158,11 @@ type AnggaranViewProps = {
     tx: Omit<PaymentTransaction, "id" | "createdAt" | "updatedAt">
   ) => void;
   onDeletePayment: (id: string) => void;
+  onGoToAktivitas?: () => void;
+  onGoToVendor?: () => void;
   onGoToSeserahan: () => void;
+  onGoToMahar?: () => void;
+  onGoToBulanMadu?: () => void;
 };
 
 export function AnggaranView({
@@ -153,29 +171,32 @@ export function AnggaranView({
   daysRemaining = 0,
   hasWeddingDate = false,
   savingsDeposits = [],
-  onQuickDeposit,
   onDeleteSavingsDeposit,
   onBackToDashboard,
   targetBudget,
   collectedFund,
-  onUpdateTargetBudget,
-  onUpdateCollectedFund,
   budgets,
   seserahanItems,
+  maharItems = [],
+  maharCategories = [...MAHAR_CATEGORIES],
+  honeymoon,
   payments,
   tasks,
   vendors,
   vendorCategories,
   seserahanCategories,
   taskCategories,
-  onAddBudget,
   onUpdateBudget,
   onTogglePaid,
   onDeleteBudget,
   onAddPayment,
   onUpdatePayment,
   onDeletePayment,
+  onGoToAktivitas,
+  onGoToVendor,
   onGoToSeserahan,
+  onGoToMahar,
+  onGoToBulanMadu,
 }: AnggaranViewProps) {
   const [internalSubTab, setInternalSubTab] =
     useState<AnggaranSubTab>("budgeting");
@@ -188,11 +209,6 @@ export function AnggaranView({
   const [search, setSearch] = useState("");
   const [editingTarget, setEditingTarget] = useState(false);
   const [targetInput, setTargetInput] = useState(String(targetBudget));
-
-  const [showAdd, setShowAdd] = useState(false);
-  const [title, setTitle] = useState("");
-  const [vendor, setVendor] = useState("");
-  const [amount, setAmount] = useState("");
 
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [editBudgetTitle, setEditBudgetTitle] = useState("");
@@ -209,6 +225,7 @@ export function AnggaranView({
   const [txRelatedCategory, setTxRelatedCategory] = useState("");
   const [txVendorId, setTxVendorId] = useState("");
   const [txSeserahanId, setTxSeserahanId] = useState("");
+  const [txMaharId, setTxMaharId] = useState("");
   const [txActivityId, setTxActivityId] = useState("");
   const [txTitle, setTxTitle] = useState("");
   const [txAmount, setTxAmount] = useState("");
@@ -226,15 +243,33 @@ export function AnggaranView({
   const txCalendarContainerRef = useRef<HTMLDivElement>(null);
   const txCalendarTriggerRef = useRef<HTMLButtonElement>(null);
   const txCalendarDialogRef = useRef<HTMLDivElement>(null);
+  const focusRestoreRafRef = useRef<number | null>(null);
+
+  const scheduleTriggerFocus = () => {
+    if (focusRestoreRafRef.current !== null) {
+      window.cancelAnimationFrame(focusRestoreRafRef.current);
+    }
+    focusRestoreRafRef.current = window.requestAnimationFrame(() => {
+      focusRestoreRafRef.current = null;
+      txCalendarTriggerRef.current?.focus();
+    });
+  };
 
   const closeTxCalendar = (restoreFocus = false) => {
     setShowTxCalendar(false);
     if (restoreFocus) {
-      window.requestAnimationFrame(() => {
-        txCalendarTriggerRef.current?.focus();
-      });
+      scheduleTriggerFocus();
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (focusRestoreRafRef.current !== null) {
+        window.cancelAnimationFrame(focusRestoreRafRef.current);
+        focusRestoreRafRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!showTxCalendar) return;
@@ -248,7 +283,11 @@ export function AnggaranView({
         event.preventDefault();
         event.stopPropagation();
         setShowTxCalendar(false);
-        window.requestAnimationFrame(() => {
+        if (focusRestoreRafRef.current !== null) {
+          window.cancelAnimationFrame(focusRestoreRafRef.current);
+        }
+        focusRestoreRafRef.current = window.requestAnimationFrame(() => {
+          focusRestoreRafRef.current = null;
           txCalendarTriggerRef.current?.focus();
         });
       }
@@ -270,7 +309,31 @@ export function AnggaranView({
     };
   }, [showTxCalendar]);
 
-  // Automatic Seserahan Budget Rollup
+  // Automatic Aktivitas, Vendor, Seserahan & Mahar Budget Rollups
+  const aktivitasBudgetItems = tasks.filter(
+    (t) => typeof t.budgetEstimate === "number" && t.budgetEstimate > 0
+  );
+  const aktivitasTotalBudget = aktivitasBudgetItems.reduce(
+    (sum, t) => sum + (t.budgetEstimate ?? 0),
+    0
+  );
+  const showAktivitasRow =
+    activePlan === "Plan A" &&
+    ("aktivitas".includes(search.toLowerCase()) ||
+      "otomatis".includes(search.toLowerCase()) ||
+      !search.trim());
+
+  const vendorBudgetItems = vendors.filter((v) => v.inBudget && v.price > 0);
+  const vendorTotalBudget = vendorBudgetItems.reduce(
+    (sum, v) => sum + v.price,
+    0
+  );
+  const showVendorRow =
+    activePlan === "Plan A" &&
+    ("vendor".includes(search.toLowerCase()) ||
+      "otomatis".includes(search.toLowerCase()) ||
+      !search.trim());
+
   const seserahanTotalBudget = seserahanItems.reduce(
     (sum, item) => sum + item.estimate,
     0
@@ -281,32 +344,71 @@ export function AnggaranView({
       "otomatis".includes(search.toLowerCase()) ||
       !search.trim());
 
-  const planItems = budgets.filter(
+  const maharNominalItems = maharItems.filter(
+    (item) => getMaharEffectiveCost(item) > 0
+  );
+  const maharTotalBudget = maharNominalItems.reduce(
+    (sum, item) => sum + getMaharEffectiveCost(item),
+    0
+  );
+  const showMaharRow =
+    activePlan === "Plan A" &&
+    ("mas kawin".includes(search.toLowerCase()) ||
+      "mahar".includes(search.toLowerCase()) ||
+      "otomatis".includes(search.toLowerCase()) ||
+      !search.trim());
+
+  const resolvedHoneymoon = honeymoon ?? createDefaultHoneymoonPlan();
+  const honeymoonTotalBudget = getHoneymoonEffectiveCost(resolvedHoneymoon);
+  const showHoneymoonRow =
+    activePlan === "Plan A" &&
+    honeymoonTotalBudget > 0 &&
+    ("bulan madu".includes(search.toLowerCase()) ||
+      (resolvedHoneymoon.destination?.name ?? "")
+        .toLowerCase()
+        .includes(search.toLowerCase()) ||
+      "otomatis".includes(search.toLowerCase()) ||
+      !search.trim());
+
+  const manualBudgets = budgets.filter((b) => !b.id.startsWith("bud-ven-"));
+
+  const planItems = manualBudgets.filter(
     (b) =>
       b.plan === activePlan &&
       (b.title.toLowerCase().includes(search.toLowerCase()) ||
         b.vendor.toLowerCase().includes(search.toLowerCase()))
   );
 
-  const manualPlanTotal = budgets
+  const manualPlanTotal = manualBudgets
     .filter((b) => b.plan === activePlan)
     .reduce((sum, b) => sum + b.amount, 0);
 
-  // Include Seserahan rollup in Plan A total estimation
+  // Include Aktivitas, Vendor, Seserahan, Mahar & Bulan Madu rollups in Plan A total estimation
   const planTotal =
     activePlan === "Plan A"
-      ? manualPlanTotal + seserahanTotalBudget
+      ? manualPlanTotal +
+        aktivitasTotalBudget +
+        vendorTotalBudget +
+        seserahanTotalBudget +
+        maharTotalBudget +
+        honeymoonTotalBudget
       : manualPlanTotal;
 
   const totalRealisasi = payments.reduce((sum, p) => sum + p.amount, 0);
   const vendorRealisasi = payments
-    .filter((p) => p.sourceType === "vendor")
+    .filter((p) => p.sourceType === "vendor" || Boolean(p.vendorId))
     .reduce((sum, p) => sum + p.amount, 0);
   const seserahanRealisasi = payments
     .filter((p) => p.sourceType === "seserahan" || Boolean(p.seserahanItemId))
     .reduce((sum, p) => sum + p.amount, 0);
+  const maharRealisasi = payments
+    .filter((p) => p.sourceType === "mahar" || Boolean(p.maharItemId))
+    .reduce((sum, p) => sum + p.amount, 0);
   const activityRealisasi = payments
-    .filter((p) => p.sourceType === "activity")
+    .filter((p) => p.sourceType === "activity" || Boolean(p.activityId))
+    .reduce((sum, p) => sum + p.amount, 0);
+  const honeymoonRealisasi = payments
+    .filter((p) => p.sourceType === "honeymoon")
     .reduce((sum, p) => sum + p.amount, 0);
 
   const filteredPayments =
@@ -327,12 +429,12 @@ export function AnggaranView({
       ? Math.min(100, Math.round((totalRealisasi / targetBudget) * 100))
       : 0;
 
-  // Distribusi anggaran berdasarkan data aktual plan aktif (+ rekap seserahan pada Plan A)
+  // Distribusi anggaran berdasarkan data aktual plan aktif (+ rekap otomatis pada Plan A)
   const distributionMap = new Map<
     string,
     { key: string; label: string; amount: number; count: number }
   >();
-  for (const item of budgets) {
+  for (const item of manualBudgets) {
     if (item.plan !== activePlan) continue;
     const rawLabel = (item.category || item.title).trim() || "Lainnya";
     const mapKey = rawLabel.toLowerCase();
@@ -349,12 +451,44 @@ export function AnggaranView({
       });
     }
   }
+  if (activePlan === "Plan A" && aktivitasTotalBudget > 0) {
+    distributionMap.set("__aktivitas__", {
+      key: "__aktivitas__",
+      label: "Aktivitas (Otomatis)",
+      amount: aktivitasTotalBudget,
+      count: aktivitasBudgetItems.length,
+    });
+  }
+  if (activePlan === "Plan A" && vendorTotalBudget > 0) {
+    distributionMap.set("__vendor__", {
+      key: "__vendor__",
+      label: "Vendor (Otomatis)",
+      amount: vendorTotalBudget,
+      count: vendorBudgetItems.length,
+    });
+  }
   if (activePlan === "Plan A" && seserahanTotalBudget > 0) {
     distributionMap.set("__seserahan__", {
       key: "__seserahan__",
       label: "Seserahan (Otomatis)",
       amount: seserahanTotalBudget,
       count: seserahanItems.length,
+    });
+  }
+  if (activePlan === "Plan A" && maharTotalBudget > 0) {
+    distributionMap.set("__mahar__", {
+      key: "__mahar__",
+      label: "Mas Kawin & Mahar (Otomatis)",
+      amount: maharTotalBudget,
+      count: maharNominalItems.length,
+    });
+  }
+  if (activePlan === "Plan A" && honeymoonTotalBudget > 0) {
+    distributionMap.set("__honeymoon__", {
+      key: "__honeymoon__",
+      label: "Bulan Madu (Otomatis)",
+      amount: honeymoonTotalBudget,
+      count: 1,
     });
   }
   const distributionItems = Array.from(distributionMap.values()).sort(
@@ -372,17 +506,101 @@ export function AnggaranView({
     "bg-accent-rose",
   ];
 
-  // Ringkasan status lunas vs tertunda pada pos budgeting & breakdown sumber/metode pembayaran aktual
-  const paidBudgets = budgets.filter((item) => item.paid);
-  const unpaidBudgets = budgets.filter((item) => !item.paid);
-  const paidBudgetTotal = paidBudgets.reduce((sum, item) => sum + item.amount, 0);
-  const unpaidBudgetTotal = unpaidBudgets.reduce(
-    (sum, item) => sum + item.amount,
-    0
-  );
+  // Ringkasan status lunas vs tertunda lintas seluruh pos & breakdown sumber/metode pembayaran aktual
+  let paidItemsCount = 0;
+  let unpaidItemsCount = 0;
+  let paidBudgetTotal = 0;
+  let unpaidBudgetTotal = 0;
+
+  for (const item of manualBudgets) {
+    if (item.plan !== activePlan) continue;
+    const paidViaTx = payments
+      .filter((p) => p.budgetItemId === item.id)
+      .reduce((sum, p) => sum + p.amount, 0);
+    const effectivePaid = item.paid ? item.amount : Math.min(item.amount, paidViaTx);
+    if (item.paid || (item.amount > 0 && paidViaTx >= item.amount)) {
+      paidItemsCount += 1;
+      paidBudgetTotal += item.amount;
+    } else {
+      unpaidItemsCount += 1;
+      unpaidBudgetTotal += Math.max(0, item.amount - effectivePaid);
+    }
+  }
+
+  if (activePlan === "Plan A") {
+    for (const t of aktivitasBudgetItems) {
+      const target = t.budgetEstimate ?? 0;
+      const paid = payments
+        .filter((p) => p.activityId === t.id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      if (target > 0 && paid >= target) {
+        paidItemsCount += 1;
+        paidBudgetTotal += target;
+      } else {
+        unpaidItemsCount += 1;
+        unpaidBudgetTotal += Math.max(0, target - paid);
+      }
+    }
+    for (const v of vendorBudgetItems) {
+      const target = v.price;
+      const paid = payments
+        .filter((p) => p.vendorId === v.id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      if (target > 0 && paid >= target) {
+        paidItemsCount += 1;
+        paidBudgetTotal += target;
+      } else {
+        unpaidItemsCount += 1;
+        unpaidBudgetTotal += Math.max(0, target - paid);
+      }
+    }
+    for (const s of seserahanItems) {
+      if (s.estimate <= 0) continue;
+      const paid = payments
+        .filter((p) => p.seserahanItemId === s.id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      if (paid >= s.estimate) {
+        paidItemsCount += 1;
+        paidBudgetTotal += s.estimate;
+      } else {
+        unpaidItemsCount += 1;
+        unpaidBudgetTotal += Math.max(0, s.estimate - paid);
+      }
+    }
+    for (const m of maharNominalItems) {
+      const target = getMaharEffectiveCost(m);
+      const paid = payments
+        .filter((p) => p.maharItemId === m.id)
+        .reduce((sum, p) => sum + p.amount, 0);
+      if (target > 0 && paid >= target) {
+        paidItemsCount += 1;
+        paidBudgetTotal += target;
+      } else {
+        unpaidItemsCount += 1;
+        unpaidBudgetTotal += Math.max(0, target - paid);
+      }
+    }
+    if (honeymoonTotalBudget > 0) {
+      if (honeymoonRealisasi >= honeymoonTotalBudget) {
+        paidItemsCount += 1;
+        paidBudgetTotal += honeymoonTotalBudget;
+      } else {
+        unpaidItemsCount += 1;
+        unpaidBudgetTotal += Math.max(
+          0,
+          honeymoonTotalBudget - honeymoonRealisasi
+        );
+      }
+    }
+  }
   const otherRealisasi = Math.max(
     0,
-    totalRealisasi - vendorRealisasi - seserahanRealisasi - activityRealisasi
+    totalRealisasi -
+      vendorRealisasi -
+      seserahanRealisasi -
+      maharRealisasi -
+      activityRealisasi -
+      honeymoonRealisasi
   );
   const paymentSourceBreakdown = [
     {
@@ -398,11 +616,27 @@ export function AnggaranView({
       barClass: "bg-accent-gold",
     },
     {
+      key: "mahar",
+      label: "Mas Kawin & Mahar",
+      amount: maharRealisasi,
+      barClass: "bg-accent-rose",
+    },
+    {
       key: "activity",
       label: "Aktivitas",
       amount: activityRealisasi,
       barClass: "bg-status-ok",
     },
+    ...(honeymoonRealisasi > 0 || honeymoonTotalBudget > 0
+      ? [
+        {
+          key: "honeymoon",
+          label: "Bulan Madu",
+          amount: honeymoonRealisasi,
+          barClass: "bg-accent-sage",
+        },
+      ]
+      : []),
     ...(otherRealisasi > 0
       ? [
         {
@@ -427,30 +661,13 @@ export function AnggaranView({
     };
   }).filter((item) => item.count > 0);
 
-  const handleAddSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const num = Number(amount);
-    if (!title.trim() || !num || num <= 0) return;
-    onAddBudget({
-      title: title.trim(),
-      vendor: vendor.trim() || "-",
-      category: title.trim(),
-      amount: num,
-      plan: activePlan,
-      paid: false,
-    });
-    setTitle("");
-    setVendor("");
-    setAmount("");
-    setShowAdd(false);
-  };
-
   const resetTxForm = () => {
     setEditingTxId(null);
     setTxSourceType("vendor");
     setTxRelatedCategory("");
     setTxVendorId("");
     setTxSeserahanId("");
+    setTxMaharId("");
     setTxActivityId("");
     setTxTitle("");
     setTxAmount("");
@@ -470,6 +687,7 @@ export function AnggaranView({
     setTxRelatedCategory("");
     setTxVendorId("");
     setTxSeserahanId("");
+    setTxMaharId("");
     setTxActivityId("");
 
     if (autoFilledTitle) setTxTitle("");
@@ -484,6 +702,7 @@ export function AnggaranView({
     setTxRelatedCategory(cat);
     setTxVendorId("");
     setTxSeserahanId("");
+    setTxMaharId("");
     setTxActivityId("");
     if (autoFilledTitle) setTxTitle("");
     if (autoFilledAmount) setTxAmount("");
@@ -532,6 +751,27 @@ export function AnggaranView({
     setTxError(null);
   };
 
+  const handleSelectMahar = (itemId: string) => {
+    setTxMaharId(itemId);
+    const m = maharItems.find((item) => item.id === itemId);
+    if (!m) return;
+    const paidSoFar = payments
+      .filter((p) => p.maharItemId === m.id && p.id !== editingTxId)
+      .reduce((sum, p) => sum + p.amount, 0);
+    const targetNominal = getMaharEffectiveCost(m);
+    const remaining = Math.max(0, targetNominal - paidSoFar);
+    setTxTitle(m.name);
+    setAutoFilledTitle(true);
+    if (remaining > 0) {
+      setTxAmount(String(remaining));
+      setAutoFilledAmount(true);
+    } else {
+      setTxAmount("");
+      setAutoFilledAmount(false);
+    }
+    setTxError(null);
+  };
+
   const handleSelectActivity = (activityId: string) => {
     setTxActivityId(activityId);
     const t = tasks.find((item) => item.id === activityId);
@@ -542,13 +782,21 @@ export function AnggaranView({
     const linkedBudget = t.budgetItemId
       ? budgets.find((b) => b.id === t.budgetItemId)
       : undefined;
-    if (linkedBudget) {
+    const estimateAmount =
+      typeof t.budgetEstimate === "number" && t.budgetEstimate > 0
+        ? t.budgetEstimate
+        : (linkedBudget?.amount ?? 0);
+
+    if (estimateAmount > 0) {
       const paidSoFar = payments
         .filter(
-          (p) => p.budgetItemId === linkedBudget.id && p.id !== editingTxId
+          (p) =>
+            (p.activityId === t.id ||
+              (linkedBudget && p.budgetItemId === linkedBudget.id)) &&
+            p.id !== editingTxId
         )
         .reduce((sum, p) => sum + p.amount, 0);
-      const remaining = Math.max(0, linkedBudget.amount - paidSoFar);
+      const remaining = Math.max(0, estimateAmount - paidSoFar);
       if (remaining > 0) {
         setTxAmount(String(remaining));
         setAutoFilledAmount(true);
@@ -585,6 +833,10 @@ export function AnggaranView({
       setTxError("Pilih kategori dan barang seserahan terkait terlebih dahulu.");
       return;
     }
+    if (txSourceType === "mahar" && (!txRelatedCategory || !txMaharId)) {
+      setTxError("Pilih kategori dan item mahar terkait terlebih dahulu.");
+      return;
+    }
     if (txSourceType === "activity" && (!txRelatedCategory || !txActivityId)) {
       setTxError("Pilih kategori dan aktivitas terkait terlebih dahulu.");
       return;
@@ -600,6 +852,10 @@ export function AnggaranView({
       resolvedBudgetItemId = linkedBudget?.id;
     } else if (txSourceType === "seserahan") {
       resolvedCategory = "Seserahan";
+    } else if (txSourceType === "mahar") {
+      resolvedCategory = "Mas Kawin & Mahar";
+    } else if (txSourceType === "honeymoon") {
+      resolvedCategory = "Bulan Madu";
     } else if (txSourceType === "activity") {
       const act = tasks.find((t) => t.id === txActivityId);
       resolvedCategory = act?.category ?? txRelatedCategory ?? "Aktivitas";
@@ -613,6 +869,7 @@ export function AnggaranView({
       vendorId: txSourceType === "vendor" ? txVendorId : undefined,
       seserahanItemId:
         txSourceType === "seserahan" ? txSeserahanId : undefined,
+      maharItemId: txSourceType === "mahar" ? txMaharId : undefined,
       activityId: txSourceType === "activity" ? txActivityId : undefined,
       budgetItemId: resolvedBudgetItemId,
       title: txTitle.trim(),
@@ -645,6 +902,9 @@ export function AnggaranView({
     } else if (src === "seserahan") {
       const s = seserahanItems.find((item) => item.id === tx.seserahanItemId);
       setTxRelatedCategory(s?.category ?? "");
+    } else if (src === "mahar") {
+      const m = maharItems.find((item) => item.id === tx.maharItemId);
+      setTxRelatedCategory(m?.category ?? "");
     } else if (src === "activity") {
       const a = tasks.find((item) => item.id === tx.activityId);
       setTxRelatedCategory(a?.category ?? tx.category);
@@ -654,6 +914,7 @@ export function AnggaranView({
 
     setTxVendorId(tx.vendorId ?? "");
     setTxSeserahanId(tx.seserahanItemId ?? "");
+    setTxMaharId(tx.maharItemId ?? "");
     setTxActivityId(tx.activityId ?? "");
     setTxTitle(tx.title);
     setTxAmount(String(tx.amount));
@@ -675,46 +936,48 @@ export function AnggaranView({
   return (
     <div className="space-y-4">
       {/* Sub-tabs: satu baris horizontal proporsional dengan indikator animasi */}
-      <div
-        role="tablist"
-        aria-label="Menu Anggaran"
-        className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-subtle p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {(
-          [
-            { id: "budgeting", label: "Budgeting" },
-            { id: "dana", label: "Tabungan" },
-            { id: "pembayaran", label: "Pembayaran" },
-          ] as const
-        ).map((tab) => {
-          const isActive = subTab === tab.id;
-          return (
-            <motion.button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setSubTab(tab.id)}
-              whileTap={{ scale: 0.97 }}
-              transition={MOTION_TRANSITIONS.micro}
-              className={`relative min-w-0 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${isActive
-                ? "text-primary-foreground"
-                : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
-                }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="anggaran-subtab-pill"
-                  transition={MOTION_SPRINGS.snappy}
-                  className="absolute inset-0 rounded-xl bg-primary shadow-sm"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="relative z-10">{tab.label}</span>
-            </motion.button>
-          );
-        })}
-      </div>
+      <LayoutGroup id="anggaran-subtabs">
+        <div
+          role="tablist"
+          aria-label="Menu Anggaran"
+          className="flex w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-subtle p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {(
+            [
+              { id: "budgeting", label: "Budgeting" },
+              { id: "dana", label: "Tabungan" },
+              { id: "pembayaran", label: "Pembayaran" },
+            ] as const
+          ).map((tab) => {
+            const isActive = subTab === tab.id;
+            return (
+              <motion.button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setSubTab(tab.id)}
+                whileTap={{ scale: 0.97 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className={`relative min-w-0 flex-1 shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold transition-colors sm:px-4 ${isActive
+                  ? "text-primary-foreground"
+                  : "text-secondary-foreground hover:bg-surface-muted hover:text-foreground"
+                  }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="anggaran-subtab-pill"
+                    transition={MOTION_SPRINGS.snappy}
+                    className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+      </LayoutGroup>
 
       <AnimatePresence mode="wait" initial={false}>
         {subTab === "budgeting" && (
@@ -751,25 +1014,42 @@ export function AnggaranView({
                     </StatusPill>
                   </div>
                   <p className="mt-1 font-serif text-2xl font-normal leading-tight text-foreground tabular-nums-wedding sm:text-4xl">
-                    {formatCompactRupiah(planTotal)}
+                    <AnimatedNumber
+                      value={planTotal}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums-wedding">
-                    {formatRupiah(planTotal)}
+                    <AnimatedNumber
+                      value={planTotal}
+                      formatter={formatRupiah}
+                    />
                   </p>
                   <p className="mt-1.5 text-xs text-secondary-foreground">
-                    dari target {formatCompactRupiah(targetBudget)},{" "}
+                    dari target{" "}
+                    <AnimatedNumber
+                      value={targetBudget}
+                      formatter={formatCompactRupiah}
+                    />
+                    ,{" "}
                     {remainingTarget >= 0 ? (
                       <>
                         sisa{" "}
                         <b className="font-semibold text-status-ok tabular-nums-wedding">
-                          {formatCompactRupiah(remainingTarget)}
+                          <AnimatedNumber
+                            value={remainingTarget}
+                            formatter={formatCompactRupiah}
+                          />
                         </b>
                       </>
                     ) : (
                       <>
                         lebih{" "}
                         <b className="font-semibold text-accent-rose tabular-nums-wedding">
-                          {formatCompactRupiah(Math.abs(remainingTarget))}
+                          <AnimatedNumber
+                            value={Math.abs(remainingTarget)}
+                            formatter={formatCompactRupiah}
+                          />
                         </b>
                       </>
                     )}
@@ -811,7 +1091,10 @@ export function AnggaranView({
               <div className="mt-3.5 grid grid-cols-3 divide-x divide-border border-t border-divider pt-3">
                 <div className="min-w-0 pr-2">
                   <p className="font-serif text-sm font-medium leading-tight text-foreground tabular-nums-wedding sm:text-lg">
-                    {formatCompactRupiah(targetBudget)}
+                    <AnimatedNumber
+                      value={targetBudget}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
                     Target
@@ -820,7 +1103,10 @@ export function AnggaranView({
 
                 <div className="min-w-0 px-2">
                   <p className="font-serif text-sm font-medium leading-tight text-foreground tabular-nums-wedding sm:text-lg">
-                    {formatCompactRupiah(planTotal)}
+                    <AnimatedNumber
+                      value={planTotal}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
                     Terpakai
@@ -834,9 +1120,20 @@ export function AnggaranView({
                       : "text-accent-rose"
                       }`}
                   >
-                    {remainingTarget >= 0
-                      ? formatCompactRupiah(remainingTarget)
-                      : `-${formatCompactRupiah(Math.abs(remainingTarget))}`}
+                    {remainingTarget >= 0 ? (
+                      <AnimatedNumber
+                        value={remainingTarget}
+                        formatter={formatCompactRupiah}
+                      />
+                    ) : (
+                      <>
+                        -
+                        <AnimatedNumber
+                          value={Math.abs(remainingTarget)}
+                          formatter={formatCompactRupiah}
+                        />
+                      </>
+                    )}
                   </p>
                   <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
                     {remainingTarget >= 0 ? "Sisa" : "Lebih"}
@@ -888,7 +1185,8 @@ export function AnggaranView({
                         initial={
                           prefersReducedMotion ? false : { opacity: 0, y: 4 }
                         }
-                        animate={{ opacity: 1, y: 0 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: "some" }}
                         transition={
                           prefersReducedMotion
                             ? { duration: 0 }
@@ -922,11 +1220,26 @@ export function AnggaranView({
                         </div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
                           <motion.div
-                            className={`h-full rounded-full ${barColor}`}
-                            initial={
-                              prefersReducedMotion ? false : { width: "0%" }
+                            className={`h-full rounded-full ${barColor} ${prefersReducedMotion ? "" : "w-full"}`}
+                            style={
+                              prefersReducedMotion
+                                ? { width: `${barWidthPct}%` }
+                                : { transformOrigin: "left" }
                             }
-                            animate={{ width: `${barWidthPct}%` }}
+                            initial={
+                              prefersReducedMotion ? undefined : { scaleX: 0 }
+                            }
+                            whileInView={
+                              prefersReducedMotion
+                                ? undefined
+                                : {
+                                  scaleX: Math.max(
+                                    0,
+                                    Math.min(1, barWidthPct / 100)
+                                  ),
+                                }
+                            }
+                            viewport={{ once: true, amount: "some" }}
                             transition={
                               prefersReducedMotion
                                 ? { duration: 0 }
@@ -984,12 +1297,83 @@ export function AnggaranView({
                   Rincian Pengeluaran
                 </h3>
                 <span className="text-xs text-muted-foreground tabular-nums-wedding">
-                  {planItems.length + (showSeserahanRow ? 1 : 0)} pos
+                  {planItems.length +
+                    (showAktivitasRow ? 1 : 0) +
+                    (showVendorRow ? 1 : 0) +
+                    (showSeserahanRow ? 1 : 0) +
+                    (showMaharRow ? 1 : 0)}{" "}
+                  pos
                 </span>
               </div>
 
               {/* Tampilan Card Mobile & Tablet Sempit (< lg) agar bebas clipping saat sidebar aktif */}
               <div className="divide-y divide-divider lg:hidden">
+                {showAktivitasRow && (
+                  <div className="space-y-1.5 bg-surface-subtle/60 px-4 py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold text-foreground">
+                          Aktivitas
+                        </span>
+                        <StatusPill tone="ok">Otomatis</StatusPill>
+                      </div>
+                      <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums-wedding">
+                        {formatCompactRupiah(aktivitasTotalBudget)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 flex-1 text-xs text-secondary-foreground">
+                        Rekap {aktivitasBudgetItems.length} aktivitas (Realisasi{" "}
+                        {formatCompactRupiah(activityRealisasi)})
+                      </p>
+                      {onGoToAktivitas && (
+                        <motion.button
+                          type="button"
+                          onClick={onGoToAktivitas}
+                          whileTap={{ scale: 0.96 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          className="shrink-0 text-xs font-semibold text-primary underline"
+                        >
+                          Kelola →
+                        </motion.button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {showVendorRow && (
+                  <div className="space-y-1.5 bg-surface-subtle/60 px-4 py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold text-foreground">
+                          Vendor
+                        </span>
+                        <StatusPill tone="ok">Otomatis</StatusPill>
+                      </div>
+                      <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums-wedding">
+                        {formatCompactRupiah(vendorTotalBudget)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 flex-1 text-xs text-secondary-foreground">
+                        Rekap {vendorBudgetItems.length} vendor (Realisasi{" "}
+                        {formatCompactRupiah(vendorRealisasi)})
+                      </p>
+                      {onGoToVendor && (
+                        <motion.button
+                          type="button"
+                          onClick={onGoToVendor}
+                          whileTap={{ scale: 0.96 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          className="shrink-0 text-xs font-semibold text-primary underline"
+                        >
+                          Kelola →
+                        </motion.button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {showSeserahanRow && (
                   <div className="space-y-1.5 bg-surface-subtle/60 px-4 py-3">
                     <div className="flex items-start justify-between gap-2">
@@ -1017,6 +1401,39 @@ export function AnggaranView({
                       >
                         Kelola →
                       </motion.button>
+                    </div>
+                  </div>
+                )}
+
+                {showMaharRow && (
+                  <div className="space-y-1.5 bg-surface-subtle/60 px-4 py-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold text-foreground">
+                          Mas Kawin &amp; Mahar
+                        </span>
+                        <StatusPill tone="ok">Otomatis</StatusPill>
+                      </div>
+                      <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums-wedding">
+                        {formatCompactRupiah(maharTotalBudget)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="min-w-0 flex-1 text-xs text-secondary-foreground">
+                        Rekap {maharNominalItems.length} item mahar (Realisasi{" "}
+                        {formatCompactRupiah(maharRealisasi)})
+                      </p>
+                      {onGoToMahar && (
+                        <motion.button
+                          type="button"
+                          onClick={onGoToMahar}
+                          whileTap={{ scale: 0.96 }}
+                          transition={MOTION_TRANSITIONS.micro}
+                          className="shrink-0 text-xs font-semibold text-primary underline"
+                        >
+                          Kelola →
+                        </motion.button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1163,7 +1580,11 @@ export function AnggaranView({
                   );
                 })}
 
-                {planItems.length === 0 && !showSeserahanRow && (
+                {planItems.length === 0 &&
+                  !showAktivitasRow &&
+                  !showVendorRow &&
+                  !showSeserahanRow &&
+                  !showMaharRow && (
                   <p className="px-4 py-8 text-center text-xs text-muted-foreground">
                     Belum ada pos pengeluaran di {activePlan}.
                   </p>
@@ -1190,6 +1611,95 @@ export function AnggaranView({
                   </thead>
                   <tbody className="divide-y divide-divider">
                     <AnimatePresence initial={false}>
+                      {/* Automatic Rollup Rows: Aktivitas, Vendor, Seserahan, Mas Kawin & Mahar */}
+                      {showAktivitasRow && (
+                        <motion.tr
+                          key="aktivitas-rollup"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="bg-surface-subtle/60 hover:bg-surface-muted/40"
+                        >
+                          <td className="px-5 font-semibold text-foreground">
+                            <div className="flex items-center gap-2 py-3.5">
+                              <span>Aktivitas</span>
+                              <StatusPill tone="ok">Otomatis</StatusPill>
+                            </div>
+                          </td>
+                          <td className="px-5 text-xs text-secondary-foreground">
+                            <div className="py-3.5">
+                              Rekap {aktivitasBudgetItems.length} aktivitas
+                              (Realisasi: {formatRupiah(activityRealisasi)})
+                            </div>
+                          </td>
+                          <td className="px-5 text-right font-semibold text-foreground tabular-nums-wedding">
+                            <div className="py-3.5">
+                              {formatRupiah(aktivitasTotalBudget)}
+                            </div>
+                          </td>
+                          <td className="px-5 text-right">
+                            <div className="py-3.5">
+                              {onGoToAktivitas && (
+                                <motion.button
+                                  type="button"
+                                  onClick={onGoToAktivitas}
+                                  whileTap={{ scale: 0.96 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  className="text-xs font-semibold text-primary underline hover:opacity-80"
+                                >
+                                  Kelola →
+                                </motion.button>
+                              )}
+                            </div>
+                          </td>
+                        </motion.tr>
+                      )}
+
+                      {showVendorRow && (
+                        <motion.tr
+                          key="vendor-rollup"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="bg-surface-subtle/60 hover:bg-surface-muted/40"
+                        >
+                          <td className="px-5 font-semibold text-foreground">
+                            <div className="flex items-center gap-2 py-3.5">
+                              <span>Vendor</span>
+                              <StatusPill tone="ok">Otomatis</StatusPill>
+                            </div>
+                          </td>
+                          <td className="px-5 text-xs text-secondary-foreground">
+                            <div className="py-3.5">
+                              Rekap {vendorBudgetItems.length} vendor terdaftar
+                              (Realisasi: {formatRupiah(vendorRealisasi)})
+                            </div>
+                          </td>
+                          <td className="px-5 text-right font-semibold text-foreground tabular-nums-wedding">
+                            <div className="py-3.5">
+                              {formatRupiah(vendorTotalBudget)}
+                            </div>
+                          </td>
+                          <td className="px-5 text-right">
+                            <div className="py-3.5">
+                              {onGoToVendor && (
+                                <motion.button
+                                  type="button"
+                                  onClick={onGoToVendor}
+                                  whileTap={{ scale: 0.96 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  className="text-xs font-semibold text-primary underline hover:opacity-80"
+                                >
+                                  Kelola →
+                                </motion.button>
+                              )}
+                            </div>
+                          </td>
+                        </motion.tr>
+                      )}
+
                       {/* Single Automatic Rollup Row for Seserahan */}
                       {showSeserahanRow && (
                         <motion.tr
@@ -1201,54 +1711,126 @@ export function AnggaranView({
                           className="bg-surface-subtle/60 hover:bg-surface-muted/40"
                         >
                           <td className="px-5 font-semibold text-foreground">
-                            <motion.div
-                              variants={collapseVariants}
-                              className="overflow-hidden"
-                            >
-                              <div className="flex items-center gap-2 py-3.5">
-                                <span>Seserahan</span>
-                                <StatusPill tone="ok">Otomatis</StatusPill>
-                              </div>
-                            </motion.div>
+                            <div className="flex items-center gap-2 py-3.5">
+                              <span>Seserahan</span>
+                              <StatusPill tone="ok">Otomatis</StatusPill>
+                            </div>
                           </td>
                           <td className="px-5 text-xs text-secondary-foreground">
-                            <motion.div
-                              variants={collapseVariants}
-                              className="overflow-hidden"
-                            >
-                              <div className="py-3.5">
-                                Rekap {seserahanItems.length} barang seserahan
-                                (Realisasi: {formatRupiah(seserahanRealisasi)})
-                              </div>
-                            </motion.div>
+                            <div className="py-3.5">
+                              Rekap {seserahanItems.length} barang seserahan
+                              (Realisasi: {formatRupiah(seserahanRealisasi)})
+                            </div>
                           </td>
                           <td className="px-5 text-right font-semibold text-foreground tabular-nums-wedding">
-                            <motion.div
-                              variants={collapseVariants}
-                              className="overflow-hidden"
-                            >
-                              <div className="py-3.5">
-                                {formatRupiah(seserahanTotalBudget)}
-                              </div>
-                            </motion.div>
+                            <div className="py-3.5">
+                              {formatRupiah(seserahanTotalBudget)}
+                            </div>
                           </td>
                           <td className="px-5 text-right">
-                            <motion.div
-                              variants={collapseVariants}
-                              className="overflow-hidden"
-                            >
-                              <div className="py-3.5">
+                            <div className="py-3.5">
+                              <motion.button
+                                type="button"
+                                onClick={onGoToSeserahan}
+                                whileTap={{ scale: 0.96 }}
+                                transition={MOTION_TRANSITIONS.micro}
+                                className="text-xs font-semibold text-primary underline hover:opacity-80"
+                              >
+                                Kelola →
+                              </motion.button>
+                            </div>
+                          </td>
+                        </motion.tr>
+                      )}
+
+                      {/* Single Automatic Rollup Row for Mas Kawin & Mahar */}
+                      {showMaharRow && (
+                        <motion.tr
+                          key="mahar-rollup"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="bg-surface-subtle/60 hover:bg-surface-muted/40"
+                        >
+                          <td className="px-5 font-semibold text-foreground">
+                            <div className="flex items-center gap-2 py-3.5">
+                              <span>Mas Kawin &amp; Mahar</span>
+                              <StatusPill tone="ok">Otomatis</StatusPill>
+                            </div>
+                          </td>
+                          <td className="px-5 text-xs text-secondary-foreground">
+                            <div className="py-3.5">
+                              Rekap {maharNominalItems.length} item mahar
+                              (Realisasi: {formatRupiah(maharRealisasi)})
+                            </div>
+                          </td>
+                          <td className="px-5 text-right font-semibold text-foreground tabular-nums-wedding">
+                            <div className="py-3.5">
+                              {formatRupiah(maharTotalBudget)}
+                            </div>
+                          </td>
+                          <td className="px-5 text-right">
+                            <div className="py-3.5">
+                              {onGoToMahar && (
                                 <motion.button
                                   type="button"
-                                  onClick={onGoToSeserahan}
+                                  onClick={onGoToMahar}
                                   whileTap={{ scale: 0.96 }}
                                   transition={MOTION_TRANSITIONS.micro}
                                   className="text-xs font-semibold text-primary underline hover:opacity-80"
                                 >
                                   Kelola →
                                 </motion.button>
-                              </div>
-                            </motion.div>
+                              )}
+                            </div>
+                          </td>
+                        </motion.tr>
+                      )}
+
+                      {/* Single Automatic Rollup Row for Bulan Madu */}
+                      {showHoneymoonRow && (
+                        <motion.tr
+                          key="honeymoon-rollup"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="bg-surface-subtle/60 hover:bg-surface-muted/40"
+                        >
+                          <td className="px-5 font-semibold text-foreground">
+                            <div className="flex items-center gap-2 py-3.5">
+                              <span>Bulan Madu</span>
+                              <StatusPill tone="ok">Otomatis</StatusPill>
+                            </div>
+                          </td>
+                          <td className="px-5 text-xs text-secondary-foreground">
+                            <div className="py-3.5">
+                              {resolvedHoneymoon.destination?.name
+                                ? `${resolvedHoneymoon.destination.name} · `
+                                : ""}
+                              Realisasi: {formatRupiah(honeymoonRealisasi)}
+                            </div>
+                          </td>
+                          <td className="px-5 text-right font-semibold text-foreground tabular-nums-wedding">
+                            <div className="py-3.5">
+                              {formatRupiah(honeymoonTotalBudget)}
+                            </div>
+                          </td>
+                          <td className="px-5 text-right">
+                            <div className="py-3.5">
+                              {onGoToBulanMadu && (
+                                <motion.button
+                                  type="button"
+                                  onClick={onGoToBulanMadu}
+                                  whileTap={{ scale: 0.96 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  className="text-xs font-semibold text-primary underline hover:opacity-80"
+                                >
+                                  Kelola →
+                                </motion.button>
+                              )}
+                            </div>
                           </td>
                         </motion.tr>
                       )}
@@ -1269,97 +1851,77 @@ export function AnggaranView({
                               className="bg-surface-subtle"
                             >
                               <td className="px-4">
-                                <motion.div
-                                  variants={collapseVariants}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="py-3">
-                                    <input
-                                      type="text"
-                                      autoFocus
-                                      value={editBudgetTitle}
-                                      onChange={(e) =>
-                                        setEditBudgetTitle(e.target.value)
-                                      }
-                                      className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
-                                    />
-                                  </div>
-                                </motion.div>
+                                <div className="py-3">
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    value={editBudgetTitle}
+                                    onChange={(e) =>
+                                      setEditBudgetTitle(e.target.value)
+                                    }
+                                    className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
+                                  />
+                                </div>
                               </td>
                               <td className="px-4">
-                                <motion.div
-                                  variants={collapseVariants}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="py-3">
-                                    <input
-                                      type="text"
-                                      value={editBudgetVendor}
-                                      onChange={(e) =>
-                                        setEditBudgetVendor(e.target.value)
-                                      }
-                                      className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
-                                    />
-                                  </div>
-                                </motion.div>
+                                <div className="py-3">
+                                  <input
+                                    type="text"
+                                    value={editBudgetVendor}
+                                    onChange={(e) =>
+                                      setEditBudgetVendor(e.target.value)
+                                    }
+                                    className="w-full rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
+                                  />
+                                </div>
                               </td>
                               <td className="px-4 text-right">
-                                <motion.div
-                                  variants={collapseVariants}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="py-3">
-                                    <input
-                                      type="number"
-                                      min={0}
-                                      value={editBudgetAmount}
-                                      onChange={(e) =>
-                                        setEditBudgetAmount(e.target.value)
-                                      }
-                                      className="w-32 rounded-xl border border-border bg-surface px-3 py-1.5 text-right text-xs font-semibold text-foreground outline-none focus:border-primary tabular-nums-wedding"
-                                    />
-                                  </div>
-                                </motion.div>
+                                <div className="py-3">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={editBudgetAmount}
+                                    onChange={(e) =>
+                                      setEditBudgetAmount(e.target.value)
+                                    }
+                                    className="w-32 rounded-xl border border-border bg-surface px-3 py-1.5 text-right text-xs font-semibold text-foreground outline-none focus:border-primary tabular-nums-wedding"
+                                  />
+                                </div>
                               </td>
                               <td className="px-4 text-right">
-                                <motion.div
-                                  variants={collapseVariants}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="inline-flex items-center gap-1.5 py-3">
-                                    <motion.button
-                                      type="button"
-                                      whileTap={{ scale: 0.94 }}
-                                      transition={MOTION_TRANSITIONS.micro}
-                                      onClick={() => {
-                                        const num = Number(editBudgetAmount);
-                                        if (!editBudgetTitle.trim() || num <= 0)
-                                          return;
-                                        onUpdateBudget(item.id, {
-                                          title: editBudgetTitle.trim(),
-                                          vendor: editBudgetVendor.trim() || "-",
-                                          category: item.category,
-                                          amount: num,
-                                          plan: item.plan,
-                                          paid: item.paid,
-                                        });
-                                        setEditingBudgetId(null);
-                                      }}
-                                      className="rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
-                                    >
-                                      ✓
-                                    </motion.button>
-                                    <motion.button
-                                      type="button"
-                                      whileTap={{ scale: 0.94 }}
-                                      transition={MOTION_TRANSITIONS.micro}
-                                      onClick={() => setEditingBudgetId(null)}
-                                      className="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-secondary-foreground"
-                                    >
-                                      ✕
-                                    </motion.button>
-                                  </div>
-                                </motion.div>
+                                <div className="inline-flex items-center gap-1.5 py-3">
+                                  <motion.button
+                                    type="button"
+                                    whileTap={{ scale: 0.94 }}
+                                    transition={MOTION_TRANSITIONS.micro}
+                                    onClick={() => {
+                                      const num = Number(editBudgetAmount);
+                                      if (!editBudgetTitle.trim() || num <= 0)
+                                        return;
+                                      onUpdateBudget(item.id, {
+                                        title: editBudgetTitle.trim(),
+                                        vendor: editBudgetVendor.trim() || "-",
+                                        category: item.category,
+                                        amount: num,
+                                        plan: item.plan,
+                                        paid: item.paid,
+                                      });
+                                      setEditingBudgetId(null);
+                                    }}
+                                    className="rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+                                  >
+                                    ✓
+                                  </motion.button>
+                                  <motion.button
+                                    type="button"
+                                    whileTap={{ scale: 0.94 }}
+                                    transition={MOTION_TRANSITIONS.micro}
+                                    onClick={() => setEditingBudgetId(null)}
+                                    className="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-secondary-foreground"
+                                  >
+                                    ✕
+                                  </motion.button>
+                                </div>
                               </td>
                             </motion.tr>
                           );
@@ -1375,98 +1937,83 @@ export function AnggaranView({
                             className="transition-colors hover:bg-surface-subtle/70"
                           >
                             <td className="px-5 align-top">
-                              <motion.div
-                                variants={collapseVariants}
-                                className="overflow-hidden"
-                              >
-                                <div className="py-3.5">
-                                  <p className="font-medium text-foreground">
-                                    {item.title}
-                                  </p>
-                                  {linkedTasks.length > 0 && (
-                                    <div className="mt-1.5 space-y-1">
-                                      <StatusPill tone="muted">
-                                        {linkedTasks.length} aktivitas terkait
-                                      </StatusPill>
-                                      <ul className="space-y-0.5 pl-1 text-[11px] text-secondary-foreground">
-                                        {linkedTasks.map((lt) => (
-                                          <li
-                                            key={lt.id}
-                                            className={
-                                              lt.status === "Selesai"
-                                                ? "text-muted-foreground line-through"
-                                                : ""
-                                            }
-                                          >
-                                            • {lt.title}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    </div>
-                                  )}
-                                </div>
-                              </motion.div>
+                              <div className="py-3.5">
+                                <p className="font-medium text-foreground">
+                                  {item.title}
+                                </p>
+                                {linkedTasks.length > 0 && (
+                                  <div className="mt-1.5 space-y-1">
+                                    <StatusPill tone="muted">
+                                      {linkedTasks.length} aktivitas terkait
+                                    </StatusPill>
+                                    <ul className="space-y-0.5 pl-1 text-[11px] text-secondary-foreground">
+                                      {linkedTasks.map((lt) => (
+                                        <li
+                                          key={lt.id}
+                                          className={
+                                            lt.status === "Selesai"
+                                              ? "text-muted-foreground line-through"
+                                              : ""
+                                          }
+                                        >
+                                          • {lt.title}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                )}
+                              </div>
                             </td>
                             <td className="px-5 align-top text-secondary-foreground">
-                              <motion.div
-                                variants={collapseVariants}
-                                className="overflow-hidden"
-                              >
-                                <div className="py-3.5">{item.vendor}</div>
-                              </motion.div>
+                              <div className="py-3.5">{item.vendor}</div>
                             </td>
                             <td className="px-5 text-right align-top font-semibold text-foreground tabular-nums-wedding">
-                              <motion.div
-                                variants={collapseVariants}
-                                className="overflow-hidden"
-                              >
-                                <div className="py-3.5">
-                                  {formatRupiah(item.amount)}
-                                </div>
-                              </motion.div>
+                              <div className="py-3.5">
+                                {formatRupiah(item.amount)}
+                              </div>
                             </td>
                             <td className="px-5 text-right align-top">
-                              <motion.div
-                                variants={collapseVariants}
-                                className="overflow-hidden"
-                              >
-                                <div className="inline-flex items-center gap-1 py-3.5">
-                                  <motion.button
-                                    type="button"
-                                    whileTap={{ scale: 0.95 }}
-                                    transition={MOTION_TRANSITIONS.micro}
-                                    onClick={() => {
-                                      setEditingBudgetId(item.id);
-                                      setEditBudgetTitle(item.title);
-                                      setEditBudgetVendor(item.vendor);
-                                      setEditBudgetAmount(String(item.amount));
-                                    }}
-                                    aria-label="Ubah kebutuhan anggaran"
-                                    title="Ubah"
-                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
-                                  >
-                                    <EditIcon className="h-3.5 w-3.5" />
-                                    <span>Ubah</span>
-                                  </motion.button>
-                                  <motion.button
-                                    type="button"
-                                    whileTap={{ scale: 0.95 }}
-                                    transition={MOTION_TRANSITIONS.micro}
-                                    onClick={() => onDeleteBudget(item.id)}
-                                    aria-label="Hapus kebutuhan anggaran"
-                                    title="Hapus"
-                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-accent-rose-soft hover:text-accent-rose"
-                                  >
-                                    <TrashIcon className="h-3.5 w-3.5" />
-                                    <span>Hapus</span>
-                                  </motion.button>
-                                </div>
-                              </motion.div>
+                              <div className="inline-flex items-center gap-1 py-3.5">
+                                <motion.button
+                                  type="button"
+                                  whileTap={{ scale: 0.95 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  onClick={() => {
+                                    setEditingBudgetId(item.id);
+                                    setEditBudgetTitle(item.title);
+                                    setEditBudgetVendor(item.vendor);
+                                    setEditBudgetAmount(String(item.amount));
+                                  }}
+                                  aria-label="Ubah kebutuhan anggaran"
+                                  title="Ubah"
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-secondary-foreground transition hover:bg-surface-muted hover:text-foreground"
+                                >
+                                  <EditIcon className="h-3.5 w-3.5" />
+                                  <span>Ubah</span>
+                                </motion.button>
+                                <motion.button
+                                  type="button"
+                                  whileTap={{ scale: 0.95 }}
+                                  transition={MOTION_TRANSITIONS.micro}
+                                  onClick={() => onDeleteBudget(item.id)}
+                                  aria-label="Hapus kebutuhan anggaran"
+                                  title="Hapus"
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-accent-rose-soft hover:text-accent-rose"
+                                >
+                                  <TrashIcon className="h-3.5 w-3.5" />
+                                  <span>Hapus</span>
+                                </motion.button>
+                              </div>
                             </td>
                           </motion.tr>
                         );
                       })}
-                      {planItems.length === 0 && !showSeserahanRow && (
+                      {planItems.length === 0 &&
+                        !showAktivitasRow &&
+                        !showVendorRow &&
+                        !showSeserahanRow &&
+                        !showMaharRow &&
+                        !showHoneymoonRow && (
                         <motion.tr
                           key="budget-empty"
                           variants={fadeVariants}
@@ -1478,14 +2025,9 @@ export function AnggaranView({
                             colSpan={4}
                             className="px-5 text-center text-xs text-muted-foreground"
                           >
-                            <motion.div
-                              variants={collapseVariants}
-                              className="overflow-hidden"
-                            >
-                              <div className="py-8">
-                                Belum ada pos pengeluaran di {activePlan}.
-                              </div>
-                            </motion.div>
+                            <div className="py-8">
+                              Belum ada pos pengeluaran di {activePlan}.
+                            </div>
                           </td>
                         </motion.tr>
                       )}
@@ -1497,7 +2039,13 @@ export function AnggaranView({
                         TOTAL BUDGET
                       </td>
                       <td className="px-4 py-3 text-xs font-normal text-secondary-foreground">
-                        {planItems.length + (showSeserahanRow ? 1 : 0)} pos
+                        {planItems.length +
+                          (showAktivitasRow ? 1 : 0) +
+                          (showVendorRow ? 1 : 0) +
+                          (showSeserahanRow ? 1 : 0) +
+                          (showMaharRow ? 1 : 0) +
+                          (showHoneymoonRow ? 1 : 0)}{" "}
+                        pos
                       </td>
                       <td className="px-4 text-right text-foreground tabular-nums-wedding">
                         {formatRupiah(planTotal)}
@@ -1507,49 +2055,9 @@ export function AnggaranView({
                   </tfoot>
                 </table>
               </div>
-
-              <AnimatedCollapse isOpen={showAdd}>
-                <form
-                  onSubmit={handleAddSubmit}
-                  className="grid gap-3 border-t border-border bg-surface-subtle p-4 sm:grid-cols-12"
-                >
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Kebutuhan (cth: Dokumentasi)"
-                    className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-4"
-                  />
-                  <input
-                    type="text"
-                    value={vendor}
-                    onChange={(e) => setVendor(e.target.value)}
-                    placeholder="Nama vendor"
-                    className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-4"
-                  />
-                  <input
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="Nominal (Rp)"
-                    className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground outline-none focus:border-primary sm:col-span-2"
-                  />
-                  <motion.button
-                    type="submit"
-                    whileTap={{ scale: 0.97 }}
-                    transition={MOTION_TRANSITIONS.micro}
-                    className="rounded-xl bg-primary py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover sm:col-span-2"
-                  >
-                    Simpan
-                  </motion.button>
-                </form>
-              </AnimatedCollapse>
             </SectionPanel>
           </motion.div>
         )}
-
-
-
 
         {subTab === "dana" && (
           <motion.div
@@ -1565,12 +2073,6 @@ export function AnggaranView({
               daysRemaining={daysRemaining}
               hasWeddingDate={hasWeddingDate}
               savingsDeposits={savingsDeposits}
-              onQuickDeposit={(amount, actor, note) =>
-                onQuickDeposit
-                  ? onQuickDeposit(amount, actor, note)
-                  : onUpdateCollectedFund(Math.max(0, collectedFund + amount))
-              }
-              onSetCollectedFund={onUpdateCollectedFund}
               onDeleteDeposit={(id) => onDeleteSavingsDeposit?.(id)}
               onBackToDashboard={onBackToDashboard}
             />
@@ -1601,28 +2103,45 @@ export function AnggaranView({
               <div className="flex items-center justify-between gap-3 sm:gap-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium text-muted-foreground">
-                    Total Pembayaran ({payments.length} transaksi)
+                    Total Pembayaran (<AnimatedNumber value={payments.length} /> transaksi)
                   </p>
                   <p className="mt-1 font-serif text-2xl font-normal leading-tight text-foreground tabular-nums-wedding sm:text-4xl">
-                    {formatCompactRupiah(totalRealisasi)}
+                    <AnimatedNumber
+                      value={totalRealisasi}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums-wedding">
-                    {formatRupiah(totalRealisasi)}
+                    <AnimatedNumber
+                      value={totalRealisasi}
+                      formatter={formatRupiah}
+                    />
                   </p>
                   <p className="mt-1.5 text-xs text-secondary-foreground">
-                    dari target {formatCompactRupiah(targetBudget)},{" "}
+                    dari target{" "}
+                    <AnimatedNumber
+                      value={targetBudget}
+                      formatter={formatCompactRupiah}
+                    />
+                    ,{" "}
                     {remainingAfterRealisasi >= 0 ? (
                       <>
                         sisa{" "}
                         <b className="font-semibold text-status-ok tabular-nums-wedding">
-                          {formatCompactRupiah(remainingAfterRealisasi)}
+                          <AnimatedNumber
+                            value={remainingAfterRealisasi}
+                            formatter={formatCompactRupiah}
+                          />
                         </b>
                       </>
                     ) : (
                       <>
                         lebih{" "}
                         <b className="font-semibold text-accent-rose tabular-nums-wedding">
-                          {formatCompactRupiah(Math.abs(remainingAfterRealisasi))}
+                          <AnimatedNumber
+                            value={Math.abs(remainingAfterRealisasi)}
+                            formatter={formatCompactRupiah}
+                          />
                         </b>
                       </>
                     )}
@@ -1658,25 +2177,34 @@ export function AnggaranView({
               <div className="mt-3.5 grid grid-cols-3 divide-x divide-border border-t border-divider pt-3">
                 <div className="min-w-0 pr-2">
                   <p className="font-serif text-sm font-medium leading-tight text-status-ok tabular-nums-wedding sm:text-lg">
-                    {formatCompactRupiah(paidBudgetTotal)}
+                    <AnimatedNumber
+                      value={paidBudgetTotal}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-                    Lunas ({paidBudgets.length})
+                    Lunas (<AnimatedNumber value={paidItemsCount} />)
                   </p>
                 </div>
 
                 <div className="min-w-0 px-2">
                   <p className="font-serif text-sm font-medium leading-tight text-accent-gold tabular-nums-wedding sm:text-lg">
-                    {formatCompactRupiah(unpaidBudgetTotal)}
+                    <AnimatedNumber
+                      value={unpaidBudgetTotal}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
-                    Tertunda ({unpaidBudgets.length})
+                    Tertunda (<AnimatedNumber value={unpaidItemsCount} />)
                   </p>
                 </div>
 
                 <div className="min-w-0 pl-2">
                   <p className="font-serif text-sm font-medium leading-tight text-foreground tabular-nums-wedding sm:text-lg">
-                    {formatCompactRupiah(totalRealisasi)}
+                    <AnimatedNumber
+                      value={totalRealisasi}
+                      formatter={formatCompactRupiah}
+                    />
                   </p>
                   <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
                     Terbayar
@@ -1731,9 +2259,26 @@ export function AnggaranView({
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
                         <motion.div
-                          className={`h-full rounded-full ${src.barClass}`}
-                          initial={prefersReducedMotion ? false : { width: "0%" }}
-                          animate={{ width: `${widthPct}%` }}
+                          className={`h-full rounded-full ${src.barClass} ${prefersReducedMotion ? "" : "w-full"}`}
+                          style={
+                            prefersReducedMotion
+                              ? { width: `${widthPct}%` }
+                              : { transformOrigin: "left" }
+                          }
+                          initial={
+                            prefersReducedMotion ? undefined : { scaleX: 0 }
+                          }
+                          whileInView={
+                            prefersReducedMotion
+                              ? undefined
+                              : {
+                                scaleX: Math.max(
+                                  0,
+                                  Math.min(1, widthPct / 100)
+                                ),
+                              }
+                          }
+                          viewport={{ once: true, amount: "some" }}
                           transition={
                             prefersReducedMotion
                               ? { duration: 0 }
@@ -1798,32 +2343,38 @@ export function AnggaranView({
                       >
                         <option value="vendor">Vendor</option>
                         <option value="seserahan">Seserahan</option>
+                        <option value="mahar">Mas Kawin &amp; Mahar</option>
                         <option value="activity">Aktivitas</option>
+                        <option value="honeymoon">Bulan Madu</option>
                       </select>
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-foreground">
-                        Kategori Terkait <span className="text-accent-gold">*</span>
-                      </label>
-                      <select
-                        value={txRelatedCategory}
-                        onChange={(e) => handleRelatedCategoryChange(e.target.value)}
-                        className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
-                      >
-                        <option value="">-- Pilih kategori --</option>
-                        {(txSourceType === "vendor"
-                          ? vendorCategories
-                          : txSourceType === "seserahan"
-                            ? seserahanCategories
-                            : taskCategories
-                        ).map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    {txSourceType !== "honeymoon" && (
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                          Kategori Terkait <span className="text-accent-gold">*</span>
+                        </label>
+                        <select
+                          value={txRelatedCategory}
+                          onChange={(e) => handleRelatedCategoryChange(e.target.value)}
+                          className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary"
+                        >
+                          <option value="">-- Pilih kategori --</option>
+                          {(txSourceType === "vendor"
+                            ? vendorCategories
+                            : txSourceType === "seserahan"
+                              ? seserahanCategories
+                              : txSourceType === "mahar"
+                                ? maharCategories
+                                : taskCategories
+                          ).map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
 
                     {/* Baris 2: Pilih Data Terkait sesuai Kategori */}
                     <AnimatePresence mode="wait" initial={false}>
@@ -1896,6 +2447,48 @@ export function AnggaranView({
                         </motion.div>
                       )}
 
+                      {txSourceType === "mahar" && (
+                        <motion.div
+                          key="src-mahar"
+                          variants={fadeVariants}
+                          initial="initial"
+                          animate="animate"
+                          exit="exit"
+                          className="sm:col-span-2"
+                        >
+                          <label className="mb-1.5 block text-xs font-semibold text-foreground">
+                            Pilih Item Mas Kawin &amp; Mahar{" "}
+                            <span className="text-accent-gold">*</span>
+                          </label>
+                          <select
+                            value={txMaharId}
+                            disabled={!txRelatedCategory}
+                            onChange={(e) => handleSelectMahar(e.target.value)}
+                            className="min-h-11 w-full rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none transition focus:border-primary disabled:opacity-60"
+                          >
+                            <option value="">
+                              {txRelatedCategory
+                                ? "-- Pilih item mahar --"
+                                : "-- Pilih kategori terlebih dahulu --"}
+                            </option>
+                            {maharItems
+                              .filter((item) => item.category === txRelatedCategory)
+                              .map((item) => {
+                                const effectiveNominal =
+                                  getMaharEffectiveCost(item);
+                                return (
+                                  <option key={item.id} value={item.id}>
+                                    {item.name}
+                                    {effectiveNominal > 0
+                                      ? ` — ${formatRupiah(effectiveNominal)}`
+                                      : ""}
+                                  </option>
+                                );
+                              })}
+                          </select>
+                        </motion.div>
+                      )}
+
                       {txSourceType === "activity" && (
                         <motion.div
                           key="src-activity"
@@ -1920,11 +2513,15 @@ export function AnggaranView({
                                 ? "-- Pilih aktivitas --"
                                 : "-- Pilih kategori terlebih dahulu --"}
                             </option>
-                            {tasks
+                              {tasks
                               .filter((t) => t.category === txRelatedCategory)
                               .map((t) => (
                                 <option key={t.id} value={t.id}>
                                   {t.title}
+                                  {typeof t.budgetEstimate === "number" &&
+                                  t.budgetEstimate > 0
+                                    ? ` — ${formatRupiah(t.budgetEstimate)}`
+                                    : ""}
                                 </option>
                               ))}
                           </select>
@@ -2329,6 +2926,9 @@ export function AnggaranView({
                       const linkedSeserahan = tx.seserahanItemId
                         ? seserahanItems.find((s) => s.id === tx.seserahanItemId)
                         : undefined;
+                      const linkedMahar = tx.maharItemId
+                        ? maharItems.find((m) => m.id === tx.maharItemId)
+                        : undefined;
                       const linkedActivity = tx.activityId
                         ? tasks.find((t) => t.id === tx.activityId)
                         : undefined;
@@ -2338,9 +2938,13 @@ export function AnggaranView({
                           ? "Vendor"
                           : tx.sourceType === "seserahan"
                             ? "Seserahan"
-                            : tx.sourceType === "activity"
-                              ? "Aktivitas"
-                              : "Transaksi lama";
+                            : tx.sourceType === "mahar"
+                              ? "Mahar"
+                              : tx.sourceType === "activity"
+                                ? "Aktivitas"
+                                : tx.sourceType === "honeymoon"
+                                  ? "Bulan Madu"
+                                  : "Transaksi lama";
 
                       const linkedDetail =
                         tx.sourceType === "vendor" && tx.vendorId
@@ -2351,11 +2955,18 @@ export function AnggaranView({
                             ? linkedSeserahan
                               ? `${linkedSeserahan.title} (${linkedSeserahan.category})`
                               : "Barang telah dihapus"
-                            : tx.sourceType === "activity" && tx.activityId
-                              ? linkedActivity
-                                ? linkedActivity.title
-                                : "Aktivitas telah dihapus"
-                              : null;
+                            : tx.sourceType === "mahar" && tx.maharItemId
+                              ? linkedMahar
+                                ? `${linkedMahar.name} (${linkedMahar.category})`
+                                : "Item mahar telah dihapus"
+                              : tx.sourceType === "activity" && tx.activityId
+                                ? linkedActivity
+                                  ? linkedActivity.title
+                                  : "Aktivitas telah dihapus"
+                                : tx.sourceType === "honeymoon" &&
+                                    resolvedHoneymoon.destination?.name
+                                  ? resolvedHoneymoon.destination.name
+                                  : null;
 
                       return (
                         <motion.li
@@ -2438,7 +3049,7 @@ export function AnggaranView({
                 <EmptyState
                   icon={<ReceiptText className="h-5 w-5" />}
                   title="Belum ada transaksi pembayaran pada filter ini"
-                  description="Gunakan tombol tambah (+) untuk mencatat pembayaran vendor, seserahan, atau aktivitas."
+                  description="Gunakan tombol tambah (+) untuk mencatat pembayaran vendor, seserahan, mas kawin & mahar, atau aktivitas."
                 />
               )}
             </section>
@@ -2447,19 +3058,20 @@ export function AnggaranView({
             <SectionPanel className="!p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h3 className="font-serif text-lg font-medium text-foreground">
-                  Status Pembayaran Pos
+                  Status Pembayaran Pos Manual
                 </h3>
                 <span className="text-xs text-muted-foreground tabular-nums-wedding">
-                  {paidBudgets.length}/{budgets.length} lunas
+                  {manualBudgets.filter((item) => item.paid).length}/
+                  {manualBudgets.length} lunas
                 </span>
               </div>
-              {budgets.length === 0 ? (
+              {manualBudgets.length === 0 ? (
                 <p className="py-4 text-center text-xs text-muted-foreground">
-                  Belum ada pos budgeting terdaftar.
+                  Belum ada pos budgeting manual terdaftar.
                 </p>
               ) : (
                 <ul className="divide-y divide-divider border-y border-divider">
-                  {budgets.map((item) => (
+                  {manualBudgets.map((item) => (
                     <li
                       key={item.id}
                       className="flex flex-wrap items-center justify-between gap-2 py-3 sm:flex-nowrap"
@@ -2726,7 +3338,16 @@ export function SeserahanView({
                   </StatusPill>
                 </div>
                 <p className="mt-1 text-xs text-secondary-foreground tabular-nums-wedding">
-                  {catItems.length} item • Budget {formatCompactRupiah(catEstimateTotal)} • Realisasi {formatCompactRupiah(catRealisasiTotal)}
+                  <AnimatedNumber value={catItems.length} /> item • Budget{" "}
+                  <AnimatedNumber
+                    value={catEstimateTotal}
+                    formatter={formatCompactRupiah}
+                  />{" "}
+                  • Realisasi{" "}
+                  <AnimatedNumber
+                    value={catRealisasiTotal}
+                    formatter={formatCompactRupiah}
+                  />
                 </p>
               </div>
             </div>
@@ -3078,7 +3699,8 @@ export function SeserahanView({
                   Progress Seserahan
                 </p>
                 <p className="text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
-                  {boughtCount} dari {totalCount} item telah dibeli
+                  <AnimatedNumber value={boughtCount} /> dari{" "}
+                  <AnimatedNumber value={totalCount} /> item telah dibeli
                 </p>
               </div>
               <span className="shrink-0 font-serif text-[22px] font-normal leading-[26px] text-primary tabular-nums-wedding">
@@ -3092,7 +3714,8 @@ export function SeserahanView({
               className="!bg-border"
             />
             <p className="text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
-              Total estimasi {formatRupiah(totalEstimate)}
+              Total estimasi{" "}
+              <AnimatedNumber value={totalEstimate} formatter={formatRupiah} />
             </p>
           </div>
 
@@ -3170,7 +3793,7 @@ export function SeserahanView({
 
               return (
                 <div className="relative mt-3 grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 lg:grid-cols-4">
-                  <AnimatePresence mode="popLayout" initial={false}>
+                  <AnimatePresence initial={false}>
                     {visibleCategories.map((cat) => {
                       const catGroupItems = items.filter(
                         (item) => item.category === cat
@@ -3199,12 +3822,10 @@ export function SeserahanView({
                       return (
                         <motion.div
                           key={cat}
-                          layout="position"
                           variants={listItemVariants}
                           initial="initial"
                           animate="animate"
                           exit="exit"
-                          transition={{ layout: MOTION_SPRINGS.snappy }}
                           className={
                             isEditing
                               ? "col-span-2 md:col-span-3 lg:col-span-4"

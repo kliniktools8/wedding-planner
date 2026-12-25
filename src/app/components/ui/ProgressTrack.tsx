@@ -11,6 +11,7 @@ type ProgressTrackProps = {
   size?: ProgressTrackSize;
   className?: string;
   barClassName?: string;
+  triggerInView?: boolean;
 };
 
 const SIZE_CLASSES: Record<ProgressTrackSize, string> = {
@@ -32,10 +33,12 @@ export function ProgressTrack({
   size = "sm",
   className = "",
   barClassName = "",
+  triggerInView = true,
 }: ProgressTrackProps) {
   return (
     <AnimatedProgressBar
       value={value}
+      triggerInView={triggerInView}
       className={`overflow-hidden rounded-full bg-surface-muted ${SIZE_CLASSES[size]} ${className}`.trim()}
       barClassName={`h-full rounded-full ${BAR_VARIANT_CLASSES[variant]} ${barClassName}`.trim()}
     />

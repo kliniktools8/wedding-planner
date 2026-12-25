@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
 import {
   CalendarDays,
   ChevronRight,
   Clock,
-  Heart,
+  FileText,
+  Image as ImageIcon,
   ListChecks,
   Mail,
   MapPin,
   Moon,
   PiggyBank,
-  Search,
+  Plane,
+  Settings,
+  StickyNote,
   Store,
   Sun,
 } from "lucide-react";
@@ -20,7 +24,13 @@ import { CalendarIcon, GiftIcon } from "../IosIcons";
 import type { MenuKey } from "../Sidebar";
 import { useTheme } from "../ThemeProvider";
 import { BackButton } from "../ui";
-import { AnimatedCollapse, MOTION_TRANSITIONS, motion } from "../motion";
+import {
+  AnimatedCollapse,
+  AnimatedNumber,
+  AnimatedPercentage,
+  MOTION_TRANSITIONS,
+  motion,
+} from "../motion";
 
 type MenuDashboardViewProps = {
   coupleName: string;
@@ -65,10 +75,10 @@ function formatShortWeddingDate(weddingDate: string): string {
 }
 
 type ExtraFeatureItem = {
-  initial: string;
+  icon: ReactNode;
+  iconBg: string;
   title: string;
   subtitle: string;
-  badge?: string;
   onClick: () => void;
 };
 
@@ -100,9 +110,9 @@ export default function MenuDashboardView({
   onBack,
   onBackToBeranda,
   onSelectMenu,
-  onShowToast,
 }: MenuDashboardViewProps) {
   const { theme, setTheme } = useTheme();
+  const prefersReducedMotion = useReducedMotion();
 
   const [internalHariHDetail, setInternalHariHDetail] = useState(false);
   const showHariHDetail = hariHOpen ?? internalHariHDetail;
@@ -118,49 +128,110 @@ export default function MenuDashboardView({
   };
 
   const shortDate = formatShortWeddingDate(weddingDate);
-  const summarySubtitle = weddingDate
-    ? `${shortDate} · ${daysRemaining} hari lagi`
-    : "Tanggal belum diatur · Atur di Pengaturan";
 
-  const coreModules = [
+  const coreModules: {
+    title: string;
+    subtitle: ReactNode;
+    iconBg: string;
+    icon: ReactNode;
+    onClick: () => void;
+  }[] = [
     {
       title: "Kalender",
-      subtitle: `${schedulesCount} agenda terjadwal`,
+      subtitle: (
+        <>
+          <AnimatedNumber
+            value={schedulesCount}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          agenda terjadwal
+        </>
+      ),
       iconBg: "bg-status-ok-soft text-foreground",
       icon: <CalendarIcon className="h-[18px] w-[18px]" />,
       onClick: () => onSelectMenu("jadwal"),
     },
     {
       title: "Tabungan",
-      subtitle: `${formatCompactRupiah(collectedFund)} · ${fundPct}%`,
+      subtitle: (
+        <>
+          <AnimatedNumber
+            value={collectedFund}
+            formatter={formatCompactRupiah}
+          />{" "}
+          · <AnimatedPercentage value={fundPct} />
+        </>
+      ),
       iconBg: "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
       icon: <PiggyBank className="h-[18px] w-[18px]" strokeWidth={1.8} />,
       onClick: () => onSelectMenu("anggaran", { anggaranTab: "dana" }),
     },
     {
       title: "Seserahan",
-      subtitle: `${seserahanBoughtCount} dari ${seserahanTotalCount} item`,
+      subtitle: (
+        <>
+          <AnimatedNumber
+            value={seserahanBoughtCount}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          dari{" "}
+          <AnimatedNumber
+            value={seserahanTotalCount}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          item
+        </>
+      ),
       iconBg: "bg-accent-rose-soft text-[#5E2B20] dark:text-[#F3E1DB]",
       icon: <GiftIcon className="h-[18px] w-[18px]" />,
       onClick: () => onSelectMenu("seserahan"),
     },
     {
       title: "Vendor",
-      subtitle: `${bookedVendorCount} vendor dipesan`,
+      subtitle: (
+        <>
+          <AnimatedNumber
+            value={bookedVendorCount}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          vendor dipesan
+        </>
+      ),
       iconBg: "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
       icon: <Store className="h-[18px] w-[18px]" strokeWidth={1.8} />,
       onClick: () => onSelectMenu("vendor"),
     },
     {
       title: "Tamu & RSVP",
-      subtitle: `${attendingGuestsCount} tamu hadir`,
+      subtitle: (
+        <>
+          <AnimatedNumber
+            value={attendingGuestsCount}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          tamu hadir
+        </>
+      ),
       iconBg: "bg-accent-rose-soft text-[#5E2B20] dark:text-[#F3E1DB]",
       icon: <Mail className="h-[18px] w-[18px]" strokeWidth={1.8} />,
       onClick: () => onSelectMenu("tamu"),
     },
     {
       title: "Checklist",
-      subtitle: `${completedTasks} dari ${totalTasks} selesai`,
+      subtitle: (
+        <>
+          <AnimatedNumber
+            value={completedTasks}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          dari{" "}
+          <AnimatedNumber
+            value={totalTasks}
+            formatter={(v) => String(Math.round(v))}
+          />{" "}
+          selesai
+        </>
+      ),
       iconBg: "bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
       icon: <ListChecks className="h-[18px] w-[18px]" strokeWidth={1.8} />,
       onClick: () => onSelectMenu("aktivitas"),
@@ -169,47 +240,43 @@ export default function MenuDashboardView({
 
   const extraFeatures: ExtraFeatureItem[] = [
     {
-      initial: "M",
-      title: "Mas Kawin & Mahar",
-      subtitle: "Catat rincian dan rencana",
-      onClick: () => onSelectMenu("mahar"),
-    },
-    {
-      initial: "M",
+      icon: <ImageIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      iconBg:
+        "border-accent-rose/30 bg-accent-rose-soft text-[#5E2B20] dark:text-[#F3E1DB]",
       title: "Moodboard",
-      subtitle: "Kumpulan inspirasi tema",
-      badge: "Baru",
-      onClick: () => onShowToast("Membuka Moodboard (segera hadir)"),
+      subtitle: "Simpan inspirasi foto & konsep acara",
+      onClick: () => onSelectMenu("moodboard"),
     },
     {
-      initial: "C",
+      icon: <StickyNote className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      iconBg:
+        "border-accent-sage/35 bg-status-ok-soft text-status-ok",
       title: "Catatan",
-      subtitle: "Ide dan pesan penting",
-      onClick: () => onShowToast("Membuka Catatan (segera hadir)"),
+      subtitle: "Catatan penting, ide, dan arsip diskusi",
+      onClick: () => onSelectMenu("catatan"),
     },
     {
-      initial: "D",
+      icon: <FileText className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      iconBg:
+        "border-accent-gold/40 bg-accent-gold-soft text-[#5C4212] dark:text-[#F4E9D0]",
       title: "Dokumen",
-      subtitle: "KTP, surat nikah, kontrak",
-      onClick: () => onShowToast("Membuka Dokumen (segera hadir)"),
+      subtitle: "Simpan PDF & foto KUA, KTP/KK, kontrak",
+      onClick: () => onSelectMenu("dokumen"),
     },
     {
-      initial: "S",
-      title: "Susunan Keluarga",
-      subtitle: "Daftar pendamping acara",
-      onClick: () => onShowToast("Membuka Susunan Keluarga (segera hadir)"),
-    },
-    {
-      initial: "B",
+      icon: <Plane className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      iconBg:
+        "border-accent-sage/35 bg-status-ok-soft text-status-ok",
       title: "Bulan Madu",
-      subtitle: "Tujuan, tiket, dan anggaran",
-      badge: "Baru",
-      onClick: () => onShowToast("Membuka Bulan Madu (segera hadir)"),
+      subtitle: "Destinasi, itinerary, checklist & anggaran",
+      onClick: () => onSelectMenu("bulan-madu"),
     },
     {
-      initial: "P",
+      icon: <Settings className="h-[18px] w-[18px]" strokeWidth={1.8} />,
+      iconBg:
+        "border-border bg-surface-subtle text-secondary-foreground",
       title: "Pengaturan",
-      subtitle: "Akun, pasangan, notifikasi",
+      subtitle: "Profil pasangan, tampilan & backup data",
       onClick: () => onSelectMenu("pengaturan"),
     },
   ];
@@ -245,9 +312,14 @@ export default function MenuDashboardView({
       </header>
 
       {/* Couple Compact Summary */}
-      <section
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          prefersReducedMotion ? { duration: 0 } : MOTION_TRANSITIONS.page
+        }
         aria-label="Ringkasan pasangan"
-        className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-4"
+        className="flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-accent-sage/50"
       >
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-accent-gold bg-accent-gold-soft font-serif text-[15px] font-semibold italic leading-none text-[#5C4212] dark:text-[#F4E9D0]">
           {coupleInitials}
@@ -258,14 +330,29 @@ export default function MenuDashboardView({
             {coupleName}
           </h2>
           <p className="truncate text-[13px] leading-[19px] text-secondary-foreground tabular-nums-wedding">
-            {summarySubtitle}
+            {weddingDate ? (
+              <>
+                {shortDate} ·{" "}
+                <AnimatedNumber
+                  value={daysRemaining}
+                  formatter={(v) => String(Math.round(v))}
+                />{" "}
+                hari lagi
+              </>
+            ) : (
+              "Tanggal belum diatur · Atur di Pengaturan"
+            )}
           </p>
         </div>
 
         <span className="shrink-0 rounded-full bg-status-ok-soft px-2.5 py-1 text-[11.5px] font-semibold leading-[14px] tracking-[0.1px] text-status-ok tabular-nums-wedding">
-          {readinessScore}/100
+          <AnimatedNumber
+            value={readinessScore}
+            formatter={(v) => String(Math.round(v))}
+          />
+          /100
         </span>
-      </section>
+      </motion.section>
 
       {/* Detail Hari-H (Collapse saat kartu Hari-H ditekan) */}
       <AnimatedCollapse isOpen={showHariHDetail}>
@@ -331,7 +418,7 @@ export default function MenuDashboardView({
               onClick={mod.onClick}
               whileTap={{ scale: 0.96 }}
               transition={MOTION_TRANSITIONS.micro}
-              className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface p-3 text-left transition hover:border-accent-sage/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
+              className="flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface p-3 text-left transition duration-150 md:hover:-translate-y-0.5 hover:border-accent-sage/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
             >
               <span
                 className={`grid h-9 w-9 place-items-center rounded-full ${mod.iconBg}`}
@@ -363,13 +450,17 @@ export default function MenuDashboardView({
         <ul className="divide-y divide-border border-y border-border">
           {extraFeatures.map((item) => (
             <li key={item.title}>
-              <button
+              <motion.button
                 type="button"
                 onClick={item.onClick}
-                className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-surface-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
+                whileTap={{ scale: 0.985 }}
+                transition={MOTION_TRANSITIONS.micro}
+                className="flex w-full items-center gap-3 px-1 py-3.5 text-left transition-colors hover:bg-surface-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-sage"
               >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent-gold bg-accent-gold-soft font-serif text-[15px] font-semibold italic leading-none text-[#5C4212] dark:text-[#F4E9D0]">
-                  {item.initial}
+                <span
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border ${item.iconBg}`}
+                >
+                  {item.icon}
                 </span>
 
                 <span className="min-w-0 flex-1">
@@ -381,17 +472,11 @@ export default function MenuDashboardView({
                   </span>
                 </span>
 
-                {item.badge ? (
-                  <span className="shrink-0 rounded-full bg-accent-gold-soft px-2 py-0.5 text-[11.5px] font-semibold leading-[14px] tracking-[0.1px] text-[#5C4212] dark:text-[#F4E9D0]">
-                    {item.badge}
-                  </span>
-                ) : (
-                  <ChevronRight
-                    className="h-[18px] w-[18px] shrink-0 text-secondary-foreground"
-                    strokeWidth={1.8}
-                  />
-                )}
-              </button>
+                <ChevronRight
+                  className="h-[18px] w-[18px] shrink-0 text-secondary-foreground"
+                  strokeWidth={1.8}
+                />
+              </motion.button>
             </li>
           ))}
         </ul>

@@ -15,13 +15,15 @@ export type MediaModuleKey =
 /* ---------------- 1. MAS KAWIN & MAHAR ---------------- */
 export const MAHAR_CATEGORIES = [
   "Uang Tunai",
-  "Emas",
+  "Emas / Logam Mulia",
   "Perhiasan",
   "Seperangkat Alat Salat",
-  "Lainnya",
+  "Al-Qur'an",
+  "Barang / Hadiah Khusus",
+  "Mahar Custom",
 ] as const;
 
-export type MaharCategory = (typeof MAHAR_CATEGORIES)[number];
+export type MaharCategory = string;
 
 export const MAHAR_STATUSES = [
   "Belum Disiapkan",
@@ -34,11 +36,17 @@ export type MaharStatus = (typeof MAHAR_STATUSES)[number];
 export type MaharItem = {
   id: string;
   name: string;
-  category: MaharCategory;
+  category: string;
+  description?: string;
   amountOrWeight: string;
+  estimatedPrice?: number;
+  actualPrice?: number;
   numericValue?: number;
   quantity?: number;
   weightGrams?: number;
+  purchaseDate?: string;
+  targetDate?: string;
+  purchaseLocation?: string;
   mediaId?: string;
   notes?: string;
   status: MaharStatus;
@@ -46,15 +54,64 @@ export type MaharItem = {
   updatedAt: string;
 };
 
+export function getMaharEstimatedCost(
+  item: Pick<MaharItem, "estimatedPrice" | "actualPrice" | "numericValue">
+): number {
+  if (
+    typeof item.estimatedPrice === "number" &&
+    Number.isFinite(item.estimatedPrice) &&
+    item.estimatedPrice > 0
+  ) {
+    return item.estimatedPrice;
+  }
+  if (
+    typeof item.numericValue === "number" &&
+    Number.isFinite(item.numericValue) &&
+    item.numericValue > 0 &&
+    !(
+      typeof item.actualPrice === "number" &&
+      Number.isFinite(item.actualPrice) &&
+      item.actualPrice > 0
+    )
+  ) {
+    return item.numericValue;
+  }
+  return 0;
+}
+
+export function getMaharActualCost(
+  item: Pick<MaharItem, "actualPrice">
+): number {
+  if (
+    typeof item.actualPrice === "number" &&
+    Number.isFinite(item.actualPrice) &&
+    item.actualPrice > 0
+  ) {
+    return item.actualPrice;
+  }
+  return 0;
+}
+
+/**
+ * Harga aktual digunakan di Budgeting jika tersedia, selain itu gunakan estimasi.
+ */
+export function getMaharEffectiveCost(
+  item: Pick<MaharItem, "actualPrice" | "estimatedPrice" | "numericValue">
+): number {
+  const actual = getMaharActualCost(item);
+  if (actual > 0) return actual;
+  return getMaharEstimatedCost(item);
+}
+
 /* ---------------- 2. MOODBOARD ---------------- */
 export const MOODBOARD_CATEGORIES = [
   "Dekorasi",
-  "Gaun & Jas",
+  "Busana",
   "Makeup",
-  "Pelaminan",
   "Undangan",
-  "Fotografi",
-  "Tema Warna",
+  "Pelaminan",
+  "Catering",
+  "Lainnya",
 ] as const;
 
 export type MoodboardCategory = (typeof MOODBOARD_CATEGORIES)[number];
@@ -74,11 +131,12 @@ export type MoodboardItem = {
 
 /* ---------------- 3. CATATAN ---------------- */
 export const NOTE_CATEGORIES = [
-  "Ide",
-  "Keluarga",
+  "Umum",
   "Vendor",
   "Acara",
-  "Pribadi",
+  "Keuangan",
+  "Keluarga",
+  "Lainnya",
 ] as const;
 
 export type NoteCategory = (typeof NOTE_CATEGORIES)[number];
@@ -89,16 +147,19 @@ export type NoteItem = {
   content: string;
   category: NoteCategory;
   important: boolean;
+  archived?: boolean;
   createdAt: string;
   updatedAt: string;
 };
 
 /* ---------------- 4. DOKUMEN ---------------- */
 export const DOCUMENT_CATEGORIES = [
-  "Identitas",
-  "Administrasi Nikah",
+  "Administrasi Pernikahan",
+  "KTP/KK",
+  "KUA",
+  "Bukti Pembayaran",
   "Kontrak Vendor",
-  "Pembayaran",
+  "Undangan",
   "Lainnya",
 ] as const;
 
@@ -198,8 +259,24 @@ export type HoneymoonItineraryItem = {
   estimatedCost: number;
 };
 
+export type HoneymoonChecklistItem = {
+  id: string;
+  title: string;
+  packed: boolean;
+  createdAt: string;
+};
+
+export type HoneymoonDocEntry = {
+  id: string;
+  title: string;
+  notes?: string;
+  mediaId?: string;
+  createdAt: string;
+};
+
 export type HoneymoonBudgetSummary = {
   totalBudget: number;
+  actualCost?: number;
   consumptionCost: number;
   otherCost: number;
 };
@@ -209,12 +286,48 @@ export type HoneymoonPlan = {
   transports: HoneymoonTransport[];
   accommodations: HoneymoonAccommodation[];
   itineraries: HoneymoonItineraryItem[];
+  checklist: HoneymoonChecklistItem[];
+  documentation: HoneymoonDocEntry[];
   budget: HoneymoonBudgetSummary;
   updatedAt: string;
 };
 
+export function getHoneymoonEstimatedCost(honeymoon: HoneymoonPlan): number {
+  const itemizedSum =
+    honeymoon.transports.reduce((s, t) => s + (t.cost > 0 ? t.cost : 0), 0) +
+    honeymoon.accommodations.reduce((s, a) => s + (a.cost > 0 ? a.cost : 0), 0) +
+    honeymoon.itineraries.reduce(
+      (s, i) => s + (i.estimatedCost > 0 ? i.estimatedCost : 0),
+      0
+    ) +
+    (honeymoon.budget.consumptionCost > 0
+      ? honeymoon.budget.consumptionCost
+      : 0) +
+    (honeymoon.budget.otherCost > 0 ? honeymoon.budget.otherCost : 0);
+
+  if (honeymoon.budget.totalBudget > 0) {
+    return honeymoon.budget.totalBudget;
+  }
+  return itemizedSum;
+}
+
+export function getHoneymoonActualCost(honeymoon: HoneymoonPlan): number {
+  return typeof honeymoon.budget.actualCost === "number" &&
+    Number.isFinite(honeymoon.budget.actualCost) &&
+    honeymoon.budget.actualCost > 0
+    ? honeymoon.budget.actualCost
+    : 0;
+}
+
+export function getHoneymoonEffectiveCost(honeymoon: HoneymoonPlan): number {
+  const actual = getHoneymoonActualCost(honeymoon);
+  if (actual > 0) return actual;
+  return getHoneymoonEstimatedCost(honeymoon);
+}
+
 export type WeddingExtrasState = {
   version: number;
+  maharCategories: string[];
   maharItems: MaharItem[];
   moodboardItems: MoodboardItem[];
   notes: NoteItem[];
@@ -229,8 +342,11 @@ export function createDefaultHoneymoonPlan(): HoneymoonPlan {
     transports: [],
     accommodations: [],
     itineraries: [],
+    checklist: [],
+    documentation: [],
     budget: {
       totalBudget: 0,
+      actualCost: 0,
       consumptionCost: 0,
       otherCost: 0,
     },
@@ -241,6 +357,7 @@ export function createDefaultHoneymoonPlan(): HoneymoonPlan {
 export function createDefaultExtrasState(): WeddingExtrasState {
   return {
     version: EXTRAS_SCHEMA_VERSION,
+    maharCategories: [...MAHAR_CATEGORIES],
     maharItems: [],
     moodboardItems: [],
     notes: [],
@@ -274,6 +391,50 @@ function asEnumValue<T extends string>(
     : fallback;
 }
 
+function asOptionalPositiveNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+}
+
+function normalizeLegacyMaharCategory(
+  rawCat: unknown,
+  hasStoredCategories: boolean
+): string {
+  const trimmed = typeof rawCat === "string" ? rawCat.trim() : "";
+  if (!trimmed) return "Mahar Custom";
+  if (!hasStoredCategories) {
+    if (trimmed === "Emas") return "Emas / Logam Mulia";
+    if (trimmed === "Lainnya") return "Mahar Custom";
+  }
+  return trimmed;
+}
+
+function normalizeLegacyMoodboardCategory(rawCat: unknown): MoodboardCategory {
+  if (rawCat === "Gaun & Jas") return "Busana";
+  if (rawCat === "Fotografi" || rawCat === "Tema Warna") return "Lainnya";
+  return asEnumValue(rawCat, MOODBOARD_CATEGORIES, "Dekorasi");
+}
+
+function normalizeLegacyNoteCategory(rawCat: unknown): NoteCategory {
+  if (rawCat === "Ide") return "Umum";
+  if (rawCat === "Pribadi") return "Lainnya";
+  return asEnumValue(rawCat, NOTE_CATEGORIES, "Umum");
+}
+
+function normalizeLegacyDocumentCategory(rawCat: unknown): DocumentCategory {
+  if (rawCat === "Identitas") return "KTP/KK";
+  if (rawCat === "Administrasi Nikah") return "Administrasi Pernikahan";
+  if (rawCat === "Pembayaran") return "Bukti Pembayaran";
+  return asEnumValue(rawCat, DOCUMENT_CATEGORIES, "Lainnya");
+}
+
+function normalizeMaharStatus(rawStatus: unknown): MaharStatus {
+  if (rawStatus === "Dalam Proses") return "Dalam Persiapan";
+  if (rawStatus === "Siap") return "Selesai";
+  return asEnumValue(rawStatus, MAHAR_STATUSES, "Belum Disiapkan");
+}
+
 /**
  * Menormalkan payload extras dari localStorage atau file backup agar aman
  * terhadap data parsial maupun skema versi sebelumnya.
@@ -283,37 +444,96 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
   if (!isRecord(raw)) return defaults;
 
   const now = new Date().toISOString();
+  const hasStoredMaharCategories = Array.isArray(raw.maharCategories);
 
   const maharItems: MaharItem[] = Array.isArray(raw.maharItems)
-    ? raw.maharItems.filter(isRecord).map((item, idx) => ({
-        id: asNonEmptyString(item.id, `mahar-${idx}`),
-        name: asNonEmptyString(item.name),
-        category: asEnumValue(item.category, MAHAR_CATEGORIES, "Lainnya"),
-        amountOrWeight: asNonEmptyString(item.amountOrWeight),
-        numericValue:
-          typeof item.numericValue === "number" && Number.isFinite(item.numericValue)
-            ? Math.max(0, item.numericValue)
-            : undefined,
-        quantity:
-          typeof item.quantity === "number" &&
-          Number.isFinite(item.quantity) &&
-          item.quantity > 0
-            ? Math.floor(item.quantity)
-            : undefined,
-        weightGrams:
-          typeof item.weightGrams === "number" &&
-          Number.isFinite(item.weightGrams) &&
-          item.weightGrams > 0
-            ? item.weightGrams
-            : undefined,
-        mediaId:
-          typeof item.mediaId === "string" && item.mediaId ? item.mediaId : undefined,
-        notes: typeof item.notes === "string" ? item.notes : undefined,
-        status: asEnumValue(item.status, MAHAR_STATUSES, "Belum Disiapkan"),
-        createdAt: asNonEmptyString(item.createdAt, now),
-        updatedAt: asNonEmptyString(item.updatedAt, now),
-      }))
+    ? raw.maharItems.filter(isRecord).map((item, idx) => {
+        const rawEstimated = asOptionalPositiveNumber(item.estimatedPrice);
+        const rawActual = asOptionalPositiveNumber(item.actualPrice);
+        const rawNumeric = asOptionalPositiveNumber(item.numericValue);
+        const estimatedPrice =
+          rawEstimated ?? (rawActual === undefined ? rawNumeric : undefined);
+        const actualPrice = rawActual;
+        const effectiveNumeric = actualPrice ?? estimatedPrice ?? rawNumeric;
+
+        return {
+          id: asNonEmptyString(item.id, `mahar-${idx}`),
+          name: asNonEmptyString(item.name),
+          category: normalizeLegacyMaharCategory(
+            item.category,
+            hasStoredMaharCategories
+          ),
+          description:
+            typeof item.description === "string" && item.description.trim()
+              ? item.description
+              : undefined,
+          amountOrWeight: asNonEmptyString(item.amountOrWeight),
+          estimatedPrice,
+          actualPrice,
+          numericValue: effectiveNumeric,
+          quantity:
+            typeof item.quantity === "number" &&
+            Number.isFinite(item.quantity) &&
+            item.quantity > 0
+              ? Math.floor(item.quantity)
+              : undefined,
+          weightGrams:
+            typeof item.weightGrams === "number" &&
+            Number.isFinite(item.weightGrams) &&
+            item.weightGrams > 0
+              ? item.weightGrams
+              : undefined,
+          purchaseDate:
+            typeof item.purchaseDate === "string" && item.purchaseDate.trim()
+              ? item.purchaseDate.trim()
+              : undefined,
+          targetDate:
+            typeof item.targetDate === "string" && item.targetDate.trim()
+              ? item.targetDate.trim()
+              : undefined,
+          purchaseLocation:
+            typeof item.purchaseLocation === "string" &&
+            item.purchaseLocation.trim()
+              ? item.purchaseLocation
+              : undefined,
+          mediaId:
+            typeof item.mediaId === "string" && item.mediaId
+              ? item.mediaId
+              : undefined,
+          notes: typeof item.notes === "string" ? item.notes : undefined,
+          status: normalizeMaharStatus(item.status),
+          createdAt: asNonEmptyString(item.createdAt, now),
+          updatedAt: asNonEmptyString(item.updatedAt, now),
+        };
+      })
     : [];
+
+  const maharCategoriesRaw = hasStoredMaharCategories
+    ? (raw.maharCategories as unknown[])
+        .filter((c): c is string => typeof c === "string")
+        .map((c) => c.trim())
+        .filter(Boolean)
+    : [...MAHAR_CATEGORIES];
+
+  const categorySeen = new Set<string>();
+  const maharCategories: string[] = [];
+  for (const cat of maharCategoriesRaw) {
+    const key = cat.toLowerCase();
+    if (!categorySeen.has(key)) {
+      categorySeen.add(key);
+      maharCategories.push(cat);
+    }
+  }
+  for (const item of maharItems) {
+    const key = item.category.toLowerCase();
+    if (item.category && !categorySeen.has(key)) {
+      categorySeen.add(key);
+      maharCategories.push(item.category);
+    }
+  }
+  if (maharCategories.length === 0) {
+    maharCategories.push(...MAHAR_CATEGORIES);
+  }
 
   const moodboardItems: MoodboardItem[] = Array.isArray(raw.moodboardItems)
     ? raw.moodboardItems.filter(isRecord).map((item, idx) => ({
@@ -321,7 +541,7 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
         title: asNonEmptyString(item.title),
         description:
           typeof item.description === "string" ? item.description : undefined,
-        category: asEnumValue(item.category, MOODBOARD_CATEGORIES, "Dekorasi"),
+        category: normalizeLegacyMoodboardCategory(item.category),
         sourceType: item.sourceType === "url" ? "url" : "upload",
         mediaId:
           typeof item.mediaId === "string" && item.mediaId ? item.mediaId : undefined,
@@ -338,8 +558,9 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
         id: asNonEmptyString(item.id, `note-${idx}`),
         title: asNonEmptyString(item.title),
         content: asNonEmptyString(item.content),
-        category: asEnumValue(item.category, NOTE_CATEGORIES, "Ide"),
+        category: normalizeLegacyNoteCategory(item.category),
         important: Boolean(item.important),
+        archived: Boolean(item.archived),
         createdAt: asNonEmptyString(item.createdAt, now),
         updatedAt: asNonEmptyString(item.updatedAt, now),
       }))
@@ -349,7 +570,7 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
     ? raw.documents.filter(isRecord).map((item, idx) => ({
         id: asNonEmptyString(item.id, `doc-${idx}`),
         name: asNonEmptyString(item.name),
-        category: asEnumValue(item.category, DOCUMENT_CATEGORIES, "Lainnya"),
+        category: normalizeLegacyDocumentCategory(item.category),
         documentDate: asNonEmptyString(item.documentDate),
         status: asEnumValue(item.status, DOCUMENT_STATUSES, "Belum Lengkap"),
         notes: typeof item.notes === "string" ? item.notes : undefined,
@@ -445,6 +666,30 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
         }))
       : [];
 
+  const checklist: HoneymoonChecklistItem[] =
+    rawHoneymoon && Array.isArray(rawHoneymoon.checklist)
+      ? rawHoneymoon.checklist.filter(isRecord).map((item, idx) => ({
+          id: asNonEmptyString(item.id, `hm-chk-${idx}`),
+          title: asNonEmptyString(item.title),
+          packed: Boolean(item.packed),
+          createdAt: asNonEmptyString(item.createdAt, now),
+        }))
+      : [];
+
+  const documentation: HoneymoonDocEntry[] =
+    rawHoneymoon && Array.isArray(rawHoneymoon.documentation)
+      ? rawHoneymoon.documentation.filter(isRecord).map((item, idx) => ({
+          id: asNonEmptyString(item.id, `hm-doc-${idx}`),
+          title: asNonEmptyString(item.title),
+          notes: typeof item.notes === "string" ? item.notes : undefined,
+          mediaId:
+            typeof item.mediaId === "string" && item.mediaId
+              ? item.mediaId
+              : undefined,
+          createdAt: asNonEmptyString(item.createdAt, now),
+        }))
+      : [];
+
   const rawBudget =
     rawHoneymoon && isRecord(rawHoneymoon.budget) ? rawHoneymoon.budget : null;
 
@@ -453,8 +698,11 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
     transports,
     accommodations,
     itineraries,
+    checklist,
+    documentation,
     budget: {
       totalBudget: rawBudget ? asFiniteNumber(rawBudget.totalBudget, 0) : 0,
+      actualCost: rawBudget ? asFiniteNumber(rawBudget.actualCost, 0) : 0,
       consumptionCost: rawBudget
         ? asFiniteNumber(rawBudget.consumptionCost, 0)
         : 0,
@@ -468,6 +716,7 @@ export function normalizeExtrasState(raw: unknown): WeddingExtrasState {
       typeof raw.version === "number" && Number.isFinite(raw.version)
         ? raw.version
         : EXTRAS_SCHEMA_VERSION,
+    maharCategories,
     maharItems,
     moodboardItems,
     notes,

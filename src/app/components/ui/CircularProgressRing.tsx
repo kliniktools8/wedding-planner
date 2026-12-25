@@ -1,8 +1,8 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
-import { useId, type ReactNode } from "react";
-import { MOTION_EASINGS, motion } from "../motion";
+import { useInView, useReducedMotion } from "motion/react";
+import { useId, useRef, type ReactNode } from "react";
+import { MOTION_TRANSITIONS, motion } from "../motion";
 
 type CircularProgressRingProps = {
   value: number;
@@ -34,6 +34,8 @@ export function CircularProgressRing({
   className = "",
 }: CircularProgressRingProps) {
   const gradientId = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(containerRef, { once: true, amount: "some" });
   const prefersReducedMotion = useReducedMotion();
   const safeValue = clampPercentage(value);
 
@@ -42,9 +44,11 @@ export function CircularProgressRing({
   const radius = Math.max(4, center - Math.max(strokeWidth, effectiveTrackWidth) - 2);
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - safeValue / 100);
+  const activeOffset = prefersReducedMotion || isInView ? strokeDashoffset : circumference;
 
   return (
     <div
+      ref={containerRef}
       className={`relative shrink-0 ${className}`.trim()}
       style={{ width: size, height: size }}
       role={ariaLabel ? "img" : undefined}
@@ -81,11 +85,9 @@ export function CircularProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           initial={prefersReducedMotion ? false : { strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset }}
+          animate={{ strokeDashoffset: activeOffset }}
           transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { duration: 0.9, ease: MOTION_EASINGS.appleOut }
+            prefersReducedMotion ? { duration: 0 } : MOTION_TRANSITIONS.progress
           }
         />
       </svg>

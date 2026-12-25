@@ -2,6 +2,8 @@ export type Assignee = "Adam" | "Hawa" | "Bersama";
 
 export type ActivityStatus = "Belum Dimulai" | "Sedang Dikerjakan" | "Selesai";
 
+export type ActivityPaymentStatus = "Belum Dibayar" | "Sebagian" | "Lunas";
+
 export type TaskItem = {
   id: string;
   title: string;
@@ -17,6 +19,9 @@ export type TaskItem = {
   location?: string;
   notes?: string;
   budgetItemId?: string;
+  budgetEstimate?: number;
+  budgetNotes?: string;
+  paymentStatus?: ActivityPaymentStatus;
   completedAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -55,7 +60,13 @@ export type PaymentMethod =
   | "Cash"
   | "Kartu Kredit";
 
-export type TransactionSourceType = "vendor" | "seserahan" | "activity" | "other";
+export type TransactionSourceType =
+  | "vendor"
+  | "seserahan"
+  | "mahar"
+  | "activity"
+  | "honeymoon"
+  | "other";
 
 export type PaymentTransaction = {
   id: string;
@@ -63,6 +74,7 @@ export type PaymentTransaction = {
   category: string;
   vendorId?: string;
   seserahanItemId?: string;
+  maharItemId?: string;
   activityId?: string;
   budgetItemId?: string;
   title: string;

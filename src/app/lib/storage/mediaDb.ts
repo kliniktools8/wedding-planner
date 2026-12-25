@@ -17,10 +17,11 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [
   "application/pdf",
   "image/jpeg",
   "image/png",
+  "image/webp",
 ] as const;
 
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-const DOCUMENT_EXTENSIONS = new Set([".pdf", ".jpg", ".jpeg", ".png"]);
+const DOCUMENT_EXTENSIONS = new Set([".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
 
 export type MediaAssetRecord = {
   id: string;
@@ -89,7 +90,7 @@ export function validateDocumentFile(file: File): StorageOperationResult<File> {
   if (!validMime || !validExt) {
     return {
       ok: false,
-      error: "Format dokumen harus PDF, JPG, JPEG, atau PNG.",
+      error: "Format dokumen harus PDF, JPG, JPEG, PNG, atau WEBP.",
     };
   }
 

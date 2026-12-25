@@ -1,16 +1,15 @@
 "use client";
 
-import { Lightbulb, SlidersHorizontal, Trash2 } from "lucide-react";
-import { useReducedMotion } from "motion/react";
-import { useId, useMemo, useState } from "react";
+import { Lightbulb, Trash2 } from "lucide-react";
+import { useInView, useReducedMotion } from "motion/react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
-  Assignee,
   SavingsDeposit,
   formatCompactRupiah,
   formatRupiah,
 } from "../../data/planner";
 import {
-  AnimatedCollapse,
+  AnimatedNumber,
   AnimatedPercentage,
   MOTION_EASINGS,
   MOTION_TRANSITIONS,
@@ -31,19 +30,9 @@ type TabunganSectionProps = {
   daysRemaining: number;
   hasWeddingDate: boolean;
   savingsDeposits: SavingsDeposit[];
-  onQuickDeposit: (amount: number, actor: Assignee, note?: string) => void;
-  onSetCollectedFund: (amount: number) => void;
   onDeleteDeposit: (id: string) => void;
   onBackToDashboard?: () => void;
 };
-
-const QUICK_AMOUNTS = [
-  { amount: 500_000, label: "+ Rp 500 rb", featured: false },
-  { amount: 1_000_000, label: "+ Rp 1 jt", featured: false },
-  { amount: 2_000_000, label: "+ Rp 2 jt", featured: true },
-] as const;
-
-const ACTOR_OPTIONS: Assignee[] = ["Bersama", "Adam", "Hawa"];
 
 const SHORT_MONTHS = [
   "Jan",
@@ -77,8 +66,8 @@ function formatShortDateId(dateStr: string): string {
 
 /**
  * Panel Tabungan (Dana Nikah) yang menampilkan progres menuju target,
- * setor cepat, edit target/saldo manual, grafik perkembangan berbasis data aktual,
- * rekomendasi mingguan, dan riwayat setoran backward-compatible.
+ * grafik perkembangan berbasis data aktual, rekomendasi mingguan,
+ * dan riwayat setoran (penambahan setoran dipusatkan di tombol `+` bawah).
  */
 export default function TabunganSection({
   targetBudget,
@@ -86,17 +75,13 @@ export default function TabunganSection({
   daysRemaining,
   hasWeddingDate,
   savingsDeposits,
-  onQuickDeposit,
-  onSetCollectedFund,
   onDeleteDeposit,
   onBackToDashboard,
 }: TabunganSectionProps) {
   const areaGradientId = useId();
+  const chartRef = useRef<HTMLDivElement>(null);
+  const chartInView = useInView(chartRef, { once: true, amount: "some" });
   const prefersReducedMotion = useReducedMotion();
-  const [selectedActor, setSelectedActor] = useState<Assignee>("Bersama");
-  const [manualFundDraft, setManualFundDraft] = useState<string | null>(null);
-  const [showTargetEditor, setShowTargetEditor] = useState(false);
-  const [targetDraft, setTargetDraft] = useState<string | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
 
   const shortageFund = Math.max(0, targetBudget - collectedFund);
@@ -191,19 +176,9 @@ export default function TabunganSection({
     };
   }, [collectedFund, targetBudget, savingsDeposits]);
 
-  const displayedFundInput =
-    manualFundDraft !== null ? manualFundDraft : String(collectedFund);
-
   const visibleHistory = showAllHistory
     ? savingsDeposits
     : savingsDeposits.slice(0, 4);
-
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const numeric = Math.max(0, Number(displayedFundInput) || 0);
-    onSetCollectedFund(numeric);
-    setManualFundDraft(null);
-  };
 
   return (
     <div className="space-y-4">
@@ -225,10 +200,13 @@ export default function TabunganSection({
               Dana Terkumpul
             </p>
             <p className="mt-1 font-serif text-2xl font-normal leading-tight text-foreground tabular-nums-wedding sm:text-4xl">
-              {formatCompactRupiah(collectedFund)}
+              <AnimatedNumber
+                value={collectedFund}
+                formatter={formatCompactRupiah}
+              />
             </p>
             <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums-wedding">
-              {formatRupiah(collectedFund)}
+              <AnimatedNumber value={collectedFund} formatter={formatRupiah} />
             </p>
             <p className="mt-1.5 text-xs text-secondary-foreground">
               {shortageFund === 0 ? (
@@ -239,7 +217,10 @@ export default function TabunganSection({
                 <>
                   dari target {formatCompactRupiah(targetBudget)}, kurang{" "}
                   <b className="font-semibold text-accent-gold tabular-nums-wedding">
-                    {formatCompactRupiah(shortageFund)}
+                    <AnimatedNumber
+                      value={shortageFund}
+                      formatter={formatCompactRupiah}
+                    />
                   </b>
                 </>
               )}
@@ -276,7 +257,10 @@ export default function TabunganSection({
         <div className="mt-3.5 grid grid-cols-3 divide-x divide-border border-t border-divider pt-3">
           <div className="min-w-0 pr-2">
             <p className="font-serif text-sm font-medium leading-tight text-foreground tabular-nums-wedding sm:text-lg">
-              {formatCompactRupiah(targetBudget)}
+              <AnimatedNumber
+                value={targetBudget}
+                formatter={formatCompactRupiah}
+              />
             </p>
             <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
               Target
@@ -285,7 +269,10 @@ export default function TabunganSection({
 
           <div className="min-w-0 px-2">
             <p className="font-serif text-sm font-medium leading-tight text-status-ok tabular-nums-wedding sm:text-lg">
-              {formatCompactRupiah(collectedFund)}
+              <AnimatedNumber
+                value={collectedFund}
+                formatter={formatCompactRupiah}
+              />
             </p>
             <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
               Terkumpul
@@ -294,7 +281,14 @@ export default function TabunganSection({
 
           <div className="min-w-0 pl-2">
             <p className="font-serif text-sm font-medium leading-tight text-accent-gold tabular-nums-wedding sm:text-lg">
-              {shortageFund === 0 ? "Lunas" : formatCompactRupiah(shortageFund)}
+              {shortageFund === 0 ? (
+                "Lunas"
+              ) : (
+                <AnimatedNumber
+                  value={shortageFund}
+                  formatter={formatCompactRupiah}
+                />
+              )}
             </p>
             <p className="mt-0.5 text-[11px] leading-tight text-muted-foreground">
               Kurang
@@ -302,28 +296,41 @@ export default function TabunganSection({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-divider pt-2.5 text-[11px] text-muted-foreground">
-          <span>
+        <div className="mt-3 grid grid-cols-3 items-center gap-1 border-t border-divider pt-2.5 text-[10px] text-muted-foreground sm:text-xs">
+          <span className="min-w-0 whitespace-nowrap">
             Bulan ini:{" "}
             <strong className="font-semibold text-foreground tabular-nums-wedding">
-              {formatCompactRupiah(depositedThisMonth)}
+              <AnimatedNumber
+                value={depositedThisMonth}
+                formatter={formatCompactRupiah}
+              />
             </strong>
           </span>
-          <span>
-            Target/minggu:{" "}
+
+          <span className="min-w-0 whitespace-nowrap text-center">
+            Minggu:{" "}
             <strong className="font-semibold text-foreground tabular-nums-wedding">
-              {shortageFund === 0
-                ? "Tercapai"
-                : weeklyNeeded > 0
-                  ? formatCompactRupiah(weeklyNeeded)
-                  : "—"}
+              {shortageFund === 0 ? (
+                "Tercapai"
+              ) : weeklyNeeded > 0 ? (
+                <AnimatedNumber
+                  value={weeklyNeeded}
+                  formatter={formatCompactRupiah}
+                />
+              ) : (
+                "—"
+              )}
             </strong>
           </span>
-          <span>
+
+          <span className="min-w-0 whitespace-nowrap text-right">
             {hasWeddingDate ? (
               <>
                 <strong className="font-semibold text-foreground tabular-nums-wedding">
-                  {daysRemaining}
+                  <AnimatedNumber
+                    value={daysRemaining}
+                    formatter={(v) => String(Math.round(v))}
+                  />
                 </strong>{" "}
                 hari lagi
               </>
@@ -334,62 +341,8 @@ export default function TabunganSection({
         </div>
       </SectionPanel>
 
-      {/* Setor Cepat */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-medium text-secondary-foreground">
-            Penyetor:
-          </p>
-          <div className="flex items-center gap-1.5">
-            {ACTOR_OPTIONS.map((actor) => {
-              const active = selectedActor === actor;
-              return (
-                <button
-                  key={actor}
-                  type="button"
-                  onClick={() => setSelectedActor(actor)}
-                  aria-pressed={active}
-                  className={`min-h-8 rounded-full border px-3 text-xs font-medium transition ${active
-                    ? "border-primary bg-surface-muted font-semibold text-foreground"
-                    : "border-border bg-surface text-secondary-foreground hover:border-accent-sage"
-                    }`}
-                >
-                  {actor}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {QUICK_AMOUNTS.map((item) => (
-            <motion.button
-              key={item.amount}
-              type="button"
-              onClick={() => {
-                setManualFundDraft(null);
-                onQuickDeposit(item.amount, selectedActor);
-              }}
-              whileTap={{ scale: 0.96 }}
-              transition={MOTION_TRANSITIONS.micro}
-              className={`min-h-11 rounded-full border px-2 text-xs font-semibold transition sm:text-sm ${item.featured
-                ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover"
-                : "border-border bg-surface text-primary hover:border-accent-sage hover:bg-surface-muted"
-                }`}
-            >
-              {item.label}
-            </motion.button>
-          ))}
-        </div>
-
-        <p className="text-center text-xs text-muted-foreground">
-          Ketuk untuk setor cepat sebagai{" "}
-          <span className="font-semibold text-foreground">{selectedActor}</span>
-        </p>
-      </div>
-
       {/* Grafik Perkembangan Tabungan */}
-      <section aria-label="Grafik perkembangan tabungan">
+      <section ref={chartRef} aria-label="Grafik perkembangan tabungan">
         <div className="mb-2 flex items-baseline justify-between gap-2">
           <h3 className="font-serif text-lg font-medium text-foreground">
             Perkembangan
@@ -413,7 +366,7 @@ export default function TabunganSection({
               </linearGradient>
             </defs>
 
-            <line
+            <motion.line
               x1="12"
               y1={chartModel.targetLineY}
               x2="308"
@@ -421,21 +374,37 @@ export default function TabunganSection({
               stroke="var(--accent-gold)"
               strokeDasharray="4 4"
               strokeWidth="1"
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: prefersReducedMotion || chartInView ? 1 : 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.45, ease: MOTION_EASINGS.appleOut }
+              }
             />
-            <text
+            <motion.text
               x="12"
               y={Math.max(11, chartModel.targetLineY - 5)}
               fill="var(--muted-foreground)"
               fontSize="10"
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: prefersReducedMotion || chartInView ? 1 : 0 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.45, delay: 0.1, ease: MOTION_EASINGS.appleOut }
+              }
             >
               Target {formatCompactRupiah(targetBudget)}
-            </text>
+            </motion.text>
 
             <motion.path
               d={chartModel.areaPath}
               fill={`url(#${areaGradientId})`}
               initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
+              animate={{
+                opacity: prefersReducedMotion || chartInView ? 1 : 0,
+              }}
               transition={
                 prefersReducedMotion
                   ? { duration: 0 }
@@ -452,7 +421,11 @@ export default function TabunganSection({
               initial={
                 prefersReducedMotion ? false : { pathLength: 0, opacity: 0 }
               }
-              animate={{ pathLength: 1, opacity: 1 }}
+              animate={
+                prefersReducedMotion || chartInView
+                  ? { pathLength: 1, opacity: 1 }
+                  : { pathLength: 0, opacity: 0 }
+              }
               transition={
                 prefersReducedMotion
                   ? { duration: 0 }
@@ -470,7 +443,11 @@ export default function TabunganSection({
                   initial={
                     prefersReducedMotion ? false : { scale: 0, opacity: 0 }
                   }
-                  animate={{ scale: 1, opacity: 1 }}
+                  animate={
+                    prefersReducedMotion || chartInView
+                      ? { scale: 1, opacity: 1 }
+                      : { scale: 0, opacity: 0 }
+                  }
                   transition={
                     prefersReducedMotion
                       ? { duration: 0 }
@@ -490,7 +467,11 @@ export default function TabunganSection({
                   initial={
                     prefersReducedMotion ? false : { opacity: 0, y: 4 }
                   }
-                  animate={{ opacity: 1, y: 0 }}
+                  animate={
+                    prefersReducedMotion || chartInView
+                      ? { opacity: 1, y: 0 }
+                      : { opacity: 0, y: 4 }
+                  }
                   transition={
                     prefersReducedMotion
                       ? { duration: 0 }
@@ -556,7 +537,7 @@ export default function TabunganSection({
         {savingsDeposits.length === 0 ? (
           <EmptyState
             title="Belum ada riwayat setoran tercatat"
-            description="Saldo awal Anda tetap aman tersimpan. Gunakan tombol Setor Cepat di atas untuk mulai mencatat riwayat setoran."
+            description="Saldo awal Anda tetap aman tersimpan. Gunakan tombol tambah (+) di bawah untuk mencatat setoran tabungan."
           />
         ) : (
           <ul className="divide-y divide-divider border-y border-divider">

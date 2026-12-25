@@ -90,7 +90,7 @@ export default function MobileBottomDock({
   return (
     <nav
       aria-label="Navigasi cepat mobile"
-      className="fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[calc(100%-32px)] max-w-[398px] -translate-x-1/2 items-center justify-center gap-1 rounded-full border border-border bg-surface/92 px-2 py-1.5 shadow-lg backdrop-blur-md md:hidden"
+      className="fixed inset-x-4 bottom-[calc(14px+env(safe-area-inset-bottom,0px))] z-40 mx-auto flex max-w-[398px] transform-gpu items-center justify-center gap-1 rounded-full border border-border bg-surface/95 px-2 py-1.5 shadow-lg md:hidden"
     >
       {LEFT_ITEMS.map(renderDockButton)}
 
