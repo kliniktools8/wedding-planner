@@ -208,6 +208,29 @@ export function VendorView({
           <div className="flex shrink-0 items-center gap-0.5">
             <motion.button
               type="button"
+              onClick={() => onToggleFavorite(v.id)}
+              whileTap={{ scale: 0.92 }}
+              transition={MOTION_TRANSITIONS.micro}
+              aria-label={
+                v.favorite
+                  ? `Hapus ${v.name} dari favorit`
+                  : `Tandai ${v.name} sebagai favorit`
+              }
+              title={v.favorite ? "Hapus dari favorit" : "Tandai favorit"}
+              aria-pressed={v.favorite}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${v.favorite
+                ? "text-accent-rose hover:bg-accent-rose-soft"
+                : "text-muted-foreground hover:bg-surface hover:text-foreground"
+                }`}
+            >
+              <HeartIcon
+                className={`h-4 w-4 ${v.favorite ? "fill-current" : ""}`}
+                strokeWidth={1.8}
+              />
+            </motion.button>
+
+            <motion.button
+              type="button"
               onClick={() => {
                 setEditingVendor(v);
                 setDetailModalOpen(true);
@@ -1539,6 +1562,60 @@ export function PengaturanView({
                 className="box-border min-h-20 w-full min-w-0 resize-none rounded-xl border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
               />
             </div>
+
+            {/* TARGET ANGGARAN & DANA TERKUMPUL */}
+            <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex min-w-0 flex-col">
+                <label className="mb-1.5 flex h-5 items-center text-xs font-medium text-foreground">
+                  Target Anggaran (Rp)
+                </label>
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={budgetInput}
+                  onChange={(e) =>
+                    handleRupiahChange(e.target.value, setBudgetInput)
+                  }
+                  placeholder="Rp 100.000.000"
+                  className="box-border h-11 w-full min-w-0 rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary tabular-nums-wedding"
+                />
+              </div>
+
+              <div className="flex min-w-0 flex-col">
+                <label className="mb-1.5 flex h-5 items-center text-xs font-medium text-foreground">
+                  Dana Terkumpul (Rp)
+                </label>
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={fundInput}
+                  onChange={(e) =>
+                    handleRupiahChange(e.target.value, setFundInput)
+                  }
+                  placeholder="Rp 60.000.000"
+                  className="box-border h-11 w-full min-w-0 rounded-xl border border-border bg-surface-subtle px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary tabular-nums-wedding"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-divider pt-3">
+            <div className="min-w-0">
+              {saved && (
+                <StatusPill tone="ok">✓ Pengaturan tersimpan</StatusPill>
+              )}
+            </div>
+
+            <motion.button
+              type="submit"
+              whileTap={{ scale: 0.97 }}
+              transition={MOTION_TRANSITIONS.micro}
+              className="min-h-10 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover"
+            >
+              Simpan Pengaturan
+            </motion.button>
           </div>
         </form>
       </SectionPanel>

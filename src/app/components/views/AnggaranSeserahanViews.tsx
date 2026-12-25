@@ -2,7 +2,7 @@
 
 import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Gift, ReceiptText, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, Gift, ReceiptText } from "lucide-react";
 import {
   MAHAR_CATEGORIES,
   createDefaultHoneymoonPlan,
@@ -207,8 +207,6 @@ export function AnggaranView({
   };
   const [activePlan, setActivePlan] = useState<BudgetPlan>("Plan A");
   const [search, setSearch] = useState("");
-  const [editingTarget, setEditingTarget] = useState(false);
-  const [targetInput, setTargetInput] = useState(String(targetBudget));
 
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [editBudgetTitle, setEditBudgetTitle] = useState("");

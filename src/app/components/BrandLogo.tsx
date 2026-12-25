@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 type BrandLogoProps = {
   inline?: boolean;
 };
@@ -7,10 +9,13 @@ export default function BrandLogo({ inline = false }: BrandLogoProps) {
     return (
       <div className="flex items-center gap-2.5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-          <img
+          <Image
             src="/logo-wp-gelap-512.png"
             alt="Wedding Planner Logo"
+            width={40}
+            height={40}
             className="h-full w-full object-contain"
+            priority
           />
         </div>
 
@@ -29,10 +34,13 @@ export default function BrandLogo({ inline = false }: BrandLogoProps) {
   return (
     <div className="flex flex-col items-center text-center">
       <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl">
-        <img
+        <Image
           src="/logo-wp-gelap-512.png"
           alt="Wedding Planner Logo"
+          width={64}
+          height={64}
           className="h-full w-full object-contain"
+          priority
         />
       </div>
 

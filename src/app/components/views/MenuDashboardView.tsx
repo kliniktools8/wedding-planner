@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import {
   CalendarDays,
@@ -99,13 +99,11 @@ export default function MenuDashboardView({
   fundPct,
   seserahanBoughtCount,
   seserahanTotalCount,
-  surveyVendorCount,
   bookedVendorCount,
   attendingGuestsCount,
   completedTasks,
   totalTasks,
   hariHOpen,
-  onHariHOpenChange,
   backLabel = "Kembali ke Beranda",
   onBack,
   onBackToBeranda,
@@ -114,18 +112,7 @@ export default function MenuDashboardView({
   const { theme, setTheme } = useTheme();
   const prefersReducedMotion = useReducedMotion();
 
-  const [internalHariHDetail, setInternalHariHDetail] = useState(false);
-  const showHariHDetail = hariHOpen ?? internalHariHDetail;
-  const setShowHariHDetail = (
-    nextOrUpdater: boolean | ((prev: boolean) => boolean)
-  ) => {
-    const resolved =
-      typeof nextOrUpdater === "function"
-        ? nextOrUpdater(showHariHDetail)
-        : nextOrUpdater;
-    setInternalHariHDetail(resolved);
-    onHariHOpenChange?.(resolved);
-  };
+  const showHariHDetail = Boolean(hariHOpen);
 
   const shortDate = formatShortWeddingDate(weddingDate);
 
